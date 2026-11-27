@@ -51,6 +51,15 @@ const (
 	// ConfigSourceServiceCheckConfigSourceProcedure is the fully-qualified name of the
 	// ConfigSourceService's CheckConfigSource RPC.
 	ConfigSourceServiceCheckConfigSourceProcedure = "/elephant.environment.v1.ConfigSourceService/CheckConfigSource"
+	// ConfigSourceServiceGetPlanProcedure is the fully-qualified name of the ConfigSourceService's
+	// GetPlan RPC.
+	ConfigSourceServiceGetPlanProcedure = "/elephant.environment.v1.ConfigSourceService/GetPlan"
+	// ConfigSourceServiceListPlansProcedure is the fully-qualified name of the ConfigSourceService's
+	// ListPlans RPC.
+	ConfigSourceServiceListPlansProcedure = "/elephant.environment.v1.ConfigSourceService/ListPlans"
+	// ConfigSourceServicePlanBranchProcedure is the fully-qualified name of the ConfigSourceService's
+	// PlanBranch RPC.
+	ConfigSourceServicePlanBranchProcedure = "/elephant.environment.v1.ConfigSourceService/PlanBranch"
 )
 
 // ConfigSourceServiceClient is a client for the elephant.environment.v1.ConfigSourceService
@@ -78,6 +87,20 @@ type ConfigSourceServiceClient interface {
 	// looks up the branch. It answers the branch's head commit, or why the
 	// repository could not be read; the outcome is also kept on the source.
 	CheckConfigSource(context.Context, *connect.Request[v1.CheckConfigSourceRequest]) (*connect.Response[v1.CheckConfigSourceResponse], error)
+	// GetPlan answers a stored plan of the source's branch: the latest, or
+	// the one with the digest asked for. It is refused with not_found,
+	// reason not_planned, before the first plan is stored, and reason
+	// no_config_source when no source is registered.
+	GetPlan(context.Context, *connect.Request[v1.GetPlanRequest]) (*connect.Response[v1.GetPlanResponse], error)
+	// ListPlans answers the stored plans of the deployment's source, newest
+	// first, without their changes.
+	ListPlans(context.Context, *connect.Request[v1.ListPlansRequest]) (*connect.Response[v1.ListPlansResponse], error)
+	// PlanBranch fetches a branch of the source's repository and plans its
+	// head now, to look at. The plan is answered, not stored, and can never
+	// be applied: only the registered branch's head is applied. A branch
+	// that cannot be fetched or planned is refused with failed_precondition
+	// and the reason a SourcePoll fails with.
+	PlanBranch(context.Context, *connect.Request[v1.PlanBranchRequest]) (*connect.Response[v1.PlanBranchResponse], error)
 }
 
 // NewConfigSourceServiceClient constructs a client for the
@@ -128,6 +151,24 @@ func NewConfigSourceServiceClient(httpClient connect.HTTPClient, baseURL string,
 			connect.WithSchema(configSourceServiceMethods.ByName("CheckConfigSource")),
 			connect.WithClientOptions(opts...),
 		),
+		getPlan: connect.NewClient[v1.GetPlanRequest, v1.GetPlanResponse](
+			httpClient,
+			baseURL+ConfigSourceServiceGetPlanProcedure,
+			connect.WithSchema(configSourceServiceMethods.ByName("GetPlan")),
+			connect.WithClientOptions(opts...),
+		),
+		listPlans: connect.NewClient[v1.ListPlansRequest, v1.ListPlansResponse](
+			httpClient,
+			baseURL+ConfigSourceServiceListPlansProcedure,
+			connect.WithSchema(configSourceServiceMethods.ByName("ListPlans")),
+			connect.WithClientOptions(opts...),
+		),
+		planBranch: connect.NewClient[v1.PlanBranchRequest, v1.PlanBranchResponse](
+			httpClient,
+			baseURL+ConfigSourceServicePlanBranchProcedure,
+			connect.WithSchema(configSourceServiceMethods.ByName("PlanBranch")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
@@ -139,6 +180,9 @@ type configSourceServiceClient struct {
 	rekeyConfigSource    *connect.Client[v1.RekeyConfigSourceRequest, v1.RekeyConfigSourceResponse]
 	removeConfigSource   *connect.Client[v1.RemoveConfigSourceRequest, v1.RemoveConfigSourceResponse]
 	checkConfigSource    *connect.Client[v1.CheckConfigSourceRequest, v1.CheckConfigSourceResponse]
+	getPlan              *connect.Client[v1.GetPlanRequest, v1.GetPlanResponse]
+	listPlans            *connect.Client[v1.ListPlansRequest, v1.ListPlansResponse]
+	planBranch           *connect.Client[v1.PlanBranchRequest, v1.PlanBranchResponse]
 }
 
 // GetConfigSource calls elephant.environment.v1.ConfigSourceService.GetConfigSource.
@@ -171,6 +215,21 @@ func (c *configSourceServiceClient) CheckConfigSource(ctx context.Context, req *
 	return c.checkConfigSource.CallUnary(ctx, req)
 }
 
+// GetPlan calls elephant.environment.v1.ConfigSourceService.GetPlan.
+func (c *configSourceServiceClient) GetPlan(ctx context.Context, req *connect.Request[v1.GetPlanRequest]) (*connect.Response[v1.GetPlanResponse], error) {
+	return c.getPlan.CallUnary(ctx, req)
+}
+
+// ListPlans calls elephant.environment.v1.ConfigSourceService.ListPlans.
+func (c *configSourceServiceClient) ListPlans(ctx context.Context, req *connect.Request[v1.ListPlansRequest]) (*connect.Response[v1.ListPlansResponse], error) {
+	return c.listPlans.CallUnary(ctx, req)
+}
+
+// PlanBranch calls elephant.environment.v1.ConfigSourceService.PlanBranch.
+func (c *configSourceServiceClient) PlanBranch(ctx context.Context, req *connect.Request[v1.PlanBranchRequest]) (*connect.Response[v1.PlanBranchResponse], error) {
+	return c.planBranch.CallUnary(ctx, req)
+}
+
 // ConfigSourceServiceHandler is an implementation of the
 // elephant.environment.v1.ConfigSourceService service.
 type ConfigSourceServiceHandler interface {
@@ -196,6 +255,20 @@ type ConfigSourceServiceHandler interface {
 	// looks up the branch. It answers the branch's head commit, or why the
 	// repository could not be read; the outcome is also kept on the source.
 	CheckConfigSource(context.Context, *connect.Request[v1.CheckConfigSourceRequest]) (*connect.Response[v1.CheckConfigSourceResponse], error)
+	// GetPlan answers a stored plan of the source's branch: the latest, or
+	// the one with the digest asked for. It is refused with not_found,
+	// reason not_planned, before the first plan is stored, and reason
+	// no_config_source when no source is registered.
+	GetPlan(context.Context, *connect.Request[v1.GetPlanRequest]) (*connect.Response[v1.GetPlanResponse], error)
+	// ListPlans answers the stored plans of the deployment's source, newest
+	// first, without their changes.
+	ListPlans(context.Context, *connect.Request[v1.ListPlansRequest]) (*connect.Response[v1.ListPlansResponse], error)
+	// PlanBranch fetches a branch of the source's repository and plans its
+	// head now, to look at. The plan is answered, not stored, and can never
+	// be applied: only the registered branch's head is applied. A branch
+	// that cannot be fetched or planned is refused with failed_precondition
+	// and the reason a SourcePoll fails with.
+	PlanBranch(context.Context, *connect.Request[v1.PlanBranchRequest]) (*connect.Response[v1.PlanBranchResponse], error)
 }
 
 // NewConfigSourceServiceHandler builds an HTTP handler from the service implementation. It returns
@@ -241,6 +314,24 @@ func NewConfigSourceServiceHandler(svc ConfigSourceServiceHandler, opts ...conne
 		connect.WithSchema(configSourceServiceMethods.ByName("CheckConfigSource")),
 		connect.WithHandlerOptions(opts...),
 	)
+	configSourceServiceGetPlanHandler := connect.NewUnaryHandler(
+		ConfigSourceServiceGetPlanProcedure,
+		svc.GetPlan,
+		connect.WithSchema(configSourceServiceMethods.ByName("GetPlan")),
+		connect.WithHandlerOptions(opts...),
+	)
+	configSourceServiceListPlansHandler := connect.NewUnaryHandler(
+		ConfigSourceServiceListPlansProcedure,
+		svc.ListPlans,
+		connect.WithSchema(configSourceServiceMethods.ByName("ListPlans")),
+		connect.WithHandlerOptions(opts...),
+	)
+	configSourceServicePlanBranchHandler := connect.NewUnaryHandler(
+		ConfigSourceServicePlanBranchProcedure,
+		svc.PlanBranch,
+		connect.WithSchema(configSourceServiceMethods.ByName("PlanBranch")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/elephant.environment.v1.ConfigSourceService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case ConfigSourceServiceGetConfigSourceProcedure:
@@ -255,6 +346,12 @@ func NewConfigSourceServiceHandler(svc ConfigSourceServiceHandler, opts ...conne
 			configSourceServiceRemoveConfigSourceHandler.ServeHTTP(w, r)
 		case ConfigSourceServiceCheckConfigSourceProcedure:
 			configSourceServiceCheckConfigSourceHandler.ServeHTTP(w, r)
+		case ConfigSourceServiceGetPlanProcedure:
+			configSourceServiceGetPlanHandler.ServeHTTP(w, r)
+		case ConfigSourceServiceListPlansProcedure:
+			configSourceServiceListPlansHandler.ServeHTTP(w, r)
+		case ConfigSourceServicePlanBranchProcedure:
+			configSourceServicePlanBranchHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -286,4 +383,16 @@ func (UnimplementedConfigSourceServiceHandler) RemoveConfigSource(context.Contex
 
 func (UnimplementedConfigSourceServiceHandler) CheckConfigSource(context.Context, *connect.Request[v1.CheckConfigSourceRequest]) (*connect.Response[v1.CheckConfigSourceResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("elephant.environment.v1.ConfigSourceService.CheckConfigSource is not implemented"))
+}
+
+func (UnimplementedConfigSourceServiceHandler) GetPlan(context.Context, *connect.Request[v1.GetPlanRequest]) (*connect.Response[v1.GetPlanResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("elephant.environment.v1.ConfigSourceService.GetPlan is not implemented"))
+}
+
+func (UnimplementedConfigSourceServiceHandler) ListPlans(context.Context, *connect.Request[v1.ListPlansRequest]) (*connect.Response[v1.ListPlansResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("elephant.environment.v1.ConfigSourceService.ListPlans is not implemented"))
+}
+
+func (UnimplementedConfigSourceServiceHandler) PlanBranch(context.Context, *connect.Request[v1.PlanBranchRequest]) (*connect.Response[v1.PlanBranchResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("elephant.environment.v1.ConfigSourceService.PlanBranch is not implemented"))
 }

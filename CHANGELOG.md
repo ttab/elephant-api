@@ -20,6 +20,23 @@ the key and answers the branch's head commit or why it could not
 (`key_refused`, `branch_missing`, and others). Every method takes
 `env_admin`.
 
+**Environment, plans:** the service polls the config source's branch and
+keeps a `Plan` of its head commit: the repository's changes, each
+environment's new content with the diff, validation's answer assuming the
+schema set the same plan activates, the schemas it activates with their
+publishers, the scopes an apply needs and a digest over the changes.
+`ConfigSourceService` gains `GetPlan` (the latest stored plan, or one by
+digest), `ListPlans` and `PlanBranch`, which plans any branch of the
+source's repository on demand without storing it. An `EnvironmentPlan`
+says when its change undoes a `Restore` (`undoes_restore_of`) or a direct
+write (`undoes_direct_write`), and lists the problems in carried-over user
+targets apart. `ConfigSource.last_poll` is the outcome of the latest poll,
+with the reason a fetch or plan failed (`tree_invalid`, `lock_mismatch`,
+`schema_unavailable`, `schema_publisher_unknown`, `hub_unavailable`,
+`repository_unavailable`, `plan_failed`, or a check's reasons). New refusal
+reasons: `no_config_source` and `not_planned`. Every method takes
+`env_admin`; `env_read` and `env_validate` see no plan.
+
 ## [v0.32.0] - 2026-11-26
 
 **New service (environment):** `elephant.environment.v1` is the declaration

@@ -99,7 +99,9 @@ type ConfigSource struct {
 	UpdatedAt string `protobuf:"bytes,8,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
 	UpdatedBy *Actor `protobuf:"bytes,9,opt,name=updated_by,json=updatedBy,proto3" json:"updated_by,omitempty"`
 	// The outcome of the latest CheckConfigSource, unset until the first.
-	LastCheck     *SourceCheck `protobuf:"bytes,10,opt,name=last_check,json=lastCheck,proto3" json:"last_check,omitempty"`
+	LastCheck *SourceCheck `protobuf:"bytes,10,opt,name=last_check,json=lastCheck,proto3" json:"last_check,omitempty"`
+	// The outcome of the latest poll of the branch, unset until the first.
+	LastPoll      *SourcePoll `protobuf:"bytes,11,opt,name=last_poll,json=lastPoll,proto3" json:"last_poll,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -204,6 +206,689 @@ func (x *ConfigSource) GetLastCheck() *SourceCheck {
 	return nil
 }
 
+func (x *ConfigSource) GetLastPoll() *SourcePoll {
+	if x != nil {
+		return x.LastPoll
+	}
+	return nil
+}
+
+// SourcePoll is the outcome of fetching the source's branch and planning
+// its head commit.
+type SourcePoll struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// True when the head was fetched and planned.
+	Ok bool `protobuf:"varint,1,opt,name=ok,proto3" json:"ok,omitempty"`
+	// The head commit fetched; set when the fetch succeeded, even if the
+	// plan failed.
+	Commit string `protobuf:"bytes,2,opt,name=commit,proto3" json:"commit,omitempty"`
+	// Why the poll failed, when not ok. A fetch fails with the reasons of a
+	// SourceCheck. A plan fails with: tree_invalid (the folder is not a
+	// configuration tree: HCL that does not parse, a symlink, a limit
+	// exceeded), lock_mismatch (a schema's bytes on the hub, or an
+	// exemplar, differ from schema.lock.json, or the lockfile is missing),
+	// schema_unavailable (a schema is not on the hub at its set's version,
+	// or is revoked or unsigned), schema_publisher_unknown (a schema is
+	// signed by a publisher that is not on the allow-list of every
+	// environment the plan covers, or whose signature does not verify with
+	// the allow-list's key), hub_unavailable, repository_unavailable (the
+	// repository's current state could not be read) or plan_failed.
+	Reason string `protobuf:"bytes,3,opt,name=reason,proto3" json:"reason,omitempty"`
+	// A message for a person, when not ok.
+	Message string `protobuf:"bytes,4,opt,name=message,proto3" json:"message,omitempty"`
+	// RFC 3339.
+	PolledAt string `protobuf:"bytes,5,opt,name=polled_at,json=polledAt,proto3" json:"polled_at,omitempty"`
+	// The digest of the plan the poll made, when ok.
+	PlanDigest    string `protobuf:"bytes,6,opt,name=plan_digest,json=planDigest,proto3" json:"plan_digest,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SourcePoll) Reset() {
+	*x = SourcePoll{}
+	mi := &file_elephant_environment_v1_config_source_proto_msgTypes[1]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SourcePoll) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SourcePoll) ProtoMessage() {}
+
+func (x *SourcePoll) ProtoReflect() protoreflect.Message {
+	mi := &file_elephant_environment_v1_config_source_proto_msgTypes[1]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SourcePoll.ProtoReflect.Descriptor instead.
+func (*SourcePoll) Descriptor() ([]byte, []int) {
+	return file_elephant_environment_v1_config_source_proto_rawDescGZIP(), []int{1}
+}
+
+func (x *SourcePoll) GetOk() bool {
+	if x != nil {
+		return x.Ok
+	}
+	return false
+}
+
+func (x *SourcePoll) GetCommit() string {
+	if x != nil {
+		return x.Commit
+	}
+	return ""
+}
+
+func (x *SourcePoll) GetReason() string {
+	if x != nil {
+		return x.Reason
+	}
+	return ""
+}
+
+func (x *SourcePoll) GetMessage() string {
+	if x != nil {
+		return x.Message
+	}
+	return ""
+}
+
+func (x *SourcePoll) GetPolledAt() string {
+	if x != nil {
+		return x.PolledAt
+	}
+	return ""
+}
+
+func (x *SourcePoll) GetPlanDigest() string {
+	if x != nil {
+		return x.PlanDigest
+	}
+	return ""
+}
+
+// Plan is what applying a commit of the source would change.
+type Plan struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The source the commit was fetched from.
+	SourceId string `protobuf:"bytes,1,opt,name=source_id,json=sourceId,proto3" json:"source_id,omitempty"`
+	// The branch the commit was the head of, without "refs/heads/".
+	Branch string `protobuf:"bytes,2,opt,name=branch,proto3" json:"branch,omitempty"`
+	// The commit planned.
+	Commit string `protobuf:"bytes,3,opt,name=commit,proto3" json:"commit,omitempty"`
+	// The hash over the plan's changes in execution order,
+	// "sha256:<hex>". It covers only what git says the changes write:
+	// never the carried-over user targets, an if_revision or lower. An
+	// apply names it.
+	Digest string `protobuf:"bytes,4,opt,name=digest,proto3" json:"digest,omitempty"`
+	// RFC 3339; when the plan was made.
+	CreatedAt string `protobuf:"bytes,5,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
+	// True for a plan of the registered branch's head, the only kind that
+	// can be applied.
+	Head bool `protobuf:"varint,6,opt,name=head,proto3" json:"head,omitempty"`
+	// False when validation found an error in any environment.
+	Valid bool `protobuf:"varint,7,opt,name=valid,proto3" json:"valid,omitempty"`
+	// True when an environment change lowers a part or the core, which an
+	// apply has to confirm with lower.
+	Lowers bool `protobuf:"varint,8,opt,name=lowers,proto3" json:"lowers,omitempty"`
+	// The scopes a token needs to apply every change: schema_admin,
+	// workflow_admin, metrics_admin, env_admin.
+	RequiredScopes []string `protobuf:"bytes,9,rep,name=required_scopes,json=requiredScopes,proto3" json:"required_scopes,omitempty"`
+	// The schema set the plan leaves active, as loaded from the hub and
+	// checked against schema.lock.json.
+	Schemas []*PlanSchema `protobuf:"bytes,10,rep,name=schemas,proto3" json:"schemas,omitempty"`
+	// The repository's changes, in execution order. They run before the
+	// environments' changes.
+	Repository []*RepositoryChange `protobuf:"bytes,11,rep,name=repository,proto3" json:"repository,omitempty"`
+	// One entry per environment the plan covers, by id.
+	Environments []*EnvironmentPlan `protobuf:"bytes,12,rep,name=environments,proto3" json:"environments,omitempty"`
+	// Environments the commit has a file for that the deployment does not
+	// hold, such as another deployment's on a branch that carries every
+	// environment's file. They are neither planned nor created.
+	NotHeld       []string `protobuf:"bytes,13,rep,name=not_held,json=notHeld,proto3" json:"not_held,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Plan) Reset() {
+	*x = Plan{}
+	mi := &file_elephant_environment_v1_config_source_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Plan) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Plan) ProtoMessage() {}
+
+func (x *Plan) ProtoReflect() protoreflect.Message {
+	mi := &file_elephant_environment_v1_config_source_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Plan.ProtoReflect.Descriptor instead.
+func (*Plan) Descriptor() ([]byte, []int) {
+	return file_elephant_environment_v1_config_source_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *Plan) GetSourceId() string {
+	if x != nil {
+		return x.SourceId
+	}
+	return ""
+}
+
+func (x *Plan) GetBranch() string {
+	if x != nil {
+		return x.Branch
+	}
+	return ""
+}
+
+func (x *Plan) GetCommit() string {
+	if x != nil {
+		return x.Commit
+	}
+	return ""
+}
+
+func (x *Plan) GetDigest() string {
+	if x != nil {
+		return x.Digest
+	}
+	return ""
+}
+
+func (x *Plan) GetCreatedAt() string {
+	if x != nil {
+		return x.CreatedAt
+	}
+	return ""
+}
+
+func (x *Plan) GetHead() bool {
+	if x != nil {
+		return x.Head
+	}
+	return false
+}
+
+func (x *Plan) GetValid() bool {
+	if x != nil {
+		return x.Valid
+	}
+	return false
+}
+
+func (x *Plan) GetLowers() bool {
+	if x != nil {
+		return x.Lowers
+	}
+	return false
+}
+
+func (x *Plan) GetRequiredScopes() []string {
+	if x != nil {
+		return x.RequiredScopes
+	}
+	return nil
+}
+
+func (x *Plan) GetSchemas() []*PlanSchema {
+	if x != nil {
+		return x.Schemas
+	}
+	return nil
+}
+
+func (x *Plan) GetRepository() []*RepositoryChange {
+	if x != nil {
+		return x.Repository
+	}
+	return nil
+}
+
+func (x *Plan) GetEnvironments() []*EnvironmentPlan {
+	if x != nil {
+		return x.Environments
+	}
+	return nil
+}
+
+func (x *Plan) GetNotHeld() []string {
+	if x != nil {
+		return x.NotHeld
+	}
+	return nil
+}
+
+// PlanSchema is one schema of the set a plan activates.
+type PlanSchema struct {
+	state   protoimpl.MessageState `protogen:"open.v1"`
+	Name    string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	Version string                 `protobuf:"bytes,2,opt,name=version,proto3" json:"version,omitempty"`
+	// Hex SHA-256 of the schema's bytes, as schema.lock.json holds it.
+	Sha256 string `protobuf:"bytes,3,opt,name=sha256,proto3" json:"sha256,omitempty"`
+	// SSH SHA256 fingerprint of the publisher that signed it.
+	SigningIdentity string `protobuf:"bytes,4,opt,name=signing_identity,json=signingIdentity,proto3" json:"signing_identity,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
+}
+
+func (x *PlanSchema) Reset() {
+	*x = PlanSchema{}
+	mi := &file_elephant_environment_v1_config_source_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PlanSchema) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PlanSchema) ProtoMessage() {}
+
+func (x *PlanSchema) ProtoReflect() protoreflect.Message {
+	mi := &file_elephant_environment_v1_config_source_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PlanSchema.ProtoReflect.Descriptor instead.
+func (*PlanSchema) Descriptor() ([]byte, []int) {
+	return file_elephant_environment_v1_config_source_proto_rawDescGZIP(), []int{3}
+}
+
+func (x *PlanSchema) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *PlanSchema) GetVersion() string {
+	if x != nil {
+		return x.Version
+	}
+	return ""
+}
+
+func (x *PlanSchema) GetSha256() string {
+	if x != nil {
+		return x.Sha256
+	}
+	return ""
+}
+
+func (x *PlanSchema) GetSigningIdentity() string {
+	if x != nil {
+		return x.SigningIdentity
+	}
+	return ""
+}
+
+// RepositoryChange is one change to the repository's configuration.
+type RepositoryChange struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// What is changed, the "kind" of the change's serialised form, such as
+	// "schema_generation", "status" or "workflow".
+	Kind string `protobuf:"bytes,1,opt,name=kind,proto3" json:"kind,omitempty"`
+	// "+", "~" or "-".
+	Operation string `protobuf:"bytes,2,opt,name=operation,proto3" json:"operation,omitempty"`
+	// For a person; not stable.
+	Description string   `protobuf:"bytes,3,opt,name=description,proto3" json:"description,omitempty"`
+	Warnings    []string `protobuf:"bytes,4,rep,name=warnings,proto3" json:"warnings,omitempty"`
+	// The scopes executing the change needs.
+	Scopes        []string `protobuf:"bytes,5,rep,name=scopes,proto3" json:"scopes,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RepositoryChange) Reset() {
+	*x = RepositoryChange{}
+	mi := &file_elephant_environment_v1_config_source_proto_msgTypes[4]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RepositoryChange) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RepositoryChange) ProtoMessage() {}
+
+func (x *RepositoryChange) ProtoReflect() protoreflect.Message {
+	mi := &file_elephant_environment_v1_config_source_proto_msgTypes[4]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RepositoryChange.ProtoReflect.Descriptor instead.
+func (*RepositoryChange) Descriptor() ([]byte, []int) {
+	return file_elephant_environment_v1_config_source_proto_rawDescGZIP(), []int{4}
+}
+
+func (x *RepositoryChange) GetKind() string {
+	if x != nil {
+		return x.Kind
+	}
+	return ""
+}
+
+func (x *RepositoryChange) GetOperation() string {
+	if x != nil {
+		return x.Operation
+	}
+	return ""
+}
+
+func (x *RepositoryChange) GetDescription() string {
+	if x != nil {
+		return x.Description
+	}
+	return ""
+}
+
+func (x *RepositoryChange) GetWarnings() []string {
+	if x != nil {
+		return x.Warnings
+	}
+	return nil
+}
+
+func (x *RepositoryChange) GetScopes() []string {
+	if x != nil {
+		return x.Scopes
+	}
+	return nil
+}
+
+// EnvironmentPlan is what a plan says about one environment.
+type EnvironmentPlan struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Id    string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	// False when the environment already holds what the commit says.
+	Changed bool `protobuf:"varint,2,opt,name=changed,proto3" json:"changed,omitempty"`
+	// "+" for a first revision, "~" for a new one; empty when unchanged.
+	Operation string `protobuf:"bytes,3,opt,name=operation,proto3" json:"operation,omitempty"`
+	// The current revision the write would be made over; 0 when none is
+	// current.
+	CurrentRevision int64 `protobuf:"varint,4,opt,name=current_revision,json=currentRevision,proto3" json:"current_revision,omitempty"`
+	// The pending revision when the plan was made: the write is refused
+	// while one is pending.
+	PendingRevision int64 `protobuf:"varint,5,opt,name=pending_revision,json=pendingRevision,proto3" json:"pending_revision,omitempty"`
+	// The whole content the write would supply: the commit's content with
+	// the current user targets carried over. Unset when unchanged.
+	Content *EnvironmentContent `protobuf:"bytes,6,opt,name=content,proto3" json:"content,omitempty"`
+	// A unified diff of the current content and the commit's, both
+	// without user targets, as indented JSON. Empty when unchanged.
+	Diff string `protobuf:"bytes,7,opt,name=diff,proto3" json:"diff,omitempty"`
+	// Validation's answer for the content the write would supply, or for
+	// the current content when nothing changes, assuming the schema set
+	// the same plan activates.
+	Validation *ValidateEnvironmentResponse `protobuf:"bytes,8,opt,name=validation,proto3" json:"validation,omitempty"`
+	// The problems that sit in a carried-over user target, which a commit
+	// cannot fix: they are fixed through the API.
+	UserTargetProblems []*Problem `protobuf:"bytes,9,rep,name=user_target_problems,json=userTargetProblems,proto3" json:"user_target_problems,omitempty"`
+	// Set when the current revision was made by Restore, which the change
+	// undoes: the revision restored.
+	UndoesRestoreOf int64 `protobuf:"varint,10,opt,name=undoes_restore_of,json=undoesRestoreOf,proto3" json:"undoes_restore_of,omitempty"`
+	// True when the change undoes a direct write: the current revision was
+	// written through the API after an apply from the source.
+	UndoesDirectWrite bool `protobuf:"varint,11,opt,name=undoes_direct_write,json=undoesDirectWrite,proto3" json:"undoes_direct_write,omitempty"`
+	// For a person: a pending revision, an undone restore or direct write,
+	// lowerings and validation's problems.
+	Warnings      []string `protobuf:"bytes,12,rep,name=warnings,proto3" json:"warnings,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *EnvironmentPlan) Reset() {
+	*x = EnvironmentPlan{}
+	mi := &file_elephant_environment_v1_config_source_proto_msgTypes[5]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *EnvironmentPlan) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*EnvironmentPlan) ProtoMessage() {}
+
+func (x *EnvironmentPlan) ProtoReflect() protoreflect.Message {
+	mi := &file_elephant_environment_v1_config_source_proto_msgTypes[5]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use EnvironmentPlan.ProtoReflect.Descriptor instead.
+func (*EnvironmentPlan) Descriptor() ([]byte, []int) {
+	return file_elephant_environment_v1_config_source_proto_rawDescGZIP(), []int{5}
+}
+
+func (x *EnvironmentPlan) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *EnvironmentPlan) GetChanged() bool {
+	if x != nil {
+		return x.Changed
+	}
+	return false
+}
+
+func (x *EnvironmentPlan) GetOperation() string {
+	if x != nil {
+		return x.Operation
+	}
+	return ""
+}
+
+func (x *EnvironmentPlan) GetCurrentRevision() int64 {
+	if x != nil {
+		return x.CurrentRevision
+	}
+	return 0
+}
+
+func (x *EnvironmentPlan) GetPendingRevision() int64 {
+	if x != nil {
+		return x.PendingRevision
+	}
+	return 0
+}
+
+func (x *EnvironmentPlan) GetContent() *EnvironmentContent {
+	if x != nil {
+		return x.Content
+	}
+	return nil
+}
+
+func (x *EnvironmentPlan) GetDiff() string {
+	if x != nil {
+		return x.Diff
+	}
+	return ""
+}
+
+func (x *EnvironmentPlan) GetValidation() *ValidateEnvironmentResponse {
+	if x != nil {
+		return x.Validation
+	}
+	return nil
+}
+
+func (x *EnvironmentPlan) GetUserTargetProblems() []*Problem {
+	if x != nil {
+		return x.UserTargetProblems
+	}
+	return nil
+}
+
+func (x *EnvironmentPlan) GetUndoesRestoreOf() int64 {
+	if x != nil {
+		return x.UndoesRestoreOf
+	}
+	return 0
+}
+
+func (x *EnvironmentPlan) GetUndoesDirectWrite() bool {
+	if x != nil {
+		return x.UndoesDirectWrite
+	}
+	return false
+}
+
+func (x *EnvironmentPlan) GetWarnings() []string {
+	if x != nil {
+		return x.Warnings
+	}
+	return nil
+}
+
+// PlanSummary is a stored plan without its changes.
+type PlanSummary struct {
+	state     protoimpl.MessageState `protogen:"open.v1"`
+	SourceId  string                 `protobuf:"bytes,1,opt,name=source_id,json=sourceId,proto3" json:"source_id,omitempty"`
+	Branch    string                 `protobuf:"bytes,2,opt,name=branch,proto3" json:"branch,omitempty"`
+	Commit    string                 `protobuf:"bytes,3,opt,name=commit,proto3" json:"commit,omitempty"`
+	Digest    string                 `protobuf:"bytes,4,opt,name=digest,proto3" json:"digest,omitempty"`
+	CreatedAt string                 `protobuf:"bytes,5,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
+	Valid     bool                   `protobuf:"varint,6,opt,name=valid,proto3" json:"valid,omitempty"`
+	Lowers    bool                   `protobuf:"varint,7,opt,name=lowers,proto3" json:"lowers,omitempty"`
+	// The number of changes, the repository's and the environments'.
+	Changes       int32 `protobuf:"varint,8,opt,name=changes,proto3" json:"changes,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PlanSummary) Reset() {
+	*x = PlanSummary{}
+	mi := &file_elephant_environment_v1_config_source_proto_msgTypes[6]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PlanSummary) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PlanSummary) ProtoMessage() {}
+
+func (x *PlanSummary) ProtoReflect() protoreflect.Message {
+	mi := &file_elephant_environment_v1_config_source_proto_msgTypes[6]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PlanSummary.ProtoReflect.Descriptor instead.
+func (*PlanSummary) Descriptor() ([]byte, []int) {
+	return file_elephant_environment_v1_config_source_proto_rawDescGZIP(), []int{6}
+}
+
+func (x *PlanSummary) GetSourceId() string {
+	if x != nil {
+		return x.SourceId
+	}
+	return ""
+}
+
+func (x *PlanSummary) GetBranch() string {
+	if x != nil {
+		return x.Branch
+	}
+	return ""
+}
+
+func (x *PlanSummary) GetCommit() string {
+	if x != nil {
+		return x.Commit
+	}
+	return ""
+}
+
+func (x *PlanSummary) GetDigest() string {
+	if x != nil {
+		return x.Digest
+	}
+	return ""
+}
+
+func (x *PlanSummary) GetCreatedAt() string {
+	if x != nil {
+		return x.CreatedAt
+	}
+	return ""
+}
+
+func (x *PlanSummary) GetValid() bool {
+	if x != nil {
+		return x.Valid
+	}
+	return false
+}
+
+func (x *PlanSummary) GetLowers() bool {
+	if x != nil {
+		return x.Lowers
+	}
+	return false
+}
+
+func (x *PlanSummary) GetChanges() int32 {
+	if x != nil {
+		return x.Changes
+	}
+	return 0
+}
+
 // DeployKey is the public half of a source's deploy key.
 type DeployKey struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -220,7 +905,7 @@ type DeployKey struct {
 
 func (x *DeployKey) Reset() {
 	*x = DeployKey{}
-	mi := &file_elephant_environment_v1_config_source_proto_msgTypes[1]
+	mi := &file_elephant_environment_v1_config_source_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -232,7 +917,7 @@ func (x *DeployKey) String() string {
 func (*DeployKey) ProtoMessage() {}
 
 func (x *DeployKey) ProtoReflect() protoreflect.Message {
-	mi := &file_elephant_environment_v1_config_source_proto_msgTypes[1]
+	mi := &file_elephant_environment_v1_config_source_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -245,7 +930,7 @@ func (x *DeployKey) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeployKey.ProtoReflect.Descriptor instead.
 func (*DeployKey) Descriptor() ([]byte, []int) {
-	return file_elephant_environment_v1_config_source_proto_rawDescGZIP(), []int{1}
+	return file_elephant_environment_v1_config_source_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *DeployKey) GetPublicKey() string {
@@ -293,7 +978,7 @@ type SourceCheck struct {
 
 func (x *SourceCheck) Reset() {
 	*x = SourceCheck{}
-	mi := &file_elephant_environment_v1_config_source_proto_msgTypes[2]
+	mi := &file_elephant_environment_v1_config_source_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -305,7 +990,7 @@ func (x *SourceCheck) String() string {
 func (*SourceCheck) ProtoMessage() {}
 
 func (x *SourceCheck) ProtoReflect() protoreflect.Message {
-	mi := &file_elephant_environment_v1_config_source_proto_msgTypes[2]
+	mi := &file_elephant_environment_v1_config_source_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -318,7 +1003,7 @@ func (x *SourceCheck) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SourceCheck.ProtoReflect.Descriptor instead.
 func (*SourceCheck) Descriptor() ([]byte, []int) {
-	return file_elephant_environment_v1_config_source_proto_rawDescGZIP(), []int{2}
+	return file_elephant_environment_v1_config_source_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *SourceCheck) GetOk() bool {
@@ -380,7 +1065,7 @@ type ConfigSourceLogEntry struct {
 
 func (x *ConfigSourceLogEntry) Reset() {
 	*x = ConfigSourceLogEntry{}
-	mi := &file_elephant_environment_v1_config_source_proto_msgTypes[3]
+	mi := &file_elephant_environment_v1_config_source_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -392,7 +1077,7 @@ func (x *ConfigSourceLogEntry) String() string {
 func (*ConfigSourceLogEntry) ProtoMessage() {}
 
 func (x *ConfigSourceLogEntry) ProtoReflect() protoreflect.Message {
-	mi := &file_elephant_environment_v1_config_source_proto_msgTypes[3]
+	mi := &file_elephant_environment_v1_config_source_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -405,7 +1090,7 @@ func (x *ConfigSourceLogEntry) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ConfigSourceLogEntry.ProtoReflect.Descriptor instead.
 func (*ConfigSourceLogEntry) Descriptor() ([]byte, []int) {
-	return file_elephant_environment_v1_config_source_proto_rawDescGZIP(), []int{3}
+	return file_elephant_environment_v1_config_source_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *ConfigSourceLogEntry) GetId() int64 {
@@ -479,7 +1164,7 @@ type GetConfigSourceRequest struct {
 
 func (x *GetConfigSourceRequest) Reset() {
 	*x = GetConfigSourceRequest{}
-	mi := &file_elephant_environment_v1_config_source_proto_msgTypes[4]
+	mi := &file_elephant_environment_v1_config_source_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -491,7 +1176,7 @@ func (x *GetConfigSourceRequest) String() string {
 func (*GetConfigSourceRequest) ProtoMessage() {}
 
 func (x *GetConfigSourceRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_elephant_environment_v1_config_source_proto_msgTypes[4]
+	mi := &file_elephant_environment_v1_config_source_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -504,7 +1189,7 @@ func (x *GetConfigSourceRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetConfigSourceRequest.ProtoReflect.Descriptor instead.
 func (*GetConfigSourceRequest) Descriptor() ([]byte, []int) {
-	return file_elephant_environment_v1_config_source_proto_rawDescGZIP(), []int{4}
+	return file_elephant_environment_v1_config_source_proto_rawDescGZIP(), []int{10}
 }
 
 type GetConfigSourceResponse struct {
@@ -519,7 +1204,7 @@ type GetConfigSourceResponse struct {
 
 func (x *GetConfigSourceResponse) Reset() {
 	*x = GetConfigSourceResponse{}
-	mi := &file_elephant_environment_v1_config_source_proto_msgTypes[5]
+	mi := &file_elephant_environment_v1_config_source_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -531,7 +1216,7 @@ func (x *GetConfigSourceResponse) String() string {
 func (*GetConfigSourceResponse) ProtoMessage() {}
 
 func (x *GetConfigSourceResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_elephant_environment_v1_config_source_proto_msgTypes[5]
+	mi := &file_elephant_environment_v1_config_source_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -544,7 +1229,7 @@ func (x *GetConfigSourceResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetConfigSourceResponse.ProtoReflect.Descriptor instead.
 func (*GetConfigSourceResponse) Descriptor() ([]byte, []int) {
-	return file_elephant_environment_v1_config_source_proto_rawDescGZIP(), []int{5}
+	return file_elephant_environment_v1_config_source_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *GetConfigSourceResponse) GetSource() *ConfigSource {
@@ -578,7 +1263,7 @@ type RegisterConfigSourceRequest struct {
 
 func (x *RegisterConfigSourceRequest) Reset() {
 	*x = RegisterConfigSourceRequest{}
-	mi := &file_elephant_environment_v1_config_source_proto_msgTypes[6]
+	mi := &file_elephant_environment_v1_config_source_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -590,7 +1275,7 @@ func (x *RegisterConfigSourceRequest) String() string {
 func (*RegisterConfigSourceRequest) ProtoMessage() {}
 
 func (x *RegisterConfigSourceRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_elephant_environment_v1_config_source_proto_msgTypes[6]
+	mi := &file_elephant_environment_v1_config_source_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -603,7 +1288,7 @@ func (x *RegisterConfigSourceRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RegisterConfigSourceRequest.ProtoReflect.Descriptor instead.
 func (*RegisterConfigSourceRequest) Descriptor() ([]byte, []int) {
-	return file_elephant_environment_v1_config_source_proto_rawDescGZIP(), []int{6}
+	return file_elephant_environment_v1_config_source_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *RegisterConfigSourceRequest) GetRepositoryUrl() string {
@@ -637,7 +1322,7 @@ type RegisterConfigSourceResponse struct {
 
 func (x *RegisterConfigSourceResponse) Reset() {
 	*x = RegisterConfigSourceResponse{}
-	mi := &file_elephant_environment_v1_config_source_proto_msgTypes[7]
+	mi := &file_elephant_environment_v1_config_source_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -649,7 +1334,7 @@ func (x *RegisterConfigSourceResponse) String() string {
 func (*RegisterConfigSourceResponse) ProtoMessage() {}
 
 func (x *RegisterConfigSourceResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_elephant_environment_v1_config_source_proto_msgTypes[7]
+	mi := &file_elephant_environment_v1_config_source_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -662,7 +1347,7 @@ func (x *RegisterConfigSourceResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RegisterConfigSourceResponse.ProtoReflect.Descriptor instead.
 func (*RegisterConfigSourceResponse) Descriptor() ([]byte, []int) {
-	return file_elephant_environment_v1_config_source_proto_rawDescGZIP(), []int{7}
+	return file_elephant_environment_v1_config_source_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *RegisterConfigSourceResponse) GetSource() *ConfigSource {
@@ -686,7 +1371,7 @@ type UpdateConfigSourceRequest struct {
 
 func (x *UpdateConfigSourceRequest) Reset() {
 	*x = UpdateConfigSourceRequest{}
-	mi := &file_elephant_environment_v1_config_source_proto_msgTypes[8]
+	mi := &file_elephant_environment_v1_config_source_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -698,7 +1383,7 @@ func (x *UpdateConfigSourceRequest) String() string {
 func (*UpdateConfigSourceRequest) ProtoMessage() {}
 
 func (x *UpdateConfigSourceRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_elephant_environment_v1_config_source_proto_msgTypes[8]
+	mi := &file_elephant_environment_v1_config_source_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -711,7 +1396,7 @@ func (x *UpdateConfigSourceRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateConfigSourceRequest.ProtoReflect.Descriptor instead.
 func (*UpdateConfigSourceRequest) Descriptor() ([]byte, []int) {
-	return file_elephant_environment_v1_config_source_proto_rawDescGZIP(), []int{8}
+	return file_elephant_environment_v1_config_source_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *UpdateConfigSourceRequest) GetId() string {
@@ -751,7 +1436,7 @@ type UpdateConfigSourceResponse struct {
 
 func (x *UpdateConfigSourceResponse) Reset() {
 	*x = UpdateConfigSourceResponse{}
-	mi := &file_elephant_environment_v1_config_source_proto_msgTypes[9]
+	mi := &file_elephant_environment_v1_config_source_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -763,7 +1448,7 @@ func (x *UpdateConfigSourceResponse) String() string {
 func (*UpdateConfigSourceResponse) ProtoMessage() {}
 
 func (x *UpdateConfigSourceResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_elephant_environment_v1_config_source_proto_msgTypes[9]
+	mi := &file_elephant_environment_v1_config_source_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -776,7 +1461,7 @@ func (x *UpdateConfigSourceResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateConfigSourceResponse.ProtoReflect.Descriptor instead.
 func (*UpdateConfigSourceResponse) Descriptor() ([]byte, []int) {
-	return file_elephant_environment_v1_config_source_proto_rawDescGZIP(), []int{9}
+	return file_elephant_environment_v1_config_source_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *UpdateConfigSourceResponse) GetSource() *ConfigSource {
@@ -796,7 +1481,7 @@ type RekeyConfigSourceRequest struct {
 
 func (x *RekeyConfigSourceRequest) Reset() {
 	*x = RekeyConfigSourceRequest{}
-	mi := &file_elephant_environment_v1_config_source_proto_msgTypes[10]
+	mi := &file_elephant_environment_v1_config_source_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -808,7 +1493,7 @@ func (x *RekeyConfigSourceRequest) String() string {
 func (*RekeyConfigSourceRequest) ProtoMessage() {}
 
 func (x *RekeyConfigSourceRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_elephant_environment_v1_config_source_proto_msgTypes[10]
+	mi := &file_elephant_environment_v1_config_source_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -821,7 +1506,7 @@ func (x *RekeyConfigSourceRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RekeyConfigSourceRequest.ProtoReflect.Descriptor instead.
 func (*RekeyConfigSourceRequest) Descriptor() ([]byte, []int) {
-	return file_elephant_environment_v1_config_source_proto_rawDescGZIP(), []int{10}
+	return file_elephant_environment_v1_config_source_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *RekeyConfigSourceRequest) GetId() string {
@@ -842,7 +1527,7 @@ type RekeyConfigSourceResponse struct {
 
 func (x *RekeyConfigSourceResponse) Reset() {
 	*x = RekeyConfigSourceResponse{}
-	mi := &file_elephant_environment_v1_config_source_proto_msgTypes[11]
+	mi := &file_elephant_environment_v1_config_source_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -854,7 +1539,7 @@ func (x *RekeyConfigSourceResponse) String() string {
 func (*RekeyConfigSourceResponse) ProtoMessage() {}
 
 func (x *RekeyConfigSourceResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_elephant_environment_v1_config_source_proto_msgTypes[11]
+	mi := &file_elephant_environment_v1_config_source_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -867,7 +1552,7 @@ func (x *RekeyConfigSourceResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RekeyConfigSourceResponse.ProtoReflect.Descriptor instead.
 func (*RekeyConfigSourceResponse) Descriptor() ([]byte, []int) {
-	return file_elephant_environment_v1_config_source_proto_rawDescGZIP(), []int{11}
+	return file_elephant_environment_v1_config_source_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *RekeyConfigSourceResponse) GetSource() *ConfigSource {
@@ -887,7 +1572,7 @@ type RemoveConfigSourceRequest struct {
 
 func (x *RemoveConfigSourceRequest) Reset() {
 	*x = RemoveConfigSourceRequest{}
-	mi := &file_elephant_environment_v1_config_source_proto_msgTypes[12]
+	mi := &file_elephant_environment_v1_config_source_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -899,7 +1584,7 @@ func (x *RemoveConfigSourceRequest) String() string {
 func (*RemoveConfigSourceRequest) ProtoMessage() {}
 
 func (x *RemoveConfigSourceRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_elephant_environment_v1_config_source_proto_msgTypes[12]
+	mi := &file_elephant_environment_v1_config_source_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -912,7 +1597,7 @@ func (x *RemoveConfigSourceRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RemoveConfigSourceRequest.ProtoReflect.Descriptor instead.
 func (*RemoveConfigSourceRequest) Descriptor() ([]byte, []int) {
-	return file_elephant_environment_v1_config_source_proto_rawDescGZIP(), []int{12}
+	return file_elephant_environment_v1_config_source_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *RemoveConfigSourceRequest) GetId() string {
@@ -930,7 +1615,7 @@ type RemoveConfigSourceResponse struct {
 
 func (x *RemoveConfigSourceResponse) Reset() {
 	*x = RemoveConfigSourceResponse{}
-	mi := &file_elephant_environment_v1_config_source_proto_msgTypes[13]
+	mi := &file_elephant_environment_v1_config_source_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -942,7 +1627,7 @@ func (x *RemoveConfigSourceResponse) String() string {
 func (*RemoveConfigSourceResponse) ProtoMessage() {}
 
 func (x *RemoveConfigSourceResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_elephant_environment_v1_config_source_proto_msgTypes[13]
+	mi := &file_elephant_environment_v1_config_source_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -955,7 +1640,7 @@ func (x *RemoveConfigSourceResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RemoveConfigSourceResponse.ProtoReflect.Descriptor instead.
 func (*RemoveConfigSourceResponse) Descriptor() ([]byte, []int) {
-	return file_elephant_environment_v1_config_source_proto_rawDescGZIP(), []int{13}
+	return file_elephant_environment_v1_config_source_proto_rawDescGZIP(), []int{19}
 }
 
 type CheckConfigSourceRequest struct {
@@ -968,7 +1653,7 @@ type CheckConfigSourceRequest struct {
 
 func (x *CheckConfigSourceRequest) Reset() {
 	*x = CheckConfigSourceRequest{}
-	mi := &file_elephant_environment_v1_config_source_proto_msgTypes[14]
+	mi := &file_elephant_environment_v1_config_source_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -980,7 +1665,7 @@ func (x *CheckConfigSourceRequest) String() string {
 func (*CheckConfigSourceRequest) ProtoMessage() {}
 
 func (x *CheckConfigSourceRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_elephant_environment_v1_config_source_proto_msgTypes[14]
+	mi := &file_elephant_environment_v1_config_source_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -993,7 +1678,7 @@ func (x *CheckConfigSourceRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CheckConfigSourceRequest.ProtoReflect.Descriptor instead.
 func (*CheckConfigSourceRequest) Descriptor() ([]byte, []int) {
-	return file_elephant_environment_v1_config_source_proto_rawDescGZIP(), []int{14}
+	return file_elephant_environment_v1_config_source_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *CheckConfigSourceRequest) GetId() string {
@@ -1012,7 +1697,7 @@ type CheckConfigSourceResponse struct {
 
 func (x *CheckConfigSourceResponse) Reset() {
 	*x = CheckConfigSourceResponse{}
-	mi := &file_elephant_environment_v1_config_source_proto_msgTypes[15]
+	mi := &file_elephant_environment_v1_config_source_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1024,7 +1709,7 @@ func (x *CheckConfigSourceResponse) String() string {
 func (*CheckConfigSourceResponse) ProtoMessage() {}
 
 func (x *CheckConfigSourceResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_elephant_environment_v1_config_source_proto_msgTypes[15]
+	mi := &file_elephant_environment_v1_config_source_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1037,7 +1722,7 @@ func (x *CheckConfigSourceResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CheckConfigSourceResponse.ProtoReflect.Descriptor instead.
 func (*CheckConfigSourceResponse) Descriptor() ([]byte, []int) {
-	return file_elephant_environment_v1_config_source_proto_rawDescGZIP(), []int{15}
+	return file_elephant_environment_v1_config_source_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *CheckConfigSourceResponse) GetCheck() *SourceCheck {
@@ -1047,11 +1732,289 @@ func (x *CheckConfigSourceResponse) GetCheck() *SourceCheck {
 	return nil
 }
 
+type GetPlanRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The digest of a stored plan; empty for the latest.
+	Digest        string `protobuf:"bytes,1,opt,name=digest,proto3" json:"digest,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetPlanRequest) Reset() {
+	*x = GetPlanRequest{}
+	mi := &file_elephant_environment_v1_config_source_proto_msgTypes[22]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetPlanRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetPlanRequest) ProtoMessage() {}
+
+func (x *GetPlanRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_elephant_environment_v1_config_source_proto_msgTypes[22]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetPlanRequest.ProtoReflect.Descriptor instead.
+func (*GetPlanRequest) Descriptor() ([]byte, []int) {
+	return file_elephant_environment_v1_config_source_proto_rawDescGZIP(), []int{22}
+}
+
+func (x *GetPlanRequest) GetDigest() string {
+	if x != nil {
+		return x.Digest
+	}
+	return ""
+}
+
+type GetPlanResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Plan  *Plan                  `protobuf:"bytes,1,opt,name=plan,proto3" json:"plan,omitempty"`
+	// True when the plan is the latest stored for the source.
+	Latest        bool `protobuf:"varint,2,opt,name=latest,proto3" json:"latest,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetPlanResponse) Reset() {
+	*x = GetPlanResponse{}
+	mi := &file_elephant_environment_v1_config_source_proto_msgTypes[23]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetPlanResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetPlanResponse) ProtoMessage() {}
+
+func (x *GetPlanResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_elephant_environment_v1_config_source_proto_msgTypes[23]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetPlanResponse.ProtoReflect.Descriptor instead.
+func (*GetPlanResponse) Descriptor() ([]byte, []int) {
+	return file_elephant_environment_v1_config_source_proto_rawDescGZIP(), []int{23}
+}
+
+func (x *GetPlanResponse) GetPlan() *Plan {
+	if x != nil {
+		return x.Plan
+	}
+	return nil
+}
+
+func (x *GetPlanResponse) GetLatest() bool {
+	if x != nil {
+		return x.Latest
+	}
+	return false
+}
+
+type ListPlansRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// At most this many; 0 for the default of 50, at most 200.
+	Limit         int32 `protobuf:"varint,1,opt,name=limit,proto3" json:"limit,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListPlansRequest) Reset() {
+	*x = ListPlansRequest{}
+	mi := &file_elephant_environment_v1_config_source_proto_msgTypes[24]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListPlansRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListPlansRequest) ProtoMessage() {}
+
+func (x *ListPlansRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_elephant_environment_v1_config_source_proto_msgTypes[24]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListPlansRequest.ProtoReflect.Descriptor instead.
+func (*ListPlansRequest) Descriptor() ([]byte, []int) {
+	return file_elephant_environment_v1_config_source_proto_rawDescGZIP(), []int{24}
+}
+
+func (x *ListPlansRequest) GetLimit() int32 {
+	if x != nil {
+		return x.Limit
+	}
+	return 0
+}
+
+type ListPlansResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Newest first.
+	Plans         []*PlanSummary `protobuf:"bytes,1,rep,name=plans,proto3" json:"plans,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListPlansResponse) Reset() {
+	*x = ListPlansResponse{}
+	mi := &file_elephant_environment_v1_config_source_proto_msgTypes[25]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListPlansResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListPlansResponse) ProtoMessage() {}
+
+func (x *ListPlansResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_elephant_environment_v1_config_source_proto_msgTypes[25]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListPlansResponse.ProtoReflect.Descriptor instead.
+func (*ListPlansResponse) Descriptor() ([]byte, []int) {
+	return file_elephant_environment_v1_config_source_proto_rawDescGZIP(), []int{25}
+}
+
+func (x *ListPlansResponse) GetPlans() []*PlanSummary {
+	if x != nil {
+		return x.Plans
+	}
+	return nil
+}
+
+type PlanBranchRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// A branch of the source's repository, without "refs/heads/". Empty
+	// plans the source's own branch.
+	Branch        string `protobuf:"bytes,1,opt,name=branch,proto3" json:"branch,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PlanBranchRequest) Reset() {
+	*x = PlanBranchRequest{}
+	mi := &file_elephant_environment_v1_config_source_proto_msgTypes[26]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PlanBranchRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PlanBranchRequest) ProtoMessage() {}
+
+func (x *PlanBranchRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_elephant_environment_v1_config_source_proto_msgTypes[26]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PlanBranchRequest.ProtoReflect.Descriptor instead.
+func (*PlanBranchRequest) Descriptor() ([]byte, []int) {
+	return file_elephant_environment_v1_config_source_proto_rawDescGZIP(), []int{26}
+}
+
+func (x *PlanBranchRequest) GetBranch() string {
+	if x != nil {
+		return x.Branch
+	}
+	return ""
+}
+
+type PlanBranchResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Plan          *Plan                  `protobuf:"bytes,1,opt,name=plan,proto3" json:"plan,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PlanBranchResponse) Reset() {
+	*x = PlanBranchResponse{}
+	mi := &file_elephant_environment_v1_config_source_proto_msgTypes[27]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PlanBranchResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PlanBranchResponse) ProtoMessage() {}
+
+func (x *PlanBranchResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_elephant_environment_v1_config_source_proto_msgTypes[27]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PlanBranchResponse.ProtoReflect.Descriptor instead.
+func (*PlanBranchResponse) Descriptor() ([]byte, []int) {
+	return file_elephant_environment_v1_config_source_proto_rawDescGZIP(), []int{27}
+}
+
+func (x *PlanBranchResponse) GetPlan() *Plan {
+	if x != nil {
+		return x.Plan
+	}
+	return nil
+}
+
 var File_elephant_environment_v1_config_source_proto protoreflect.FileDescriptor
 
 const file_elephant_environment_v1_config_source_proto_rawDesc = "" +
 	"\n" +
-	"+elephant/environment/v1/config_source.proto\x12\x17elephant.environment.v1\x1a%elephant/environment/v1/service.proto\"\xa8\x03\n" +
+	"+elephant/environment/v1/config_source.proto\x12\x17elephant.environment.v1\x1a%elephant/environment/v1/service.proto\"\xea\x03\n" +
 	"\fConfigSource\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12%\n" +
 	"\x0erepository_url\x18\x02 \x01(\tR\rrepositoryUrl\x12\x16\n" +
@@ -1068,7 +2031,73 @@ const file_elephant_environment_v1_config_source_proto_rawDesc = "" +
 	"updated_by\x18\t \x01(\v2\x1e.elephant.environment.v1.ActorR\tupdatedBy\x12C\n" +
 	"\n" +
 	"last_check\x18\n" +
-	" \x01(\v2$.elephant.environment.v1.SourceCheckR\tlastCheck\"k\n" +
+	" \x01(\v2$.elephant.environment.v1.SourceCheckR\tlastCheck\x12@\n" +
+	"\tlast_poll\x18\v \x01(\v2#.elephant.environment.v1.SourcePollR\blastPoll\"\xa4\x01\n" +
+	"\n" +
+	"SourcePoll\x12\x0e\n" +
+	"\x02ok\x18\x01 \x01(\bR\x02ok\x12\x16\n" +
+	"\x06commit\x18\x02 \x01(\tR\x06commit\x12\x16\n" +
+	"\x06reason\x18\x03 \x01(\tR\x06reason\x12\x18\n" +
+	"\amessage\x18\x04 \x01(\tR\amessage\x12\x1b\n" +
+	"\tpolled_at\x18\x05 \x01(\tR\bpolledAt\x12\x1f\n" +
+	"\vplan_digest\x18\x06 \x01(\tR\n" +
+	"planDigest\"\xe8\x03\n" +
+	"\x04Plan\x12\x1b\n" +
+	"\tsource_id\x18\x01 \x01(\tR\bsourceId\x12\x16\n" +
+	"\x06branch\x18\x02 \x01(\tR\x06branch\x12\x16\n" +
+	"\x06commit\x18\x03 \x01(\tR\x06commit\x12\x16\n" +
+	"\x06digest\x18\x04 \x01(\tR\x06digest\x12\x1d\n" +
+	"\n" +
+	"created_at\x18\x05 \x01(\tR\tcreatedAt\x12\x12\n" +
+	"\x04head\x18\x06 \x01(\bR\x04head\x12\x14\n" +
+	"\x05valid\x18\a \x01(\bR\x05valid\x12\x16\n" +
+	"\x06lowers\x18\b \x01(\bR\x06lowers\x12'\n" +
+	"\x0frequired_scopes\x18\t \x03(\tR\x0erequiredScopes\x12=\n" +
+	"\aschemas\x18\n" +
+	" \x03(\v2#.elephant.environment.v1.PlanSchemaR\aschemas\x12I\n" +
+	"\n" +
+	"repository\x18\v \x03(\v2).elephant.environment.v1.RepositoryChangeR\n" +
+	"repository\x12L\n" +
+	"\fenvironments\x18\f \x03(\v2(.elephant.environment.v1.EnvironmentPlanR\fenvironments\x12\x19\n" +
+	"\bnot_held\x18\r \x03(\tR\anotHeld\"}\n" +
+	"\n" +
+	"PlanSchema\x12\x12\n" +
+	"\x04name\x18\x01 \x01(\tR\x04name\x12\x18\n" +
+	"\aversion\x18\x02 \x01(\tR\aversion\x12\x16\n" +
+	"\x06sha256\x18\x03 \x01(\tR\x06sha256\x12)\n" +
+	"\x10signing_identity\x18\x04 \x01(\tR\x0fsigningIdentity\"\x9a\x01\n" +
+	"\x10RepositoryChange\x12\x12\n" +
+	"\x04kind\x18\x01 \x01(\tR\x04kind\x12\x1c\n" +
+	"\toperation\x18\x02 \x01(\tR\toperation\x12 \n" +
+	"\vdescription\x18\x03 \x01(\tR\vdescription\x12\x1a\n" +
+	"\bwarnings\x18\x04 \x03(\tR\bwarnings\x12\x16\n" +
+	"\x06scopes\x18\x05 \x03(\tR\x06scopes\"\xac\x04\n" +
+	"\x0fEnvironmentPlan\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12\x18\n" +
+	"\achanged\x18\x02 \x01(\bR\achanged\x12\x1c\n" +
+	"\toperation\x18\x03 \x01(\tR\toperation\x12)\n" +
+	"\x10current_revision\x18\x04 \x01(\x03R\x0fcurrentRevision\x12)\n" +
+	"\x10pending_revision\x18\x05 \x01(\x03R\x0fpendingRevision\x12E\n" +
+	"\acontent\x18\x06 \x01(\v2+.elephant.environment.v1.EnvironmentContentR\acontent\x12\x12\n" +
+	"\x04diff\x18\a \x01(\tR\x04diff\x12T\n" +
+	"\n" +
+	"validation\x18\b \x01(\v24.elephant.environment.v1.ValidateEnvironmentResponseR\n" +
+	"validation\x12R\n" +
+	"\x14user_target_problems\x18\t \x03(\v2 .elephant.environment.v1.ProblemR\x12userTargetProblems\x12*\n" +
+	"\x11undoes_restore_of\x18\n" +
+	" \x01(\x03R\x0fundoesRestoreOf\x12.\n" +
+	"\x13undoes_direct_write\x18\v \x01(\bR\x11undoesDirectWrite\x12\x1a\n" +
+	"\bwarnings\x18\f \x03(\tR\bwarnings\"\xd9\x01\n" +
+	"\vPlanSummary\x12\x1b\n" +
+	"\tsource_id\x18\x01 \x01(\tR\bsourceId\x12\x16\n" +
+	"\x06branch\x18\x02 \x01(\tR\x06branch\x12\x16\n" +
+	"\x06commit\x18\x03 \x01(\tR\x06commit\x12\x16\n" +
+	"\x06digest\x18\x04 \x01(\tR\x06digest\x12\x1d\n" +
+	"\n" +
+	"created_at\x18\x05 \x01(\tR\tcreatedAt\x12\x14\n" +
+	"\x05valid\x18\x06 \x01(\bR\x05valid\x12\x16\n" +
+	"\x06lowers\x18\a \x01(\bR\x06lowers\x12\x18\n" +
+	"\achanges\x18\b \x01(\x05R\achanges\"k\n" +
 	"\tDeployKey\x12\x1d\n" +
 	"\n" +
 	"public_key\x18\x01 \x01(\tR\tpublicKey\x12 \n" +
@@ -1120,20 +2149,37 @@ const file_elephant_environment_v1_config_source_proto_rawDesc = "" +
 	"\x18CheckConfigSourceRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\"W\n" +
 	"\x19CheckConfigSourceResponse\x12:\n" +
-	"\x05check\x18\x01 \x01(\v2$.elephant.environment.v1.SourceCheckR\x05check*\xc5\x01\n" +
+	"\x05check\x18\x01 \x01(\v2$.elephant.environment.v1.SourceCheckR\x05check\"(\n" +
+	"\x0eGetPlanRequest\x12\x16\n" +
+	"\x06digest\x18\x01 \x01(\tR\x06digest\"\\\n" +
+	"\x0fGetPlanResponse\x121\n" +
+	"\x04plan\x18\x01 \x01(\v2\x1d.elephant.environment.v1.PlanR\x04plan\x12\x16\n" +
+	"\x06latest\x18\x02 \x01(\bR\x06latest\"(\n" +
+	"\x10ListPlansRequest\x12\x14\n" +
+	"\x05limit\x18\x01 \x01(\x05R\x05limit\"O\n" +
+	"\x11ListPlansResponse\x12:\n" +
+	"\x05plans\x18\x01 \x03(\v2$.elephant.environment.v1.PlanSummaryR\x05plans\"+\n" +
+	"\x11PlanBranchRequest\x12\x16\n" +
+	"\x06branch\x18\x01 \x01(\tR\x06branch\"G\n" +
+	"\x12PlanBranchResponse\x121\n" +
+	"\x04plan\x18\x01 \x01(\v2\x1d.elephant.environment.v1.PlanR\x04plan*\xc5\x01\n" +
 	"\x12ConfigSourceAction\x12$\n" +
 	" CONFIG_SOURCE_ACTION_UNSPECIFIED\x10\x00\x12#\n" +
 	"\x1fCONFIG_SOURCE_ACTION_REGISTERED\x10\x01\x12 \n" +
 	"\x1cCONFIG_SOURCE_ACTION_CHANGED\x10\x02\x12 \n" +
 	"\x1cCONFIG_SOURCE_ACTION_REKEYED\x10\x03\x12 \n" +
-	"\x1cCONFIG_SOURCE_ACTION_REMOVED\x10\x042\x87\x06\n" +
+	"\x1cCONFIG_SOURCE_ACTION_REMOVED\x10\x042\xb0\b\n" +
 	"\x13ConfigSourceService\x12t\n" +
 	"\x0fGetConfigSource\x12/.elephant.environment.v1.GetConfigSourceRequest\x1a0.elephant.environment.v1.GetConfigSourceResponse\x12\x83\x01\n" +
 	"\x14RegisterConfigSource\x124.elephant.environment.v1.RegisterConfigSourceRequest\x1a5.elephant.environment.v1.RegisterConfigSourceResponse\x12}\n" +
 	"\x12UpdateConfigSource\x122.elephant.environment.v1.UpdateConfigSourceRequest\x1a3.elephant.environment.v1.UpdateConfigSourceResponse\x12z\n" +
 	"\x11RekeyConfigSource\x121.elephant.environment.v1.RekeyConfigSourceRequest\x1a2.elephant.environment.v1.RekeyConfigSourceResponse\x12}\n" +
 	"\x12RemoveConfigSource\x122.elephant.environment.v1.RemoveConfigSourceRequest\x1a3.elephant.environment.v1.RemoveConfigSourceResponse\x12z\n" +
-	"\x11CheckConfigSource\x121.elephant.environment.v1.CheckConfigSourceRequest\x1a2.elephant.environment.v1.CheckConfigSourceResponseBDZBgithub.com/ttab/elephant-api/elephant/environment/v1;environmentv1b\x06proto3"
+	"\x11CheckConfigSource\x121.elephant.environment.v1.CheckConfigSourceRequest\x1a2.elephant.environment.v1.CheckConfigSourceResponse\x12\\\n" +
+	"\aGetPlan\x12'.elephant.environment.v1.GetPlanRequest\x1a(.elephant.environment.v1.GetPlanResponse\x12b\n" +
+	"\tListPlans\x12).elephant.environment.v1.ListPlansRequest\x1a*.elephant.environment.v1.ListPlansResponse\x12e\n" +
+	"\n" +
+	"PlanBranch\x12*.elephant.environment.v1.PlanBranchRequest\x1a+.elephant.environment.v1.PlanBranchResponseBDZBgithub.com/ttab/elephant-api/elephant/environment/v1;environmentv1b\x06proto3"
 
 var (
 	file_elephant_environment_v1_config_source_proto_rawDescOnce sync.Once
@@ -1148,57 +2194,88 @@ func file_elephant_environment_v1_config_source_proto_rawDescGZIP() []byte {
 }
 
 var file_elephant_environment_v1_config_source_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_elephant_environment_v1_config_source_proto_msgTypes = make([]protoimpl.MessageInfo, 16)
+var file_elephant_environment_v1_config_source_proto_msgTypes = make([]protoimpl.MessageInfo, 28)
 var file_elephant_environment_v1_config_source_proto_goTypes = []any{
 	(ConfigSourceAction)(0),              // 0: elephant.environment.v1.ConfigSourceAction
 	(*ConfigSource)(nil),                 // 1: elephant.environment.v1.ConfigSource
-	(*DeployKey)(nil),                    // 2: elephant.environment.v1.DeployKey
-	(*SourceCheck)(nil),                  // 3: elephant.environment.v1.SourceCheck
-	(*ConfigSourceLogEntry)(nil),         // 4: elephant.environment.v1.ConfigSourceLogEntry
-	(*GetConfigSourceRequest)(nil),       // 5: elephant.environment.v1.GetConfigSourceRequest
-	(*GetConfigSourceResponse)(nil),      // 6: elephant.environment.v1.GetConfigSourceResponse
-	(*RegisterConfigSourceRequest)(nil),  // 7: elephant.environment.v1.RegisterConfigSourceRequest
-	(*RegisterConfigSourceResponse)(nil), // 8: elephant.environment.v1.RegisterConfigSourceResponse
-	(*UpdateConfigSourceRequest)(nil),    // 9: elephant.environment.v1.UpdateConfigSourceRequest
-	(*UpdateConfigSourceResponse)(nil),   // 10: elephant.environment.v1.UpdateConfigSourceResponse
-	(*RekeyConfigSourceRequest)(nil),     // 11: elephant.environment.v1.RekeyConfigSourceRequest
-	(*RekeyConfigSourceResponse)(nil),    // 12: elephant.environment.v1.RekeyConfigSourceResponse
-	(*RemoveConfigSourceRequest)(nil),    // 13: elephant.environment.v1.RemoveConfigSourceRequest
-	(*RemoveConfigSourceResponse)(nil),   // 14: elephant.environment.v1.RemoveConfigSourceResponse
-	(*CheckConfigSourceRequest)(nil),     // 15: elephant.environment.v1.CheckConfigSourceRequest
-	(*CheckConfigSourceResponse)(nil),    // 16: elephant.environment.v1.CheckConfigSourceResponse
-	(*Actor)(nil),                        // 17: elephant.environment.v1.Actor
+	(*SourcePoll)(nil),                   // 2: elephant.environment.v1.SourcePoll
+	(*Plan)(nil),                         // 3: elephant.environment.v1.Plan
+	(*PlanSchema)(nil),                   // 4: elephant.environment.v1.PlanSchema
+	(*RepositoryChange)(nil),             // 5: elephant.environment.v1.RepositoryChange
+	(*EnvironmentPlan)(nil),              // 6: elephant.environment.v1.EnvironmentPlan
+	(*PlanSummary)(nil),                  // 7: elephant.environment.v1.PlanSummary
+	(*DeployKey)(nil),                    // 8: elephant.environment.v1.DeployKey
+	(*SourceCheck)(nil),                  // 9: elephant.environment.v1.SourceCheck
+	(*ConfigSourceLogEntry)(nil),         // 10: elephant.environment.v1.ConfigSourceLogEntry
+	(*GetConfigSourceRequest)(nil),       // 11: elephant.environment.v1.GetConfigSourceRequest
+	(*GetConfigSourceResponse)(nil),      // 12: elephant.environment.v1.GetConfigSourceResponse
+	(*RegisterConfigSourceRequest)(nil),  // 13: elephant.environment.v1.RegisterConfigSourceRequest
+	(*RegisterConfigSourceResponse)(nil), // 14: elephant.environment.v1.RegisterConfigSourceResponse
+	(*UpdateConfigSourceRequest)(nil),    // 15: elephant.environment.v1.UpdateConfigSourceRequest
+	(*UpdateConfigSourceResponse)(nil),   // 16: elephant.environment.v1.UpdateConfigSourceResponse
+	(*RekeyConfigSourceRequest)(nil),     // 17: elephant.environment.v1.RekeyConfigSourceRequest
+	(*RekeyConfigSourceResponse)(nil),    // 18: elephant.environment.v1.RekeyConfigSourceResponse
+	(*RemoveConfigSourceRequest)(nil),    // 19: elephant.environment.v1.RemoveConfigSourceRequest
+	(*RemoveConfigSourceResponse)(nil),   // 20: elephant.environment.v1.RemoveConfigSourceResponse
+	(*CheckConfigSourceRequest)(nil),     // 21: elephant.environment.v1.CheckConfigSourceRequest
+	(*CheckConfigSourceResponse)(nil),    // 22: elephant.environment.v1.CheckConfigSourceResponse
+	(*GetPlanRequest)(nil),               // 23: elephant.environment.v1.GetPlanRequest
+	(*GetPlanResponse)(nil),              // 24: elephant.environment.v1.GetPlanResponse
+	(*ListPlansRequest)(nil),             // 25: elephant.environment.v1.ListPlansRequest
+	(*ListPlansResponse)(nil),            // 26: elephant.environment.v1.ListPlansResponse
+	(*PlanBranchRequest)(nil),            // 27: elephant.environment.v1.PlanBranchRequest
+	(*PlanBranchResponse)(nil),           // 28: elephant.environment.v1.PlanBranchResponse
+	(*Actor)(nil),                        // 29: elephant.environment.v1.Actor
+	(*EnvironmentContent)(nil),           // 30: elephant.environment.v1.EnvironmentContent
+	(*ValidateEnvironmentResponse)(nil),  // 31: elephant.environment.v1.ValidateEnvironmentResponse
+	(*Problem)(nil),                      // 32: elephant.environment.v1.Problem
 }
 var file_elephant_environment_v1_config_source_proto_depIdxs = []int32{
-	2,  // 0: elephant.environment.v1.ConfigSource.key:type_name -> elephant.environment.v1.DeployKey
-	17, // 1: elephant.environment.v1.ConfigSource.created_by:type_name -> elephant.environment.v1.Actor
-	17, // 2: elephant.environment.v1.ConfigSource.updated_by:type_name -> elephant.environment.v1.Actor
-	3,  // 3: elephant.environment.v1.ConfigSource.last_check:type_name -> elephant.environment.v1.SourceCheck
-	0,  // 4: elephant.environment.v1.ConfigSourceLogEntry.action:type_name -> elephant.environment.v1.ConfigSourceAction
-	17, // 5: elephant.environment.v1.ConfigSourceLogEntry.actor:type_name -> elephant.environment.v1.Actor
-	1,  // 6: elephant.environment.v1.GetConfigSourceResponse.source:type_name -> elephant.environment.v1.ConfigSource
-	4,  // 7: elephant.environment.v1.GetConfigSourceResponse.log:type_name -> elephant.environment.v1.ConfigSourceLogEntry
-	1,  // 8: elephant.environment.v1.RegisterConfigSourceResponse.source:type_name -> elephant.environment.v1.ConfigSource
-	1,  // 9: elephant.environment.v1.UpdateConfigSourceResponse.source:type_name -> elephant.environment.v1.ConfigSource
-	1,  // 10: elephant.environment.v1.RekeyConfigSourceResponse.source:type_name -> elephant.environment.v1.ConfigSource
-	3,  // 11: elephant.environment.v1.CheckConfigSourceResponse.check:type_name -> elephant.environment.v1.SourceCheck
-	5,  // 12: elephant.environment.v1.ConfigSourceService.GetConfigSource:input_type -> elephant.environment.v1.GetConfigSourceRequest
-	7,  // 13: elephant.environment.v1.ConfigSourceService.RegisterConfigSource:input_type -> elephant.environment.v1.RegisterConfigSourceRequest
-	9,  // 14: elephant.environment.v1.ConfigSourceService.UpdateConfigSource:input_type -> elephant.environment.v1.UpdateConfigSourceRequest
-	11, // 15: elephant.environment.v1.ConfigSourceService.RekeyConfigSource:input_type -> elephant.environment.v1.RekeyConfigSourceRequest
-	13, // 16: elephant.environment.v1.ConfigSourceService.RemoveConfigSource:input_type -> elephant.environment.v1.RemoveConfigSourceRequest
-	15, // 17: elephant.environment.v1.ConfigSourceService.CheckConfigSource:input_type -> elephant.environment.v1.CheckConfigSourceRequest
-	6,  // 18: elephant.environment.v1.ConfigSourceService.GetConfigSource:output_type -> elephant.environment.v1.GetConfigSourceResponse
-	8,  // 19: elephant.environment.v1.ConfigSourceService.RegisterConfigSource:output_type -> elephant.environment.v1.RegisterConfigSourceResponse
-	10, // 20: elephant.environment.v1.ConfigSourceService.UpdateConfigSource:output_type -> elephant.environment.v1.UpdateConfigSourceResponse
-	12, // 21: elephant.environment.v1.ConfigSourceService.RekeyConfigSource:output_type -> elephant.environment.v1.RekeyConfigSourceResponse
-	14, // 22: elephant.environment.v1.ConfigSourceService.RemoveConfigSource:output_type -> elephant.environment.v1.RemoveConfigSourceResponse
-	16, // 23: elephant.environment.v1.ConfigSourceService.CheckConfigSource:output_type -> elephant.environment.v1.CheckConfigSourceResponse
-	18, // [18:24] is the sub-list for method output_type
-	12, // [12:18] is the sub-list for method input_type
-	12, // [12:12] is the sub-list for extension type_name
-	12, // [12:12] is the sub-list for extension extendee
-	0,  // [0:12] is the sub-list for field type_name
+	8,  // 0: elephant.environment.v1.ConfigSource.key:type_name -> elephant.environment.v1.DeployKey
+	29, // 1: elephant.environment.v1.ConfigSource.created_by:type_name -> elephant.environment.v1.Actor
+	29, // 2: elephant.environment.v1.ConfigSource.updated_by:type_name -> elephant.environment.v1.Actor
+	9,  // 3: elephant.environment.v1.ConfigSource.last_check:type_name -> elephant.environment.v1.SourceCheck
+	2,  // 4: elephant.environment.v1.ConfigSource.last_poll:type_name -> elephant.environment.v1.SourcePoll
+	4,  // 5: elephant.environment.v1.Plan.schemas:type_name -> elephant.environment.v1.PlanSchema
+	5,  // 6: elephant.environment.v1.Plan.repository:type_name -> elephant.environment.v1.RepositoryChange
+	6,  // 7: elephant.environment.v1.Plan.environments:type_name -> elephant.environment.v1.EnvironmentPlan
+	30, // 8: elephant.environment.v1.EnvironmentPlan.content:type_name -> elephant.environment.v1.EnvironmentContent
+	31, // 9: elephant.environment.v1.EnvironmentPlan.validation:type_name -> elephant.environment.v1.ValidateEnvironmentResponse
+	32, // 10: elephant.environment.v1.EnvironmentPlan.user_target_problems:type_name -> elephant.environment.v1.Problem
+	0,  // 11: elephant.environment.v1.ConfigSourceLogEntry.action:type_name -> elephant.environment.v1.ConfigSourceAction
+	29, // 12: elephant.environment.v1.ConfigSourceLogEntry.actor:type_name -> elephant.environment.v1.Actor
+	1,  // 13: elephant.environment.v1.GetConfigSourceResponse.source:type_name -> elephant.environment.v1.ConfigSource
+	10, // 14: elephant.environment.v1.GetConfigSourceResponse.log:type_name -> elephant.environment.v1.ConfigSourceLogEntry
+	1,  // 15: elephant.environment.v1.RegisterConfigSourceResponse.source:type_name -> elephant.environment.v1.ConfigSource
+	1,  // 16: elephant.environment.v1.UpdateConfigSourceResponse.source:type_name -> elephant.environment.v1.ConfigSource
+	1,  // 17: elephant.environment.v1.RekeyConfigSourceResponse.source:type_name -> elephant.environment.v1.ConfigSource
+	9,  // 18: elephant.environment.v1.CheckConfigSourceResponse.check:type_name -> elephant.environment.v1.SourceCheck
+	3,  // 19: elephant.environment.v1.GetPlanResponse.plan:type_name -> elephant.environment.v1.Plan
+	7,  // 20: elephant.environment.v1.ListPlansResponse.plans:type_name -> elephant.environment.v1.PlanSummary
+	3,  // 21: elephant.environment.v1.PlanBranchResponse.plan:type_name -> elephant.environment.v1.Plan
+	11, // 22: elephant.environment.v1.ConfigSourceService.GetConfigSource:input_type -> elephant.environment.v1.GetConfigSourceRequest
+	13, // 23: elephant.environment.v1.ConfigSourceService.RegisterConfigSource:input_type -> elephant.environment.v1.RegisterConfigSourceRequest
+	15, // 24: elephant.environment.v1.ConfigSourceService.UpdateConfigSource:input_type -> elephant.environment.v1.UpdateConfigSourceRequest
+	17, // 25: elephant.environment.v1.ConfigSourceService.RekeyConfigSource:input_type -> elephant.environment.v1.RekeyConfigSourceRequest
+	19, // 26: elephant.environment.v1.ConfigSourceService.RemoveConfigSource:input_type -> elephant.environment.v1.RemoveConfigSourceRequest
+	21, // 27: elephant.environment.v1.ConfigSourceService.CheckConfigSource:input_type -> elephant.environment.v1.CheckConfigSourceRequest
+	23, // 28: elephant.environment.v1.ConfigSourceService.GetPlan:input_type -> elephant.environment.v1.GetPlanRequest
+	25, // 29: elephant.environment.v1.ConfigSourceService.ListPlans:input_type -> elephant.environment.v1.ListPlansRequest
+	27, // 30: elephant.environment.v1.ConfigSourceService.PlanBranch:input_type -> elephant.environment.v1.PlanBranchRequest
+	12, // 31: elephant.environment.v1.ConfigSourceService.GetConfigSource:output_type -> elephant.environment.v1.GetConfigSourceResponse
+	14, // 32: elephant.environment.v1.ConfigSourceService.RegisterConfigSource:output_type -> elephant.environment.v1.RegisterConfigSourceResponse
+	16, // 33: elephant.environment.v1.ConfigSourceService.UpdateConfigSource:output_type -> elephant.environment.v1.UpdateConfigSourceResponse
+	18, // 34: elephant.environment.v1.ConfigSourceService.RekeyConfigSource:output_type -> elephant.environment.v1.RekeyConfigSourceResponse
+	20, // 35: elephant.environment.v1.ConfigSourceService.RemoveConfigSource:output_type -> elephant.environment.v1.RemoveConfigSourceResponse
+	22, // 36: elephant.environment.v1.ConfigSourceService.CheckConfigSource:output_type -> elephant.environment.v1.CheckConfigSourceResponse
+	24, // 37: elephant.environment.v1.ConfigSourceService.GetPlan:output_type -> elephant.environment.v1.GetPlanResponse
+	26, // 38: elephant.environment.v1.ConfigSourceService.ListPlans:output_type -> elephant.environment.v1.ListPlansResponse
+	28, // 39: elephant.environment.v1.ConfigSourceService.PlanBranch:output_type -> elephant.environment.v1.PlanBranchResponse
+	31, // [31:40] is the sub-list for method output_type
+	22, // [22:31] is the sub-list for method input_type
+	22, // [22:22] is the sub-list for extension type_name
+	22, // [22:22] is the sub-list for extension extendee
+	0,  // [0:22] is the sub-list for field type_name
 }
 
 func init() { file_elephant_environment_v1_config_source_proto_init() }
@@ -1213,7 +2290,7 @@ func file_elephant_environment_v1_config_source_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_elephant_environment_v1_config_source_proto_rawDesc), len(file_elephant_environment_v1_config_source_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   16,
+			NumMessages:   28,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
