@@ -6,6 +6,17 @@ pull requests hold the detail.
 
 ## [v0.33.0] - Unreleased
 
+**Environment, per tenant:** `elephant.environment.v1` now documents
+elephant-environment as the per-tenant service it is deployed as: one
+deployment serves exactly one organisation, and a token whose `org` claim
+names another is refused with `permission_denied`, reason `wrong_org`. The
+refusal reason `no_hub_client` is gone, since a deployment has one hub
+client; `hub_unavailable` is now listed with the others, and `Report`
+documents `unknown_owner` for an owner report naming an environment the
+deployment does not hold. `GetEnvironmentResponse.org` is the organisation
+the deployment serves. Only documentation comments changed; every message,
+field and method keeps its shape.
+
 **Environment, config source:** `ConfigSourceService`, in
 `elephant/environment/v1/config_source.proto`, registers the deployment's
 config source: the git repository, branch and folder its configuration is
