@@ -76,6 +76,78 @@ func (ConfigSourceAction) EnumDescriptor() ([]byte, []int) {
 	return file_elephant_environment_v1_config_source_proto_rawDescGZIP(), []int{0}
 }
 
+// ApplyState is where an apply is.
+type ApplyState int32
+
+const (
+	ApplyState_APPLY_STATE_UNSPECIFIED ApplyState = 0
+	// Executing; at most one apply is running at a time.
+	ApplyState_APPLY_STATE_RUNNING ApplyState = 1
+	// Every change of the plan was made. A revision written may still be
+	// pending (see AppliedRevision.pending).
+	ApplyState_APPLY_STATE_SUCCEEDED ApplyState = 2
+	// Refused before anything was executed; reason says why.
+	ApplyState_APPLY_STATE_REFUSED ApplyState = 3
+	// The first change failed: nothing was made.
+	ApplyState_APPLY_STATE_FAILED ApplyState = 4
+	// A change failed after others were made: the repository or the
+	// environments hold part of the commit. Applying the new head plan
+	// resumes it.
+	ApplyState_APPLY_STATE_PARTIAL ApplyState = 5
+	// Left running by a replica that stopped, and cleaned up by another.
+	// What it executed before it stopped is listed.
+	ApplyState_APPLY_STATE_INTERRUPTED ApplyState = 6
+)
+
+// Enum value maps for ApplyState.
+var (
+	ApplyState_name = map[int32]string{
+		0: "APPLY_STATE_UNSPECIFIED",
+		1: "APPLY_STATE_RUNNING",
+		2: "APPLY_STATE_SUCCEEDED",
+		3: "APPLY_STATE_REFUSED",
+		4: "APPLY_STATE_FAILED",
+		5: "APPLY_STATE_PARTIAL",
+		6: "APPLY_STATE_INTERRUPTED",
+	}
+	ApplyState_value = map[string]int32{
+		"APPLY_STATE_UNSPECIFIED": 0,
+		"APPLY_STATE_RUNNING":     1,
+		"APPLY_STATE_SUCCEEDED":   2,
+		"APPLY_STATE_REFUSED":     3,
+		"APPLY_STATE_FAILED":      4,
+		"APPLY_STATE_PARTIAL":     5,
+		"APPLY_STATE_INTERRUPTED": 6,
+	}
+)
+
+func (x ApplyState) Enum() *ApplyState {
+	p := new(ApplyState)
+	*p = x
+	return p
+}
+
+func (x ApplyState) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (ApplyState) Descriptor() protoreflect.EnumDescriptor {
+	return file_elephant_environment_v1_config_source_proto_enumTypes[1].Descriptor()
+}
+
+func (ApplyState) Type() protoreflect.EnumType {
+	return &file_elephant_environment_v1_config_source_proto_enumTypes[1]
+}
+
+func (x ApplyState) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use ApplyState.Descriptor instead.
+func (ApplyState) EnumDescriptor() ([]byte, []int) {
+	return file_elephant_environment_v1_config_source_proto_rawDescGZIP(), []int{1}
+}
+
 // ConfigSource is the deployment's config source.
 type ConfigSource struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -2010,6 +2082,620 @@ func (x *PlanBranchResponse) GetPlan() *Plan {
 	return nil
 }
 
+type ApplyPlanRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The commit to apply, which has to be the registered branch's head.
+	Commit string `protobuf:"bytes,1,opt,name=commit,proto3" json:"commit,omitempty"`
+	// The digest of the plan the caller read and means to apply.
+	Digest string `protobuf:"bytes,2,opt,name=digest,proto3" json:"digest,omitempty"`
+	// Confirms that the plan may lower a part or the core.
+	Lower         bool `protobuf:"varint,3,opt,name=lower,proto3" json:"lower,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ApplyPlanRequest) Reset() {
+	*x = ApplyPlanRequest{}
+	mi := &file_elephant_environment_v1_config_source_proto_msgTypes[28]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ApplyPlanRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ApplyPlanRequest) ProtoMessage() {}
+
+func (x *ApplyPlanRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_elephant_environment_v1_config_source_proto_msgTypes[28]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ApplyPlanRequest.ProtoReflect.Descriptor instead.
+func (*ApplyPlanRequest) Descriptor() ([]byte, []int) {
+	return file_elephant_environment_v1_config_source_proto_rawDescGZIP(), []int{28}
+}
+
+func (x *ApplyPlanRequest) GetCommit() string {
+	if x != nil {
+		return x.Commit
+	}
+	return ""
+}
+
+func (x *ApplyPlanRequest) GetDigest() string {
+	if x != nil {
+		return x.Digest
+	}
+	return ""
+}
+
+func (x *ApplyPlanRequest) GetLower() bool {
+	if x != nil {
+		return x.Lower
+	}
+	return false
+}
+
+type ApplyPlanResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The record of the apply, in state succeeded.
+	Apply         *Apply `protobuf:"bytes,1,opt,name=apply,proto3" json:"apply,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ApplyPlanResponse) Reset() {
+	*x = ApplyPlanResponse{}
+	mi := &file_elephant_environment_v1_config_source_proto_msgTypes[29]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ApplyPlanResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ApplyPlanResponse) ProtoMessage() {}
+
+func (x *ApplyPlanResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_elephant_environment_v1_config_source_proto_msgTypes[29]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ApplyPlanResponse.ProtoReflect.Descriptor instead.
+func (*ApplyPlanResponse) Descriptor() ([]byte, []int) {
+	return file_elephant_environment_v1_config_source_proto_rawDescGZIP(), []int{29}
+}
+
+func (x *ApplyPlanResponse) GetApply() *Apply {
+	if x != nil {
+		return x.Apply
+	}
+	return nil
+}
+
+type GetApplyRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            int64                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetApplyRequest) Reset() {
+	*x = GetApplyRequest{}
+	mi := &file_elephant_environment_v1_config_source_proto_msgTypes[30]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetApplyRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetApplyRequest) ProtoMessage() {}
+
+func (x *GetApplyRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_elephant_environment_v1_config_source_proto_msgTypes[30]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetApplyRequest.ProtoReflect.Descriptor instead.
+func (*GetApplyRequest) Descriptor() ([]byte, []int) {
+	return file_elephant_environment_v1_config_source_proto_rawDescGZIP(), []int{30}
+}
+
+func (x *GetApplyRequest) GetId() int64 {
+	if x != nil {
+		return x.Id
+	}
+	return 0
+}
+
+type GetApplyResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Apply         *Apply                 `protobuf:"bytes,1,opt,name=apply,proto3" json:"apply,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetApplyResponse) Reset() {
+	*x = GetApplyResponse{}
+	mi := &file_elephant_environment_v1_config_source_proto_msgTypes[31]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetApplyResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetApplyResponse) ProtoMessage() {}
+
+func (x *GetApplyResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_elephant_environment_v1_config_source_proto_msgTypes[31]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetApplyResponse.ProtoReflect.Descriptor instead.
+func (*GetApplyResponse) Descriptor() ([]byte, []int) {
+	return file_elephant_environment_v1_config_source_proto_rawDescGZIP(), []int{31}
+}
+
+func (x *GetApplyResponse) GetApply() *Apply {
+	if x != nil {
+		return x.Apply
+	}
+	return nil
+}
+
+type ListAppliesRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// At most this many; 0 for the default of 50, at most 200.
+	Limit int32 `protobuf:"varint,1,opt,name=limit,proto3" json:"limit,omitempty"`
+	// Only applies with an id below this; 0 for the newest.
+	Before        int64 `protobuf:"varint,2,opt,name=before,proto3" json:"before,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListAppliesRequest) Reset() {
+	*x = ListAppliesRequest{}
+	mi := &file_elephant_environment_v1_config_source_proto_msgTypes[32]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListAppliesRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListAppliesRequest) ProtoMessage() {}
+
+func (x *ListAppliesRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_elephant_environment_v1_config_source_proto_msgTypes[32]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListAppliesRequest.ProtoReflect.Descriptor instead.
+func (*ListAppliesRequest) Descriptor() ([]byte, []int) {
+	return file_elephant_environment_v1_config_source_proto_rawDescGZIP(), []int{32}
+}
+
+func (x *ListAppliesRequest) GetLimit() int32 {
+	if x != nil {
+		return x.Limit
+	}
+	return 0
+}
+
+func (x *ListAppliesRequest) GetBefore() int64 {
+	if x != nil {
+		return x.Before
+	}
+	return 0
+}
+
+type ListAppliesResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Newest first, without repository and revisions.
+	Applies       []*Apply `protobuf:"bytes,1,rep,name=applies,proto3" json:"applies,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListAppliesResponse) Reset() {
+	*x = ListAppliesResponse{}
+	mi := &file_elephant_environment_v1_config_source_proto_msgTypes[33]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListAppliesResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListAppliesResponse) ProtoMessage() {}
+
+func (x *ListAppliesResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_elephant_environment_v1_config_source_proto_msgTypes[33]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListAppliesResponse.ProtoReflect.Descriptor instead.
+func (*ListAppliesResponse) Descriptor() ([]byte, []int) {
+	return file_elephant_environment_v1_config_source_proto_rawDescGZIP(), []int{33}
+}
+
+func (x *ListAppliesResponse) GetApplies() []*Apply {
+	if x != nil {
+		return x.Applies
+	}
+	return nil
+}
+
+// Apply is the record of one apply of the config source's head.
+type Apply struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Id    int64                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
+	// The source applied from.
+	SourceId string `protobuf:"bytes,2,opt,name=source_id,json=sourceId,proto3" json:"source_id,omitempty"`
+	Branch   string `protobuf:"bytes,3,opt,name=branch,proto3" json:"branch,omitempty"`
+	// The commit the caller named.
+	Commit string `protobuf:"bytes,4,opt,name=commit,proto3" json:"commit,omitempty"`
+	// The digest of the plan the caller named.
+	Digest string     `protobuf:"bytes,5,opt,name=digest,proto3" json:"digest,omitempty"`
+	State  ApplyState `protobuf:"varint,6,opt,name=state,proto3,enum=elephant.environment.v1.ApplyState" json:"state,omitempty"`
+	// Who applied it: the token's subject and name.
+	AppliedBy *Actor `protobuf:"bytes,7,opt,name=applied_by,json=appliedBy,proto3" json:"applied_by,omitempty"`
+	// RFC 3339.
+	StartedAt string `protobuf:"bytes,8,opt,name=started_at,json=startedAt,proto3" json:"started_at,omitempty"`
+	// RFC 3339; empty while running.
+	FinishedAt string `protobuf:"bytes,9,opt,name=finished_at,json=finishedAt,proto3" json:"finished_at,omitempty"`
+	// True when the caller confirmed lowerings with lower.
+	Lower bool `protobuf:"varint,10,opt,name=lower,proto3" json:"lower,omitempty"`
+	// The id of the partial or interrupted apply this one resumes, 0 when
+	// none. The apply it resumes names this one in resumed_by.
+	Resumes int64 `protobuf:"varint,11,opt,name=resumes,proto3" json:"resumes,omitempty"`
+	// The id of the apply that resumed this one, 0 when none.
+	ResumedBy int64 `protobuf:"varint,12,opt,name=resumed_by,json=resumedBy,proto3" json:"resumed_by,omitempty"`
+	// Why it was refused or failed, for a refused, failed, partial or
+	// interrupted apply: a refusal's reason, or apply_failed and
+	// apply_partial.
+	Reason string `protobuf:"bytes,13,opt,name=reason,proto3" json:"reason,omitempty"`
+	// A message for a person, with the reason.
+	Message string `protobuf:"bytes,14,opt,name=message,proto3" json:"message,omitempty"`
+	// The repository's changes executed, in order. A change that failed is
+	// not listed; the message says why.
+	Repository []*AppliedChange `protobuf:"bytes,15,rep,name=repository,proto3" json:"repository,omitempty"`
+	// The environment revisions written, in order.
+	Revisions []*AppliedRevision `protobuf:"bytes,16,rep,name=revisions,proto3" json:"revisions,omitempty"`
+	// The number of changes in the plan applied, the repository's and the
+	// environments'; 0 for a refused apply.
+	PlannedChanges int32 `protobuf:"varint,17,opt,name=planned_changes,json=plannedChanges,proto3" json:"planned_changes,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
+}
+
+func (x *Apply) Reset() {
+	*x = Apply{}
+	mi := &file_elephant_environment_v1_config_source_proto_msgTypes[34]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Apply) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Apply) ProtoMessage() {}
+
+func (x *Apply) ProtoReflect() protoreflect.Message {
+	mi := &file_elephant_environment_v1_config_source_proto_msgTypes[34]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Apply.ProtoReflect.Descriptor instead.
+func (*Apply) Descriptor() ([]byte, []int) {
+	return file_elephant_environment_v1_config_source_proto_rawDescGZIP(), []int{34}
+}
+
+func (x *Apply) GetId() int64 {
+	if x != nil {
+		return x.Id
+	}
+	return 0
+}
+
+func (x *Apply) GetSourceId() string {
+	if x != nil {
+		return x.SourceId
+	}
+	return ""
+}
+
+func (x *Apply) GetBranch() string {
+	if x != nil {
+		return x.Branch
+	}
+	return ""
+}
+
+func (x *Apply) GetCommit() string {
+	if x != nil {
+		return x.Commit
+	}
+	return ""
+}
+
+func (x *Apply) GetDigest() string {
+	if x != nil {
+		return x.Digest
+	}
+	return ""
+}
+
+func (x *Apply) GetState() ApplyState {
+	if x != nil {
+		return x.State
+	}
+	return ApplyState_APPLY_STATE_UNSPECIFIED
+}
+
+func (x *Apply) GetAppliedBy() *Actor {
+	if x != nil {
+		return x.AppliedBy
+	}
+	return nil
+}
+
+func (x *Apply) GetStartedAt() string {
+	if x != nil {
+		return x.StartedAt
+	}
+	return ""
+}
+
+func (x *Apply) GetFinishedAt() string {
+	if x != nil {
+		return x.FinishedAt
+	}
+	return ""
+}
+
+func (x *Apply) GetLower() bool {
+	if x != nil {
+		return x.Lower
+	}
+	return false
+}
+
+func (x *Apply) GetResumes() int64 {
+	if x != nil {
+		return x.Resumes
+	}
+	return 0
+}
+
+func (x *Apply) GetResumedBy() int64 {
+	if x != nil {
+		return x.ResumedBy
+	}
+	return 0
+}
+
+func (x *Apply) GetReason() string {
+	if x != nil {
+		return x.Reason
+	}
+	return ""
+}
+
+func (x *Apply) GetMessage() string {
+	if x != nil {
+		return x.Message
+	}
+	return ""
+}
+
+func (x *Apply) GetRepository() []*AppliedChange {
+	if x != nil {
+		return x.Repository
+	}
+	return nil
+}
+
+func (x *Apply) GetRevisions() []*AppliedRevision {
+	if x != nil {
+		return x.Revisions
+	}
+	return nil
+}
+
+func (x *Apply) GetPlannedChanges() int32 {
+	if x != nil {
+		return x.PlannedChanges
+	}
+	return 0
+}
+
+// AppliedChange is one repository change an apply executed.
+type AppliedChange struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// As RepositoryChange.kind.
+	Kind      string `protobuf:"bytes,1,opt,name=kind,proto3" json:"kind,omitempty"`
+	Operation string `protobuf:"bytes,2,opt,name=operation,proto3" json:"operation,omitempty"`
+	// For a person; not stable.
+	Description   string `protobuf:"bytes,3,opt,name=description,proto3" json:"description,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AppliedChange) Reset() {
+	*x = AppliedChange{}
+	mi := &file_elephant_environment_v1_config_source_proto_msgTypes[35]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AppliedChange) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AppliedChange) ProtoMessage() {}
+
+func (x *AppliedChange) ProtoReflect() protoreflect.Message {
+	mi := &file_elephant_environment_v1_config_source_proto_msgTypes[35]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AppliedChange.ProtoReflect.Descriptor instead.
+func (*AppliedChange) Descriptor() ([]byte, []int) {
+	return file_elephant_environment_v1_config_source_proto_rawDescGZIP(), []int{35}
+}
+
+func (x *AppliedChange) GetKind() string {
+	if x != nil {
+		return x.Kind
+	}
+	return ""
+}
+
+func (x *AppliedChange) GetOperation() string {
+	if x != nil {
+		return x.Operation
+	}
+	return ""
+}
+
+func (x *AppliedChange) GetDescription() string {
+	if x != nil {
+		return x.Description
+	}
+	return ""
+}
+
+// AppliedRevision is one environment revision an apply wrote.
+type AppliedRevision struct {
+	state       protoimpl.MessageState `protogen:"open.v1"`
+	Environment string                 `protobuf:"bytes,1,opt,name=environment,proto3" json:"environment,omitempty"`
+	Revision    int64                  `protobuf:"varint,2,opt,name=revision,proto3" json:"revision,omitempty"`
+	// True when the revision was pending when written: it becomes current
+	// when chrome's server reports that the collab instance took it, or is
+	// abandoned.
+	Pending       bool `protobuf:"varint,3,opt,name=pending,proto3" json:"pending,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AppliedRevision) Reset() {
+	*x = AppliedRevision{}
+	mi := &file_elephant_environment_v1_config_source_proto_msgTypes[36]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AppliedRevision) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AppliedRevision) ProtoMessage() {}
+
+func (x *AppliedRevision) ProtoReflect() protoreflect.Message {
+	mi := &file_elephant_environment_v1_config_source_proto_msgTypes[36]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AppliedRevision.ProtoReflect.Descriptor instead.
+func (*AppliedRevision) Descriptor() ([]byte, []int) {
+	return file_elephant_environment_v1_config_source_proto_rawDescGZIP(), []int{36}
+}
+
+func (x *AppliedRevision) GetEnvironment() string {
+	if x != nil {
+		return x.Environment
+	}
+	return ""
+}
+
+func (x *AppliedRevision) GetRevision() int64 {
+	if x != nil {
+		return x.Revision
+	}
+	return 0
+}
+
+func (x *AppliedRevision) GetPending() bool {
+	if x != nil {
+		return x.Pending
+	}
+	return false
+}
+
 var File_elephant_environment_v1_config_source_proto protoreflect.FileDescriptor
 
 const file_elephant_environment_v1_config_source_proto_rawDesc = "" +
@@ -2162,13 +2848,71 @@ const file_elephant_environment_v1_config_source_proto_rawDesc = "" +
 	"\x11PlanBranchRequest\x12\x16\n" +
 	"\x06branch\x18\x01 \x01(\tR\x06branch\"G\n" +
 	"\x12PlanBranchResponse\x121\n" +
-	"\x04plan\x18\x01 \x01(\v2\x1d.elephant.environment.v1.PlanR\x04plan*\xc5\x01\n" +
+	"\x04plan\x18\x01 \x01(\v2\x1d.elephant.environment.v1.PlanR\x04plan\"X\n" +
+	"\x10ApplyPlanRequest\x12\x16\n" +
+	"\x06commit\x18\x01 \x01(\tR\x06commit\x12\x16\n" +
+	"\x06digest\x18\x02 \x01(\tR\x06digest\x12\x14\n" +
+	"\x05lower\x18\x03 \x01(\bR\x05lower\"I\n" +
+	"\x11ApplyPlanResponse\x124\n" +
+	"\x05apply\x18\x01 \x01(\v2\x1e.elephant.environment.v1.ApplyR\x05apply\"!\n" +
+	"\x0fGetApplyRequest\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\x03R\x02id\"H\n" +
+	"\x10GetApplyResponse\x124\n" +
+	"\x05apply\x18\x01 \x01(\v2\x1e.elephant.environment.v1.ApplyR\x05apply\"B\n" +
+	"\x12ListAppliesRequest\x12\x14\n" +
+	"\x05limit\x18\x01 \x01(\x05R\x05limit\x12\x16\n" +
+	"\x06before\x18\x02 \x01(\x03R\x06before\"O\n" +
+	"\x13ListAppliesResponse\x128\n" +
+	"\aapplies\x18\x01 \x03(\v2\x1e.elephant.environment.v1.ApplyR\aapplies\"\xf0\x04\n" +
+	"\x05Apply\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x1b\n" +
+	"\tsource_id\x18\x02 \x01(\tR\bsourceId\x12\x16\n" +
+	"\x06branch\x18\x03 \x01(\tR\x06branch\x12\x16\n" +
+	"\x06commit\x18\x04 \x01(\tR\x06commit\x12\x16\n" +
+	"\x06digest\x18\x05 \x01(\tR\x06digest\x129\n" +
+	"\x05state\x18\x06 \x01(\x0e2#.elephant.environment.v1.ApplyStateR\x05state\x12=\n" +
+	"\n" +
+	"applied_by\x18\a \x01(\v2\x1e.elephant.environment.v1.ActorR\tappliedBy\x12\x1d\n" +
+	"\n" +
+	"started_at\x18\b \x01(\tR\tstartedAt\x12\x1f\n" +
+	"\vfinished_at\x18\t \x01(\tR\n" +
+	"finishedAt\x12\x14\n" +
+	"\x05lower\x18\n" +
+	" \x01(\bR\x05lower\x12\x18\n" +
+	"\aresumes\x18\v \x01(\x03R\aresumes\x12\x1d\n" +
+	"\n" +
+	"resumed_by\x18\f \x01(\x03R\tresumedBy\x12\x16\n" +
+	"\x06reason\x18\r \x01(\tR\x06reason\x12\x18\n" +
+	"\amessage\x18\x0e \x01(\tR\amessage\x12F\n" +
+	"\n" +
+	"repository\x18\x0f \x03(\v2&.elephant.environment.v1.AppliedChangeR\n" +
+	"repository\x12F\n" +
+	"\trevisions\x18\x10 \x03(\v2(.elephant.environment.v1.AppliedRevisionR\trevisions\x12'\n" +
+	"\x0fplanned_changes\x18\x11 \x01(\x05R\x0eplannedChanges\"c\n" +
+	"\rAppliedChange\x12\x12\n" +
+	"\x04kind\x18\x01 \x01(\tR\x04kind\x12\x1c\n" +
+	"\toperation\x18\x02 \x01(\tR\toperation\x12 \n" +
+	"\vdescription\x18\x03 \x01(\tR\vdescription\"i\n" +
+	"\x0fAppliedRevision\x12 \n" +
+	"\venvironment\x18\x01 \x01(\tR\venvironment\x12\x1a\n" +
+	"\brevision\x18\x02 \x01(\x03R\brevision\x12\x18\n" +
+	"\apending\x18\x03 \x01(\bR\apending*\xc5\x01\n" +
 	"\x12ConfigSourceAction\x12$\n" +
 	" CONFIG_SOURCE_ACTION_UNSPECIFIED\x10\x00\x12#\n" +
 	"\x1fCONFIG_SOURCE_ACTION_REGISTERED\x10\x01\x12 \n" +
 	"\x1cCONFIG_SOURCE_ACTION_CHANGED\x10\x02\x12 \n" +
 	"\x1cCONFIG_SOURCE_ACTION_REKEYED\x10\x03\x12 \n" +
-	"\x1cCONFIG_SOURCE_ACTION_REMOVED\x10\x042\xb0\b\n" +
+	"\x1cCONFIG_SOURCE_ACTION_REMOVED\x10\x04*\xc4\x01\n" +
+	"\n" +
+	"ApplyState\x12\x1b\n" +
+	"\x17APPLY_STATE_UNSPECIFIED\x10\x00\x12\x17\n" +
+	"\x13APPLY_STATE_RUNNING\x10\x01\x12\x19\n" +
+	"\x15APPLY_STATE_SUCCEEDED\x10\x02\x12\x17\n" +
+	"\x13APPLY_STATE_REFUSED\x10\x03\x12\x16\n" +
+	"\x12APPLY_STATE_FAILED\x10\x04\x12\x17\n" +
+	"\x13APPLY_STATE_PARTIAL\x10\x05\x12\x1b\n" +
+	"\x17APPLY_STATE_INTERRUPTED\x10\x062\xdf\n" +
+	"\n" +
 	"\x13ConfigSourceService\x12t\n" +
 	"\x0fGetConfigSource\x12/.elephant.environment.v1.GetConfigSourceRequest\x1a0.elephant.environment.v1.GetConfigSourceResponse\x12\x83\x01\n" +
 	"\x14RegisterConfigSource\x124.elephant.environment.v1.RegisterConfigSourceRequest\x1a5.elephant.environment.v1.RegisterConfigSourceResponse\x12}\n" +
@@ -2179,7 +2923,10 @@ const file_elephant_environment_v1_config_source_proto_rawDesc = "" +
 	"\aGetPlan\x12'.elephant.environment.v1.GetPlanRequest\x1a(.elephant.environment.v1.GetPlanResponse\x12b\n" +
 	"\tListPlans\x12).elephant.environment.v1.ListPlansRequest\x1a*.elephant.environment.v1.ListPlansResponse\x12e\n" +
 	"\n" +
-	"PlanBranch\x12*.elephant.environment.v1.PlanBranchRequest\x1a+.elephant.environment.v1.PlanBranchResponseBDZBgithub.com/ttab/elephant-api/elephant/environment/v1;environmentv1b\x06proto3"
+	"PlanBranch\x12*.elephant.environment.v1.PlanBranchRequest\x1a+.elephant.environment.v1.PlanBranchResponse\x12b\n" +
+	"\tApplyPlan\x12).elephant.environment.v1.ApplyPlanRequest\x1a*.elephant.environment.v1.ApplyPlanResponse\x12_\n" +
+	"\bGetApply\x12(.elephant.environment.v1.GetApplyRequest\x1a).elephant.environment.v1.GetApplyResponse\x12h\n" +
+	"\vListApplies\x12+.elephant.environment.v1.ListAppliesRequest\x1a,.elephant.environment.v1.ListAppliesResponseBDZBgithub.com/ttab/elephant-api/elephant/environment/v1;environmentv1b\x06proto3"
 
 var (
 	file_elephant_environment_v1_config_source_proto_rawDescOnce sync.Once
@@ -2193,89 +2940,112 @@ func file_elephant_environment_v1_config_source_proto_rawDescGZIP() []byte {
 	return file_elephant_environment_v1_config_source_proto_rawDescData
 }
 
-var file_elephant_environment_v1_config_source_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_elephant_environment_v1_config_source_proto_msgTypes = make([]protoimpl.MessageInfo, 28)
+var file_elephant_environment_v1_config_source_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
+var file_elephant_environment_v1_config_source_proto_msgTypes = make([]protoimpl.MessageInfo, 37)
 var file_elephant_environment_v1_config_source_proto_goTypes = []any{
 	(ConfigSourceAction)(0),              // 0: elephant.environment.v1.ConfigSourceAction
-	(*ConfigSource)(nil),                 // 1: elephant.environment.v1.ConfigSource
-	(*SourcePoll)(nil),                   // 2: elephant.environment.v1.SourcePoll
-	(*Plan)(nil),                         // 3: elephant.environment.v1.Plan
-	(*PlanSchema)(nil),                   // 4: elephant.environment.v1.PlanSchema
-	(*RepositoryChange)(nil),             // 5: elephant.environment.v1.RepositoryChange
-	(*EnvironmentPlan)(nil),              // 6: elephant.environment.v1.EnvironmentPlan
-	(*PlanSummary)(nil),                  // 7: elephant.environment.v1.PlanSummary
-	(*DeployKey)(nil),                    // 8: elephant.environment.v1.DeployKey
-	(*SourceCheck)(nil),                  // 9: elephant.environment.v1.SourceCheck
-	(*ConfigSourceLogEntry)(nil),         // 10: elephant.environment.v1.ConfigSourceLogEntry
-	(*GetConfigSourceRequest)(nil),       // 11: elephant.environment.v1.GetConfigSourceRequest
-	(*GetConfigSourceResponse)(nil),      // 12: elephant.environment.v1.GetConfigSourceResponse
-	(*RegisterConfigSourceRequest)(nil),  // 13: elephant.environment.v1.RegisterConfigSourceRequest
-	(*RegisterConfigSourceResponse)(nil), // 14: elephant.environment.v1.RegisterConfigSourceResponse
-	(*UpdateConfigSourceRequest)(nil),    // 15: elephant.environment.v1.UpdateConfigSourceRequest
-	(*UpdateConfigSourceResponse)(nil),   // 16: elephant.environment.v1.UpdateConfigSourceResponse
-	(*RekeyConfigSourceRequest)(nil),     // 17: elephant.environment.v1.RekeyConfigSourceRequest
-	(*RekeyConfigSourceResponse)(nil),    // 18: elephant.environment.v1.RekeyConfigSourceResponse
-	(*RemoveConfigSourceRequest)(nil),    // 19: elephant.environment.v1.RemoveConfigSourceRequest
-	(*RemoveConfigSourceResponse)(nil),   // 20: elephant.environment.v1.RemoveConfigSourceResponse
-	(*CheckConfigSourceRequest)(nil),     // 21: elephant.environment.v1.CheckConfigSourceRequest
-	(*CheckConfigSourceResponse)(nil),    // 22: elephant.environment.v1.CheckConfigSourceResponse
-	(*GetPlanRequest)(nil),               // 23: elephant.environment.v1.GetPlanRequest
-	(*GetPlanResponse)(nil),              // 24: elephant.environment.v1.GetPlanResponse
-	(*ListPlansRequest)(nil),             // 25: elephant.environment.v1.ListPlansRequest
-	(*ListPlansResponse)(nil),            // 26: elephant.environment.v1.ListPlansResponse
-	(*PlanBranchRequest)(nil),            // 27: elephant.environment.v1.PlanBranchRequest
-	(*PlanBranchResponse)(nil),           // 28: elephant.environment.v1.PlanBranchResponse
-	(*Actor)(nil),                        // 29: elephant.environment.v1.Actor
-	(*EnvironmentContent)(nil),           // 30: elephant.environment.v1.EnvironmentContent
-	(*ValidateEnvironmentResponse)(nil),  // 31: elephant.environment.v1.ValidateEnvironmentResponse
-	(*Problem)(nil),                      // 32: elephant.environment.v1.Problem
+	(ApplyState)(0),                      // 1: elephant.environment.v1.ApplyState
+	(*ConfigSource)(nil),                 // 2: elephant.environment.v1.ConfigSource
+	(*SourcePoll)(nil),                   // 3: elephant.environment.v1.SourcePoll
+	(*Plan)(nil),                         // 4: elephant.environment.v1.Plan
+	(*PlanSchema)(nil),                   // 5: elephant.environment.v1.PlanSchema
+	(*RepositoryChange)(nil),             // 6: elephant.environment.v1.RepositoryChange
+	(*EnvironmentPlan)(nil),              // 7: elephant.environment.v1.EnvironmentPlan
+	(*PlanSummary)(nil),                  // 8: elephant.environment.v1.PlanSummary
+	(*DeployKey)(nil),                    // 9: elephant.environment.v1.DeployKey
+	(*SourceCheck)(nil),                  // 10: elephant.environment.v1.SourceCheck
+	(*ConfigSourceLogEntry)(nil),         // 11: elephant.environment.v1.ConfigSourceLogEntry
+	(*GetConfigSourceRequest)(nil),       // 12: elephant.environment.v1.GetConfigSourceRequest
+	(*GetConfigSourceResponse)(nil),      // 13: elephant.environment.v1.GetConfigSourceResponse
+	(*RegisterConfigSourceRequest)(nil),  // 14: elephant.environment.v1.RegisterConfigSourceRequest
+	(*RegisterConfigSourceResponse)(nil), // 15: elephant.environment.v1.RegisterConfigSourceResponse
+	(*UpdateConfigSourceRequest)(nil),    // 16: elephant.environment.v1.UpdateConfigSourceRequest
+	(*UpdateConfigSourceResponse)(nil),   // 17: elephant.environment.v1.UpdateConfigSourceResponse
+	(*RekeyConfigSourceRequest)(nil),     // 18: elephant.environment.v1.RekeyConfigSourceRequest
+	(*RekeyConfigSourceResponse)(nil),    // 19: elephant.environment.v1.RekeyConfigSourceResponse
+	(*RemoveConfigSourceRequest)(nil),    // 20: elephant.environment.v1.RemoveConfigSourceRequest
+	(*RemoveConfigSourceResponse)(nil),   // 21: elephant.environment.v1.RemoveConfigSourceResponse
+	(*CheckConfigSourceRequest)(nil),     // 22: elephant.environment.v1.CheckConfigSourceRequest
+	(*CheckConfigSourceResponse)(nil),    // 23: elephant.environment.v1.CheckConfigSourceResponse
+	(*GetPlanRequest)(nil),               // 24: elephant.environment.v1.GetPlanRequest
+	(*GetPlanResponse)(nil),              // 25: elephant.environment.v1.GetPlanResponse
+	(*ListPlansRequest)(nil),             // 26: elephant.environment.v1.ListPlansRequest
+	(*ListPlansResponse)(nil),            // 27: elephant.environment.v1.ListPlansResponse
+	(*PlanBranchRequest)(nil),            // 28: elephant.environment.v1.PlanBranchRequest
+	(*PlanBranchResponse)(nil),           // 29: elephant.environment.v1.PlanBranchResponse
+	(*ApplyPlanRequest)(nil),             // 30: elephant.environment.v1.ApplyPlanRequest
+	(*ApplyPlanResponse)(nil),            // 31: elephant.environment.v1.ApplyPlanResponse
+	(*GetApplyRequest)(nil),              // 32: elephant.environment.v1.GetApplyRequest
+	(*GetApplyResponse)(nil),             // 33: elephant.environment.v1.GetApplyResponse
+	(*ListAppliesRequest)(nil),           // 34: elephant.environment.v1.ListAppliesRequest
+	(*ListAppliesResponse)(nil),          // 35: elephant.environment.v1.ListAppliesResponse
+	(*Apply)(nil),                        // 36: elephant.environment.v1.Apply
+	(*AppliedChange)(nil),                // 37: elephant.environment.v1.AppliedChange
+	(*AppliedRevision)(nil),              // 38: elephant.environment.v1.AppliedRevision
+	(*Actor)(nil),                        // 39: elephant.environment.v1.Actor
+	(*EnvironmentContent)(nil),           // 40: elephant.environment.v1.EnvironmentContent
+	(*ValidateEnvironmentResponse)(nil),  // 41: elephant.environment.v1.ValidateEnvironmentResponse
+	(*Problem)(nil),                      // 42: elephant.environment.v1.Problem
 }
 var file_elephant_environment_v1_config_source_proto_depIdxs = []int32{
-	8,  // 0: elephant.environment.v1.ConfigSource.key:type_name -> elephant.environment.v1.DeployKey
-	29, // 1: elephant.environment.v1.ConfigSource.created_by:type_name -> elephant.environment.v1.Actor
-	29, // 2: elephant.environment.v1.ConfigSource.updated_by:type_name -> elephant.environment.v1.Actor
-	9,  // 3: elephant.environment.v1.ConfigSource.last_check:type_name -> elephant.environment.v1.SourceCheck
-	2,  // 4: elephant.environment.v1.ConfigSource.last_poll:type_name -> elephant.environment.v1.SourcePoll
-	4,  // 5: elephant.environment.v1.Plan.schemas:type_name -> elephant.environment.v1.PlanSchema
-	5,  // 6: elephant.environment.v1.Plan.repository:type_name -> elephant.environment.v1.RepositoryChange
-	6,  // 7: elephant.environment.v1.Plan.environments:type_name -> elephant.environment.v1.EnvironmentPlan
-	30, // 8: elephant.environment.v1.EnvironmentPlan.content:type_name -> elephant.environment.v1.EnvironmentContent
-	31, // 9: elephant.environment.v1.EnvironmentPlan.validation:type_name -> elephant.environment.v1.ValidateEnvironmentResponse
-	32, // 10: elephant.environment.v1.EnvironmentPlan.user_target_problems:type_name -> elephant.environment.v1.Problem
+	9,  // 0: elephant.environment.v1.ConfigSource.key:type_name -> elephant.environment.v1.DeployKey
+	39, // 1: elephant.environment.v1.ConfigSource.created_by:type_name -> elephant.environment.v1.Actor
+	39, // 2: elephant.environment.v1.ConfigSource.updated_by:type_name -> elephant.environment.v1.Actor
+	10, // 3: elephant.environment.v1.ConfigSource.last_check:type_name -> elephant.environment.v1.SourceCheck
+	3,  // 4: elephant.environment.v1.ConfigSource.last_poll:type_name -> elephant.environment.v1.SourcePoll
+	5,  // 5: elephant.environment.v1.Plan.schemas:type_name -> elephant.environment.v1.PlanSchema
+	6,  // 6: elephant.environment.v1.Plan.repository:type_name -> elephant.environment.v1.RepositoryChange
+	7,  // 7: elephant.environment.v1.Plan.environments:type_name -> elephant.environment.v1.EnvironmentPlan
+	40, // 8: elephant.environment.v1.EnvironmentPlan.content:type_name -> elephant.environment.v1.EnvironmentContent
+	41, // 9: elephant.environment.v1.EnvironmentPlan.validation:type_name -> elephant.environment.v1.ValidateEnvironmentResponse
+	42, // 10: elephant.environment.v1.EnvironmentPlan.user_target_problems:type_name -> elephant.environment.v1.Problem
 	0,  // 11: elephant.environment.v1.ConfigSourceLogEntry.action:type_name -> elephant.environment.v1.ConfigSourceAction
-	29, // 12: elephant.environment.v1.ConfigSourceLogEntry.actor:type_name -> elephant.environment.v1.Actor
-	1,  // 13: elephant.environment.v1.GetConfigSourceResponse.source:type_name -> elephant.environment.v1.ConfigSource
-	10, // 14: elephant.environment.v1.GetConfigSourceResponse.log:type_name -> elephant.environment.v1.ConfigSourceLogEntry
-	1,  // 15: elephant.environment.v1.RegisterConfigSourceResponse.source:type_name -> elephant.environment.v1.ConfigSource
-	1,  // 16: elephant.environment.v1.UpdateConfigSourceResponse.source:type_name -> elephant.environment.v1.ConfigSource
-	1,  // 17: elephant.environment.v1.RekeyConfigSourceResponse.source:type_name -> elephant.environment.v1.ConfigSource
-	9,  // 18: elephant.environment.v1.CheckConfigSourceResponse.check:type_name -> elephant.environment.v1.SourceCheck
-	3,  // 19: elephant.environment.v1.GetPlanResponse.plan:type_name -> elephant.environment.v1.Plan
-	7,  // 20: elephant.environment.v1.ListPlansResponse.plans:type_name -> elephant.environment.v1.PlanSummary
-	3,  // 21: elephant.environment.v1.PlanBranchResponse.plan:type_name -> elephant.environment.v1.Plan
-	11, // 22: elephant.environment.v1.ConfigSourceService.GetConfigSource:input_type -> elephant.environment.v1.GetConfigSourceRequest
-	13, // 23: elephant.environment.v1.ConfigSourceService.RegisterConfigSource:input_type -> elephant.environment.v1.RegisterConfigSourceRequest
-	15, // 24: elephant.environment.v1.ConfigSourceService.UpdateConfigSource:input_type -> elephant.environment.v1.UpdateConfigSourceRequest
-	17, // 25: elephant.environment.v1.ConfigSourceService.RekeyConfigSource:input_type -> elephant.environment.v1.RekeyConfigSourceRequest
-	19, // 26: elephant.environment.v1.ConfigSourceService.RemoveConfigSource:input_type -> elephant.environment.v1.RemoveConfigSourceRequest
-	21, // 27: elephant.environment.v1.ConfigSourceService.CheckConfigSource:input_type -> elephant.environment.v1.CheckConfigSourceRequest
-	23, // 28: elephant.environment.v1.ConfigSourceService.GetPlan:input_type -> elephant.environment.v1.GetPlanRequest
-	25, // 29: elephant.environment.v1.ConfigSourceService.ListPlans:input_type -> elephant.environment.v1.ListPlansRequest
-	27, // 30: elephant.environment.v1.ConfigSourceService.PlanBranch:input_type -> elephant.environment.v1.PlanBranchRequest
-	12, // 31: elephant.environment.v1.ConfigSourceService.GetConfigSource:output_type -> elephant.environment.v1.GetConfigSourceResponse
-	14, // 32: elephant.environment.v1.ConfigSourceService.RegisterConfigSource:output_type -> elephant.environment.v1.RegisterConfigSourceResponse
-	16, // 33: elephant.environment.v1.ConfigSourceService.UpdateConfigSource:output_type -> elephant.environment.v1.UpdateConfigSourceResponse
-	18, // 34: elephant.environment.v1.ConfigSourceService.RekeyConfigSource:output_type -> elephant.environment.v1.RekeyConfigSourceResponse
-	20, // 35: elephant.environment.v1.ConfigSourceService.RemoveConfigSource:output_type -> elephant.environment.v1.RemoveConfigSourceResponse
-	22, // 36: elephant.environment.v1.ConfigSourceService.CheckConfigSource:output_type -> elephant.environment.v1.CheckConfigSourceResponse
-	24, // 37: elephant.environment.v1.ConfigSourceService.GetPlan:output_type -> elephant.environment.v1.GetPlanResponse
-	26, // 38: elephant.environment.v1.ConfigSourceService.ListPlans:output_type -> elephant.environment.v1.ListPlansResponse
-	28, // 39: elephant.environment.v1.ConfigSourceService.PlanBranch:output_type -> elephant.environment.v1.PlanBranchResponse
-	31, // [31:40] is the sub-list for method output_type
-	22, // [22:31] is the sub-list for method input_type
-	22, // [22:22] is the sub-list for extension type_name
-	22, // [22:22] is the sub-list for extension extendee
-	0,  // [0:22] is the sub-list for field type_name
+	39, // 12: elephant.environment.v1.ConfigSourceLogEntry.actor:type_name -> elephant.environment.v1.Actor
+	2,  // 13: elephant.environment.v1.GetConfigSourceResponse.source:type_name -> elephant.environment.v1.ConfigSource
+	11, // 14: elephant.environment.v1.GetConfigSourceResponse.log:type_name -> elephant.environment.v1.ConfigSourceLogEntry
+	2,  // 15: elephant.environment.v1.RegisterConfigSourceResponse.source:type_name -> elephant.environment.v1.ConfigSource
+	2,  // 16: elephant.environment.v1.UpdateConfigSourceResponse.source:type_name -> elephant.environment.v1.ConfigSource
+	2,  // 17: elephant.environment.v1.RekeyConfigSourceResponse.source:type_name -> elephant.environment.v1.ConfigSource
+	10, // 18: elephant.environment.v1.CheckConfigSourceResponse.check:type_name -> elephant.environment.v1.SourceCheck
+	4,  // 19: elephant.environment.v1.GetPlanResponse.plan:type_name -> elephant.environment.v1.Plan
+	8,  // 20: elephant.environment.v1.ListPlansResponse.plans:type_name -> elephant.environment.v1.PlanSummary
+	4,  // 21: elephant.environment.v1.PlanBranchResponse.plan:type_name -> elephant.environment.v1.Plan
+	36, // 22: elephant.environment.v1.ApplyPlanResponse.apply:type_name -> elephant.environment.v1.Apply
+	36, // 23: elephant.environment.v1.GetApplyResponse.apply:type_name -> elephant.environment.v1.Apply
+	36, // 24: elephant.environment.v1.ListAppliesResponse.applies:type_name -> elephant.environment.v1.Apply
+	1,  // 25: elephant.environment.v1.Apply.state:type_name -> elephant.environment.v1.ApplyState
+	39, // 26: elephant.environment.v1.Apply.applied_by:type_name -> elephant.environment.v1.Actor
+	37, // 27: elephant.environment.v1.Apply.repository:type_name -> elephant.environment.v1.AppliedChange
+	38, // 28: elephant.environment.v1.Apply.revisions:type_name -> elephant.environment.v1.AppliedRevision
+	12, // 29: elephant.environment.v1.ConfigSourceService.GetConfigSource:input_type -> elephant.environment.v1.GetConfigSourceRequest
+	14, // 30: elephant.environment.v1.ConfigSourceService.RegisterConfigSource:input_type -> elephant.environment.v1.RegisterConfigSourceRequest
+	16, // 31: elephant.environment.v1.ConfigSourceService.UpdateConfigSource:input_type -> elephant.environment.v1.UpdateConfigSourceRequest
+	18, // 32: elephant.environment.v1.ConfigSourceService.RekeyConfigSource:input_type -> elephant.environment.v1.RekeyConfigSourceRequest
+	20, // 33: elephant.environment.v1.ConfigSourceService.RemoveConfigSource:input_type -> elephant.environment.v1.RemoveConfigSourceRequest
+	22, // 34: elephant.environment.v1.ConfigSourceService.CheckConfigSource:input_type -> elephant.environment.v1.CheckConfigSourceRequest
+	24, // 35: elephant.environment.v1.ConfigSourceService.GetPlan:input_type -> elephant.environment.v1.GetPlanRequest
+	26, // 36: elephant.environment.v1.ConfigSourceService.ListPlans:input_type -> elephant.environment.v1.ListPlansRequest
+	28, // 37: elephant.environment.v1.ConfigSourceService.PlanBranch:input_type -> elephant.environment.v1.PlanBranchRequest
+	30, // 38: elephant.environment.v1.ConfigSourceService.ApplyPlan:input_type -> elephant.environment.v1.ApplyPlanRequest
+	32, // 39: elephant.environment.v1.ConfigSourceService.GetApply:input_type -> elephant.environment.v1.GetApplyRequest
+	34, // 40: elephant.environment.v1.ConfigSourceService.ListApplies:input_type -> elephant.environment.v1.ListAppliesRequest
+	13, // 41: elephant.environment.v1.ConfigSourceService.GetConfigSource:output_type -> elephant.environment.v1.GetConfigSourceResponse
+	15, // 42: elephant.environment.v1.ConfigSourceService.RegisterConfigSource:output_type -> elephant.environment.v1.RegisterConfigSourceResponse
+	17, // 43: elephant.environment.v1.ConfigSourceService.UpdateConfigSource:output_type -> elephant.environment.v1.UpdateConfigSourceResponse
+	19, // 44: elephant.environment.v1.ConfigSourceService.RekeyConfigSource:output_type -> elephant.environment.v1.RekeyConfigSourceResponse
+	21, // 45: elephant.environment.v1.ConfigSourceService.RemoveConfigSource:output_type -> elephant.environment.v1.RemoveConfigSourceResponse
+	23, // 46: elephant.environment.v1.ConfigSourceService.CheckConfigSource:output_type -> elephant.environment.v1.CheckConfigSourceResponse
+	25, // 47: elephant.environment.v1.ConfigSourceService.GetPlan:output_type -> elephant.environment.v1.GetPlanResponse
+	27, // 48: elephant.environment.v1.ConfigSourceService.ListPlans:output_type -> elephant.environment.v1.ListPlansResponse
+	29, // 49: elephant.environment.v1.ConfigSourceService.PlanBranch:output_type -> elephant.environment.v1.PlanBranchResponse
+	31, // 50: elephant.environment.v1.ConfigSourceService.ApplyPlan:output_type -> elephant.environment.v1.ApplyPlanResponse
+	33, // 51: elephant.environment.v1.ConfigSourceService.GetApply:output_type -> elephant.environment.v1.GetApplyResponse
+	35, // 52: elephant.environment.v1.ConfigSourceService.ListApplies:output_type -> elephant.environment.v1.ListAppliesResponse
+	41, // [41:53] is the sub-list for method output_type
+	29, // [29:41] is the sub-list for method input_type
+	29, // [29:29] is the sub-list for extension type_name
+	29, // [29:29] is the sub-list for extension extendee
+	0,  // [0:29] is the sub-list for field type_name
 }
 
 func init() { file_elephant_environment_v1_config_source_proto_init() }
@@ -2289,8 +3059,8 @@ func file_elephant_environment_v1_config_source_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_elephant_environment_v1_config_source_proto_rawDesc), len(file_elephant_environment_v1_config_source_proto_rawDesc)),
-			NumEnums:      1,
-			NumMessages:   28,
+			NumEnums:      2,
+			NumMessages:   37,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

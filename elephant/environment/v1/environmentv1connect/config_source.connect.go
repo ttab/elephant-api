@@ -60,6 +60,15 @@ const (
 	// ConfigSourceServicePlanBranchProcedure is the fully-qualified name of the ConfigSourceService's
 	// PlanBranch RPC.
 	ConfigSourceServicePlanBranchProcedure = "/elephant.environment.v1.ConfigSourceService/PlanBranch"
+	// ConfigSourceServiceApplyPlanProcedure is the fully-qualified name of the ConfigSourceService's
+	// ApplyPlan RPC.
+	ConfigSourceServiceApplyPlanProcedure = "/elephant.environment.v1.ConfigSourceService/ApplyPlan"
+	// ConfigSourceServiceGetApplyProcedure is the fully-qualified name of the ConfigSourceService's
+	// GetApply RPC.
+	ConfigSourceServiceGetApplyProcedure = "/elephant.environment.v1.ConfigSourceService/GetApply"
+	// ConfigSourceServiceListAppliesProcedure is the fully-qualified name of the ConfigSourceService's
+	// ListApplies RPC.
+	ConfigSourceServiceListAppliesProcedure = "/elephant.environment.v1.ConfigSourceService/ListApplies"
 )
 
 // ConfigSourceServiceClient is a client for the elephant.environment.v1.ConfigSourceService
@@ -101,6 +110,51 @@ type ConfigSourceServiceClient interface {
 	// that cannot be fetched or planned is refused with failed_precondition
 	// and the reason a SourcePoll fails with.
 	PlanBranch(context.Context, *connect.Request[v1.PlanBranchRequest]) (*connect.Response[v1.PlanBranchResponse], error)
+	// ApplyPlan applies the plan of the registered branch's head: the
+	// repository's changes first, in order, then each environment's write,
+	// which validation holds to the schema set the repository then has
+	// active. It takes env_admin, and the scopes the plan's changes need
+	// (Plan.required_scopes); a plan with no repository changes needs
+	// env_admin only. The repository's changes are written with the
+	// caller's token, forwarded to the repository, so the caller's token
+	// has to be one the repository accepts; a token bound to a key cannot
+	// be forwarded.
+	//
+	// Before executing anything the service fetches the head and plans it
+	// again, and refuses with failed_precondition when:
+	//
+	// - the commit is not the branch's head: reason not_head, with the head
+	//   in the "head" metadata;
+	// - the digest differs from the new plan's: reason plan_changed, with
+	//   the new digest in the "digest" metadata and the new Plan as an
+	//   error detail; the plan is also stored, for GetPlan;
+	// - validation found an error in the plan: reason plan_invalid;
+	// - a revision is pending on an environment the plan writes: reason
+	//   revision_pending, with "environment" and "pending";
+	// - the plan lowers a part or the core and lower is not set: reason
+	//   lower_required.
+	//
+	// A token missing a scope the plan needs is refused with
+	// permission_denied, reason missing_scopes, naming them in the
+	// "missing_scopes" metadata (space-separated); a token bound to a key
+	// with permission_denied, reason token_bound. Only one apply runs at a
+	// time: while one runs another is refused with aborted, reason
+	// apply_running, naming it in the "apply" metadata. A fetch or plan that
+	// fails is refused as PlanBranch's is.
+	//
+	// Every apply that gets past env_admin, a bound token and a running
+	// apply is recorded, refused or not (see Apply). An apply that fails after it started executing is refused
+	// with aborted, reason apply_partial when some changes were made or
+	// apply_failed when none was, naming the record in "apply"; it is
+	// resumed by applying the new head plan, whose digest is that of the
+	// changes left.
+	ApplyPlan(context.Context, *connect.Request[v1.ApplyPlanRequest]) (*connect.Response[v1.ApplyPlanResponse], error)
+	// GetApply answers one recorded apply, with what it executed. An id no
+	// apply has is refused with not_found, reason no_such_apply.
+	GetApply(context.Context, *connect.Request[v1.GetApplyRequest]) (*connect.Response[v1.GetApplyResponse], error)
+	// ListApplies answers the recorded applies of the deployment, newest
+	// first, without what they executed.
+	ListApplies(context.Context, *connect.Request[v1.ListAppliesRequest]) (*connect.Response[v1.ListAppliesResponse], error)
 }
 
 // NewConfigSourceServiceClient constructs a client for the
@@ -169,6 +223,24 @@ func NewConfigSourceServiceClient(httpClient connect.HTTPClient, baseURL string,
 			connect.WithSchema(configSourceServiceMethods.ByName("PlanBranch")),
 			connect.WithClientOptions(opts...),
 		),
+		applyPlan: connect.NewClient[v1.ApplyPlanRequest, v1.ApplyPlanResponse](
+			httpClient,
+			baseURL+ConfigSourceServiceApplyPlanProcedure,
+			connect.WithSchema(configSourceServiceMethods.ByName("ApplyPlan")),
+			connect.WithClientOptions(opts...),
+		),
+		getApply: connect.NewClient[v1.GetApplyRequest, v1.GetApplyResponse](
+			httpClient,
+			baseURL+ConfigSourceServiceGetApplyProcedure,
+			connect.WithSchema(configSourceServiceMethods.ByName("GetApply")),
+			connect.WithClientOptions(opts...),
+		),
+		listApplies: connect.NewClient[v1.ListAppliesRequest, v1.ListAppliesResponse](
+			httpClient,
+			baseURL+ConfigSourceServiceListAppliesProcedure,
+			connect.WithSchema(configSourceServiceMethods.ByName("ListApplies")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
@@ -183,6 +255,9 @@ type configSourceServiceClient struct {
 	getPlan              *connect.Client[v1.GetPlanRequest, v1.GetPlanResponse]
 	listPlans            *connect.Client[v1.ListPlansRequest, v1.ListPlansResponse]
 	planBranch           *connect.Client[v1.PlanBranchRequest, v1.PlanBranchResponse]
+	applyPlan            *connect.Client[v1.ApplyPlanRequest, v1.ApplyPlanResponse]
+	getApply             *connect.Client[v1.GetApplyRequest, v1.GetApplyResponse]
+	listApplies          *connect.Client[v1.ListAppliesRequest, v1.ListAppliesResponse]
 }
 
 // GetConfigSource calls elephant.environment.v1.ConfigSourceService.GetConfigSource.
@@ -230,6 +305,21 @@ func (c *configSourceServiceClient) PlanBranch(ctx context.Context, req *connect
 	return c.planBranch.CallUnary(ctx, req)
 }
 
+// ApplyPlan calls elephant.environment.v1.ConfigSourceService.ApplyPlan.
+func (c *configSourceServiceClient) ApplyPlan(ctx context.Context, req *connect.Request[v1.ApplyPlanRequest]) (*connect.Response[v1.ApplyPlanResponse], error) {
+	return c.applyPlan.CallUnary(ctx, req)
+}
+
+// GetApply calls elephant.environment.v1.ConfigSourceService.GetApply.
+func (c *configSourceServiceClient) GetApply(ctx context.Context, req *connect.Request[v1.GetApplyRequest]) (*connect.Response[v1.GetApplyResponse], error) {
+	return c.getApply.CallUnary(ctx, req)
+}
+
+// ListApplies calls elephant.environment.v1.ConfigSourceService.ListApplies.
+func (c *configSourceServiceClient) ListApplies(ctx context.Context, req *connect.Request[v1.ListAppliesRequest]) (*connect.Response[v1.ListAppliesResponse], error) {
+	return c.listApplies.CallUnary(ctx, req)
+}
+
 // ConfigSourceServiceHandler is an implementation of the
 // elephant.environment.v1.ConfigSourceService service.
 type ConfigSourceServiceHandler interface {
@@ -269,6 +359,51 @@ type ConfigSourceServiceHandler interface {
 	// that cannot be fetched or planned is refused with failed_precondition
 	// and the reason a SourcePoll fails with.
 	PlanBranch(context.Context, *connect.Request[v1.PlanBranchRequest]) (*connect.Response[v1.PlanBranchResponse], error)
+	// ApplyPlan applies the plan of the registered branch's head: the
+	// repository's changes first, in order, then each environment's write,
+	// which validation holds to the schema set the repository then has
+	// active. It takes env_admin, and the scopes the plan's changes need
+	// (Plan.required_scopes); a plan with no repository changes needs
+	// env_admin only. The repository's changes are written with the
+	// caller's token, forwarded to the repository, so the caller's token
+	// has to be one the repository accepts; a token bound to a key cannot
+	// be forwarded.
+	//
+	// Before executing anything the service fetches the head and plans it
+	// again, and refuses with failed_precondition when:
+	//
+	// - the commit is not the branch's head: reason not_head, with the head
+	//   in the "head" metadata;
+	// - the digest differs from the new plan's: reason plan_changed, with
+	//   the new digest in the "digest" metadata and the new Plan as an
+	//   error detail; the plan is also stored, for GetPlan;
+	// - validation found an error in the plan: reason plan_invalid;
+	// - a revision is pending on an environment the plan writes: reason
+	//   revision_pending, with "environment" and "pending";
+	// - the plan lowers a part or the core and lower is not set: reason
+	//   lower_required.
+	//
+	// A token missing a scope the plan needs is refused with
+	// permission_denied, reason missing_scopes, naming them in the
+	// "missing_scopes" metadata (space-separated); a token bound to a key
+	// with permission_denied, reason token_bound. Only one apply runs at a
+	// time: while one runs another is refused with aborted, reason
+	// apply_running, naming it in the "apply" metadata. A fetch or plan that
+	// fails is refused as PlanBranch's is.
+	//
+	// Every apply that gets past env_admin, a bound token and a running
+	// apply is recorded, refused or not (see Apply). An apply that fails after it started executing is refused
+	// with aborted, reason apply_partial when some changes were made or
+	// apply_failed when none was, naming the record in "apply"; it is
+	// resumed by applying the new head plan, whose digest is that of the
+	// changes left.
+	ApplyPlan(context.Context, *connect.Request[v1.ApplyPlanRequest]) (*connect.Response[v1.ApplyPlanResponse], error)
+	// GetApply answers one recorded apply, with what it executed. An id no
+	// apply has is refused with not_found, reason no_such_apply.
+	GetApply(context.Context, *connect.Request[v1.GetApplyRequest]) (*connect.Response[v1.GetApplyResponse], error)
+	// ListApplies answers the recorded applies of the deployment, newest
+	// first, without what they executed.
+	ListApplies(context.Context, *connect.Request[v1.ListAppliesRequest]) (*connect.Response[v1.ListAppliesResponse], error)
 }
 
 // NewConfigSourceServiceHandler builds an HTTP handler from the service implementation. It returns
@@ -332,6 +467,24 @@ func NewConfigSourceServiceHandler(svc ConfigSourceServiceHandler, opts ...conne
 		connect.WithSchema(configSourceServiceMethods.ByName("PlanBranch")),
 		connect.WithHandlerOptions(opts...),
 	)
+	configSourceServiceApplyPlanHandler := connect.NewUnaryHandler(
+		ConfigSourceServiceApplyPlanProcedure,
+		svc.ApplyPlan,
+		connect.WithSchema(configSourceServiceMethods.ByName("ApplyPlan")),
+		connect.WithHandlerOptions(opts...),
+	)
+	configSourceServiceGetApplyHandler := connect.NewUnaryHandler(
+		ConfigSourceServiceGetApplyProcedure,
+		svc.GetApply,
+		connect.WithSchema(configSourceServiceMethods.ByName("GetApply")),
+		connect.WithHandlerOptions(opts...),
+	)
+	configSourceServiceListAppliesHandler := connect.NewUnaryHandler(
+		ConfigSourceServiceListAppliesProcedure,
+		svc.ListApplies,
+		connect.WithSchema(configSourceServiceMethods.ByName("ListApplies")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/elephant.environment.v1.ConfigSourceService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case ConfigSourceServiceGetConfigSourceProcedure:
@@ -352,6 +505,12 @@ func NewConfigSourceServiceHandler(svc ConfigSourceServiceHandler, opts ...conne
 			configSourceServiceListPlansHandler.ServeHTTP(w, r)
 		case ConfigSourceServicePlanBranchProcedure:
 			configSourceServicePlanBranchHandler.ServeHTTP(w, r)
+		case ConfigSourceServiceApplyPlanProcedure:
+			configSourceServiceApplyPlanHandler.ServeHTTP(w, r)
+		case ConfigSourceServiceGetApplyProcedure:
+			configSourceServiceGetApplyHandler.ServeHTTP(w, r)
+		case ConfigSourceServiceListAppliesProcedure:
+			configSourceServiceListAppliesHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -395,4 +554,16 @@ func (UnimplementedConfigSourceServiceHandler) ListPlans(context.Context, *conne
 
 func (UnimplementedConfigSourceServiceHandler) PlanBranch(context.Context, *connect.Request[v1.PlanBranchRequest]) (*connect.Response[v1.PlanBranchResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("elephant.environment.v1.ConfigSourceService.PlanBranch is not implemented"))
+}
+
+func (UnimplementedConfigSourceServiceHandler) ApplyPlan(context.Context, *connect.Request[v1.ApplyPlanRequest]) (*connect.Response[v1.ApplyPlanResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("elephant.environment.v1.ConfigSourceService.ApplyPlan is not implemented"))
+}
+
+func (UnimplementedConfigSourceServiceHandler) GetApply(context.Context, *connect.Request[v1.GetApplyRequest]) (*connect.Response[v1.GetApplyResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("elephant.environment.v1.ConfigSourceService.GetApply is not implemented"))
+}
+
+func (UnimplementedConfigSourceServiceHandler) ListApplies(context.Context, *connect.Request[v1.ListAppliesRequest]) (*connect.Response[v1.ListAppliesResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("elephant.environment.v1.ConfigSourceService.ListApplies is not implemented"))
 }

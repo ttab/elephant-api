@@ -37,6 +37,24 @@ with the reason a fetch or plan failed (`tree_invalid`, `lock_mismatch`,
 reasons: `no_config_source` and `not_planned`. Every method takes
 `env_admin`; `env_read` and `env_validate` see no plan.
 
+**Environment, applies:** `ConfigSourceService.ApplyPlan` applies the plan
+of the config source's head as the person asking, naming the commit and
+the plan's digest: the repository's changes with the caller's token,
+forwarded to the repository, then each environment's revision as the
+caller. Before executing anything the service plans the head again and
+refuses `not_head`, `plan_changed` (with the new digest, and the new
+`Plan` as an error detail), `plan_invalid`, `revision_pending` or
+`lower_required`, and a token without the plan's scopes with
+`missing_scopes`, or bound to a key with `token_bound`. One apply runs at
+a time (`apply_running`). Applies are recorded as `Apply`: who, which
+commit and digest, its `ApplyState`, the repository changes it executed
+and the revisions it wrote, pending ones marked. A partial apply is
+resumed by applying the new, smaller plan, and the records link the two
+(`resumes`, `resumed_by`). `GetApply` and `ListApplies` read them. New
+refusal reasons: `not_head`, `plan_changed`, `plan_invalid`,
+`missing_scopes`, `token_bound`, `apply_running`, `apply_failed`,
+`apply_partial` and `no_such_apply`.
+
 ## [v0.32.0] - 2026-11-26
 
 **New service (environment):** `elephant.environment.v1` is the declaration

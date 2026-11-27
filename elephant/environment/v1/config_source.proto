@@ -28,10 +28,18 @@ option go_package = "github.com/ttab/elephant-api/elephant/environment/v1;enviro
 // show the configuration repository's contents, so they are read under
 // env_admin only: env_read and env_validate see no plan.
 //
+// A person applies the head's plan with ApplyPlan, naming the commit and
+// the plan's digest. Nothing is applied without a person: a poll never
+// applies. Every write an apply makes is made as the person applying: the
+// repository's changes with their token, forwarded to the repository, and
+// the environments' revisions in the service as the authenticated caller.
+// The service's own credentials never execute a change.
+//
 // Every method takes env_admin. Refusals carry a reason in the error
 // metadata: source_exists, no_sealing_key, host_not_allowed, no_org,
-// wrong_org, no_config_source, not_planned and, from PlanBranch, the
-// reasons a SourcePoll fails with.
+// wrong_org, no_config_source, not_planned, no_such_apply and, from
+// PlanBranch and ApplyPlan, the reasons a SourcePoll fails with; ApplyPlan
+// adds its own (see ApplyPlan).
 service ConfigSourceService {
   // GetConfigSource answers the source, if one is registered, and the log
   // of every change made to the deployment's source.
@@ -69,6 +77,51 @@ service ConfigSourceService {
   // that cannot be fetched or planned is refused with failed_precondition
   // and the reason a SourcePoll fails with.
   rpc PlanBranch(PlanBranchRequest) returns (PlanBranchResponse);
+  // ApplyPlan applies the plan of the registered branch's head: the
+  // repository's changes first, in order, then each environment's write,
+  // which validation holds to the schema set the repository then has
+  // active. It takes env_admin, and the scopes the plan's changes need
+  // (Plan.required_scopes); a plan with no repository changes needs
+  // env_admin only. The repository's changes are written with the
+  // caller's token, forwarded to the repository, so the caller's token
+  // has to be one the repository accepts; a token bound to a key cannot
+  // be forwarded.
+  //
+  // Before executing anything the service fetches the head and plans it
+  // again, and refuses with failed_precondition when:
+  //
+  // - the commit is not the branch's head: reason not_head, with the head
+  //   in the "head" metadata;
+  // - the digest differs from the new plan's: reason plan_changed, with
+  //   the new digest in the "digest" metadata and the new Plan as an
+  //   error detail; the plan is also stored, for GetPlan;
+  // - validation found an error in the plan: reason plan_invalid;
+  // - a revision is pending on an environment the plan writes: reason
+  //   revision_pending, with "environment" and "pending";
+  // - the plan lowers a part or the core and lower is not set: reason
+  //   lower_required.
+  //
+  // A token missing a scope the plan needs is refused with
+  // permission_denied, reason missing_scopes, naming them in the
+  // "missing_scopes" metadata (space-separated); a token bound to a key
+  // with permission_denied, reason token_bound. Only one apply runs at a
+  // time: while one runs another is refused with aborted, reason
+  // apply_running, naming it in the "apply" metadata. A fetch or plan that
+  // fails is refused as PlanBranch's is.
+  //
+  // Every apply that gets past env_admin, a bound token and a running
+  // apply is recorded, refused or not (see Apply). An apply that fails after it started executing is refused
+  // with aborted, reason apply_partial when some changes were made or
+  // apply_failed when none was, naming the record in "apply"; it is
+  // resumed by applying the new head plan, whose digest is that of the
+  // changes left.
+  rpc ApplyPlan(ApplyPlanRequest) returns (ApplyPlanResponse);
+  // GetApply answers one recorded apply, with what it executed. An id no
+  // apply has is refused with not_found, reason no_such_apply.
+  rpc GetApply(GetApplyRequest) returns (GetApplyResponse);
+  // ListApplies answers the recorded applies of the deployment, newest
+  // first, without what they executed.
+  rpc ListApplies(ListAppliesRequest) returns (ListAppliesResponse);
 }
 
 // ConfigSource is the deployment's config source.
@@ -392,4 +445,118 @@ message PlanBranchRequest {
 
 message PlanBranchResponse {
   Plan plan = 1;
+}
+
+message ApplyPlanRequest {
+  // The commit to apply, which has to be the registered branch's head.
+  string commit = 1;
+  // The digest of the plan the caller read and means to apply.
+  string digest = 2;
+  // Confirms that the plan may lower a part or the core.
+  bool lower = 3;
+}
+
+message ApplyPlanResponse {
+  // The record of the apply, in state succeeded.
+  Apply apply = 1;
+}
+
+message GetApplyRequest {
+  int64 id = 1;
+}
+
+message GetApplyResponse {
+  Apply apply = 1;
+}
+
+message ListAppliesRequest {
+  // At most this many; 0 for the default of 50, at most 200.
+  int32 limit = 1;
+  // Only applies with an id below this; 0 for the newest.
+  int64 before = 2;
+}
+
+message ListAppliesResponse {
+  // Newest first, without repository and revisions.
+  repeated Apply applies = 1;
+}
+
+// Apply is the record of one apply of the config source's head.
+message Apply {
+  int64 id = 1;
+  // The source applied from.
+  string source_id = 2;
+  string branch = 3;
+  // The commit the caller named.
+  string commit = 4;
+  // The digest of the plan the caller named.
+  string digest = 5;
+  ApplyState state = 6;
+  // Who applied it: the token's subject and name.
+  Actor applied_by = 7;
+  // RFC 3339.
+  string started_at = 8;
+  // RFC 3339; empty while running.
+  string finished_at = 9;
+  // True when the caller confirmed lowerings with lower.
+  bool lower = 10;
+  // The id of the partial or interrupted apply this one resumes, 0 when
+  // none. The apply it resumes names this one in resumed_by.
+  int64 resumes = 11;
+  // The id of the apply that resumed this one, 0 when none.
+  int64 resumed_by = 12;
+  // Why it was refused or failed, for a refused, failed, partial or
+  // interrupted apply: a refusal's reason, or apply_failed and
+  // apply_partial.
+  string reason = 13;
+  // A message for a person, with the reason.
+  string message = 14;
+  // The repository's changes executed, in order. A change that failed is
+  // not listed; the message says why.
+  repeated AppliedChange repository = 15;
+  // The environment revisions written, in order.
+  repeated AppliedRevision revisions = 16;
+  // The number of changes in the plan applied, the repository's and the
+  // environments'; 0 for a refused apply.
+  int32 planned_changes = 17;
+}
+
+// ApplyState is where an apply is.
+enum ApplyState {
+  APPLY_STATE_UNSPECIFIED = 0;
+  // Executing; at most one apply is running at a time.
+  APPLY_STATE_RUNNING = 1;
+  // Every change of the plan was made. A revision written may still be
+  // pending (see AppliedRevision.pending).
+  APPLY_STATE_SUCCEEDED = 2;
+  // Refused before anything was executed; reason says why.
+  APPLY_STATE_REFUSED = 3;
+  // The first change failed: nothing was made.
+  APPLY_STATE_FAILED = 4;
+  // A change failed after others were made: the repository or the
+  // environments hold part of the commit. Applying the new head plan
+  // resumes it.
+  APPLY_STATE_PARTIAL = 5;
+  // Left running by a replica that stopped, and cleaned up by another.
+  // What it executed before it stopped is listed.
+  APPLY_STATE_INTERRUPTED = 6;
+}
+
+// AppliedChange is one repository change an apply executed.
+message AppliedChange {
+  // As RepositoryChange.kind.
+  string kind = 1;
+  string operation = 2;
+  // For a person; not stable.
+  string description = 3;
+}
+
+// AppliedRevision is one environment revision an apply wrote.
+message AppliedRevision {
+  string environment = 1;
+  int64 revision = 2;
+  // True when the revision was pending when written: it becomes current
+  // when chrome's server reports that the collab instance took it, or is
+  // abandoned.
+  bool pending = 3;
 }
