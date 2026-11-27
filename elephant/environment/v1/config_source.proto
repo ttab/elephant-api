@@ -1,0 +1,198 @@
+syntax = "proto3";
+
+package elephant.environment.v1;
+
+import "elephant/environment/v1/service.proto";
+
+option go_package = "github.com/ttab/elephant-api/elephant/environment/v1;environmentv1";
+
+// ConfigSourceService is for the organisation's administrators, as the
+// user: the deployment's config source, the git repository, branch and
+// folder the installation's configuration is kept in. A deployment has at
+// most one, and it plans the repository's configuration and every
+// environment of the deployment with an "<environment id>.env.hcl" file in
+// the folder.
+//
+// The service reads the repository with a deploy key of its own: an
+// Ed25519 key pair it generates when the source is registered, of which it
+// answers only the public key. The organisation adds that key to the
+// repository as a read-only deploy key. The private key never leaves the
+// service, and no method accepts one.
+//
+// Nothing in a source is part of an environment revision.
+//
+// Every method takes env_admin. Refusals carry a reason in the error
+// metadata: source_exists, no_sealing_key, host_not_allowed, no_org and
+// wrong_org.
+service ConfigSourceService {
+  // GetConfigSource answers the source, if one is registered, and the log
+  // of every change made to the deployment's source.
+  rpc GetConfigSource(GetConfigSourceRequest) returns (GetConfigSourceResponse);
+  // RegisterConfigSource registers the deployment's source and generates
+  // its deploy key. It is refused with already_exists, reason
+  // source_exists, when a source is registered: change it with
+  // UpdateConfigSource, or remove it first.
+  rpc RegisterConfigSource(RegisterConfigSourceRequest) returns (RegisterConfigSourceResponse);
+  // UpdateConfigSource changes the repository, branch or folder of the
+  // source. The deploy key is kept; a key added to another repository is
+  // re-keyed with RekeyConfigSource.
+  rpc UpdateConfigSource(UpdateConfigSourceRequest) returns (UpdateConfigSourceResponse);
+  // RekeyConfigSource generates a new deploy key for the source and
+  // answers its public key. The old private key is destroyed at once, so
+  // the service cannot read the repository until the new key is added.
+  rpc RekeyConfigSource(RekeyConfigSourceRequest) returns (RekeyConfigSourceResponse);
+  // RemoveConfigSource removes the source and destroys its deploy key.
+  rpc RemoveConfigSource(RemoveConfigSourceRequest) returns (RemoveConfigSourceResponse);
+  // CheckConfigSource reaches the repository with the deploy key and
+  // looks up the branch. It answers the branch's head commit, or why the
+  // repository could not be read; the outcome is also kept on the source.
+  rpc CheckConfigSource(CheckConfigSourceRequest) returns (CheckConfigSourceResponse);
+}
+
+// ConfigSource is the deployment's config source.
+message ConfigSource {
+  // The source's id, generated at registration. A source removed and
+  // registered again has a new id.
+  string id = 1;
+  // The repository, as an SSH URL to a host the service is configured
+  // with: "git@github.com:org/repo.git" or
+  // "ssh://git@github.com/org/repo.git".
+  string repository_url = 2;
+  // The branch, without "refs/heads/".
+  string branch = 3;
+  // The folder within the repository, "" for its root.
+  string path = 4;
+  // The deploy key the service reads the repository with.
+  DeployKey key = 5;
+  // RFC 3339.
+  string created_at = 6;
+  Actor created_by = 7;
+  // RFC 3339; the latest change, including a re-key.
+  string updated_at = 8;
+  Actor updated_by = 9;
+  // The outcome of the latest CheckConfigSource, unset until the first.
+  SourceCheck last_check = 10;
+}
+
+// DeployKey is the public half of a source's deploy key.
+message DeployKey {
+  // The key in authorized_keys form, as a deploy key is added:
+  // "ssh-ed25519 AAAA... elephant-environment".
+  string public_key = 1;
+  // SSH SHA256 fingerprint of the key.
+  string fingerprint = 2;
+  // RFC 3339; when the key was generated.
+  string created_at = 3;
+}
+
+// SourceCheck is the outcome of reaching the source's repository.
+message SourceCheck {
+  // True when the repository was read and the branch found.
+  bool ok = 1;
+  // The branch's head commit, when ok.
+  string commit = 2;
+  // Why the repository could not be read, when not ok: key_refused (the
+  // deploy key is not added to the repository, or the repository does not
+  // exist), branch_missing, empty_repository, host_key_mismatch,
+  // host_not_allowed, key_unreadable (the deploy key is sealed under a
+  // sealing key the service is no longer configured with), unreachable or
+  // failed.
+  string reason = 3;
+  // A message for a person, when not ok.
+  string message = 4;
+  // RFC 3339.
+  string checked_at = 5;
+}
+
+// ConfigSourceLogEntry is one change to the deployment's source.
+message ConfigSourceLogEntry {
+  int64 id = 1;
+  ConfigSourceAction action = 2;
+  // The id of the source changed.
+  string source_id = 3;
+  // The source's repository, branch and folder after the change; before
+  // it, for a removal.
+  string repository_url = 4;
+  string branch = 5;
+  string path = 6;
+  // Fingerprint of the deploy key after the change; of the key destroyed,
+  // for a removal.
+  string key_fingerprint = 7;
+  // RFC 3339.
+  string created_at = 8;
+  Actor actor = 9;
+}
+
+enum ConfigSourceAction {
+  CONFIG_SOURCE_ACTION_UNSPECIFIED = 0;
+  CONFIG_SOURCE_ACTION_REGISTERED = 1;
+  CONFIG_SOURCE_ACTION_CHANGED = 2;
+  CONFIG_SOURCE_ACTION_REKEYED = 3;
+  CONFIG_SOURCE_ACTION_REMOVED = 4;
+}
+
+message GetConfigSourceRequest {}
+
+message GetConfigSourceResponse {
+  // Unset when no source is registered.
+  ConfigSource source = 1;
+  // Newest first, bounded; it outlives the sources it names.
+  repeated ConfigSourceLogEntry log = 2;
+}
+
+message RegisterConfigSourceRequest {
+  // An SSH URL to a host the service is configured with, naming the user,
+  // such as "git@github.com:org/repo.git". Every other form is refused,
+  // a bare path included, as is a host the service is not configured
+  // with (reason host_not_allowed) or a port other than the host's.
+  string repository_url = 1;
+  // The branch, without "refs/heads/".
+  string branch = 2;
+  // The folder within the repository; "" for its root.
+  string path = 3;
+}
+
+message RegisterConfigSourceResponse {
+  // The source, with the deploy key to add to the repository.
+  ConfigSource source = 1;
+}
+
+message UpdateConfigSourceRequest {
+  // The id of the source to change; another is not_found, so that a
+  // change is never made to a source registered since the caller read it.
+  string id = 1;
+  string repository_url = 2;
+  string branch = 3;
+  string path = 4;
+}
+
+message UpdateConfigSourceResponse {
+  ConfigSource source = 1;
+}
+
+message RekeyConfigSourceRequest {
+  // The id of the source to re-key.
+  string id = 1;
+}
+
+message RekeyConfigSourceResponse {
+  // The source, with the new deploy key to add to the repository in place
+  // of the old one.
+  ConfigSource source = 1;
+}
+
+message RemoveConfigSourceRequest {
+  // The id of the source to remove.
+  string id = 1;
+}
+
+message RemoveConfigSourceResponse {}
+
+message CheckConfigSourceRequest {
+  // The id of the source to check.
+  string id = 1;
+}
+
+message CheckConfigSourceResponse {
+  SourceCheck check = 1;
+}

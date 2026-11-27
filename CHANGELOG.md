@@ -4,6 +4,22 @@ Everything from v0.25.0 onwards is documented here; earlier releases are not
 reconstructed. The entries are derived from the release tags, and the linked
 pull requests hold the detail.
 
+## [v0.33.0] - Unreleased
+
+**Environment, config source:** `ConfigSourceService`, in
+`elephant/environment/v1/config_source.proto`, registers the deployment's
+config source: the git repository, branch and folder its configuration is
+kept in, at most one per deployment. Registering generates an Ed25519
+deploy key in the service and answers only its public key, to add to the
+repository as a read-only deploy key; `RekeyConfigSource` replaces it, and
+no method accepts a private key. The URL is SSH only, to a host the service
+is configured with. `GetConfigSource` answers the source and the log of its
+changes with who made them, `UpdateConfigSource` and `RemoveConfigSource`
+change and remove it, and `CheckConfigSource` reaches the repository with
+the key and answers the branch's head commit or why it could not
+(`key_refused`, `branch_missing`, and others). Every method takes
+`env_admin`.
+
 ## [v0.32.0] - 2026-11-26
 
 **New service (environment):** `elephant.environment.v1` is the declaration
