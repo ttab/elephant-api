@@ -4,14 +4,20 @@ package elephant.environment.v1;
 
 option go_package = "github.com/ttab/elephant-api/elephant/environment/v1;environmentv1";
 
-// EnvironmentsService is for machines: the BFF reads and reports. The
-// caller's token names its organisation (the "org" claim), and an
-// environment is visible only to its own organisation; one of another
-// organisation answers not_found, exactly as a missing one.
+// EnvironmentsService is for machines: the BFF reads and reports.
+//
+// A deployment of the service is per tenant: it serves exactly one
+// organisation, on that installation's own database, and accepts tokens
+// from the installation's own realm. Every caller's token has to name that
+// organisation in its "org" claim; a token naming another is refused with
+// permission_denied, reason wrong_org, and one naming none with
+// permission_denied, reason no_org.
 //
 // An environment is one installation of the newsroom client, such as an
-// organisation's stage or production. Everything it holds may reach a
-// browser: it carries no secrets.
+// organisation's stage or production. A deployment can hold several: an
+// environment that owns its collab instance and the guests that use it.
+// Everything an environment holds may reach a browser: it carries no
+// secrets.
 service EnvironmentsService {
   // GetEnvironment answers the current revision, the pending one if any,
   // and the allow-list. With after_change set it is a long poll: it answers
@@ -26,18 +32,20 @@ service EnvironmentsService {
   // makes it current, refused abandons it. A report whose configuration id
   // differs from the one stored on the revision is logged, decides nothing
   // and is refused with failed_precondition, reason configuration_mismatch.
+  // An owner report naming an owning environment the deployment does not
+  // hold is refused whole with failed_precondition, reason unknown_owner.
   // Scope: env_report.
   rpc Report(ReportRequest) returns (ReportResponse);
 }
 
-// EnvironmentAdminService is for an organisation's administrators, as the
+// EnvironmentAdminService is for the organisation's administrators, as the
 // user. env_admin authorises every write of revisions; env_validate reaches
 // ValidateEnvironment and Resolve only; the allow-list is written under
 // env_trust alone, and env_admin does not imply it.
 //
 // Refusals carry a reason in the error metadata: revision_mismatch (with
 // "current"), revision_pending (with "pending"), validation_failed,
-// lower_required, no_org and no_hub_client.
+// lower_required, hub_unavailable, no_org and wrong_org.
 service EnvironmentAdminService {
   // UpdateEnvironment writes a new revision with the whole content. It is
   // made over the current revision named by if_revision, and refused while
@@ -123,14 +131,14 @@ message CoreModule {
 }
 
 // Pin is what a revision holds for a plugin version or the core, captured
-// from the hub the first time validation sees that version for the
-// organisation.
+// from the hub the first time the deployment's validation sees that
+// version.
 message Pin {
   // Hex SHA-256 of the manifest bytes the hub returned.
   string manifest_sha256 = 1;
   // SSH SHA256 fingerprint of the signing key.
   string signing_identity = 2;
-  // RFC 3339; when validation first saw this version for the org.
+  // RFC 3339; when the deployment's validation first saw this version.
   string captured_at = 3;
   // Hex SHA-256 of the "mirror" asset, empty when the plugin has no part.
   string mirror_sha256 = 4;
@@ -291,6 +299,8 @@ message GetEnvironmentResponse {
   // The environment's change counter, bumped by every revision, state
   // transition, allow-list write, owner report and alert.
   int64 change = 2;
+  // The organisation the deployment serves, the one the caller's token
+  // names.
   string org = 3;
   // Unset until the first revision becomes current.
   Revision current = 4;

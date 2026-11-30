@@ -4,6 +4,68 @@ Everything from v0.25.0 onwards is documented here; earlier releases are not
 reconstructed. The entries are derived from the release tags, and the linked
 pull requests hold the detail.
 
+## [v0.33.0] - Unreleased
+
+**Environment, per tenant:** `elephant.environment.v1` now documents
+elephant-environment as the per-tenant service it is deployed as: one
+deployment serves exactly one organisation, and a token whose `org` claim
+names another is refused with `permission_denied`, reason `wrong_org`. The
+refusal reason `no_hub_client` is gone, since a deployment has one hub
+client; `hub_unavailable` is now listed with the others, and `Report`
+documents `unknown_owner` for an owner report naming an environment the
+deployment does not hold. `GetEnvironmentResponse.org` is the organisation
+the deployment serves. Only documentation comments changed; every message,
+field and method keeps its shape.
+
+**Environment, config source:** `ConfigSourceService`, in
+`elephant/environment/v1/config_source.proto`, registers the deployment's
+config source: the git repository, branch and folder its configuration is
+kept in, at most one per deployment. Registering generates an Ed25519
+deploy key in the service and answers only its public key, to add to the
+repository as a read-only deploy key; `RekeyConfigSource` replaces it, and
+no method accepts a private key. The URL is SSH only, to a host the service
+is configured with. `GetConfigSource` answers the source and the log of its
+changes with who made them, `UpdateConfigSource` and `RemoveConfigSource`
+change and remove it, and `CheckConfigSource` reaches the repository with
+the key and answers the branch's head commit or why it could not
+(`key_refused`, `branch_missing`, and others). Every method takes
+`env_admin`.
+
+**Environment, plans:** the service polls the config source's branch and
+keeps a `Plan` of its head commit: the repository's changes, each
+environment's new content with the diff, validation's answer assuming the
+schema set the same plan activates, the schemas it activates with their
+publishers, the scopes an apply needs and a digest over the changes.
+`ConfigSourceService` gains `GetPlan` (the latest stored plan, or one by
+digest), `ListPlans` and `PlanBranch`, which plans any branch of the
+source's repository on demand without storing it. An `EnvironmentPlan`
+says when its change undoes a `Restore` (`undoes_restore_of`) or a direct
+write (`undoes_direct_write`), and lists the problems in carried-over user
+targets apart. `ConfigSource.last_poll` is the outcome of the latest poll,
+with the reason a fetch or plan failed (`tree_invalid`, `lock_mismatch`,
+`schema_unavailable`, `schema_publisher_unknown`, `hub_unavailable`,
+`repository_unavailable`, `plan_failed`, or a check's reasons). New refusal
+reasons: `no_config_source` and `not_planned`. Every method takes
+`env_admin`; `env_read` and `env_validate` see no plan.
+
+**Environment, applies:** `ConfigSourceService.ApplyPlan` applies the plan
+of the config source's head as the person asking, naming the commit and
+the plan's digest: the repository's changes with the caller's token,
+forwarded to the repository, then each environment's revision as the
+caller. Before executing anything the service plans the head again and
+refuses `not_head`, `plan_changed` (with the new digest, and the new
+`Plan` as an error detail), `plan_invalid`, `revision_pending` or
+`lower_required`, and a token without the plan's scopes with
+`missing_scopes`, or bound to a key with `token_bound`. One apply runs at
+a time (`apply_running`). Applies are recorded as `Apply`: who, which
+commit and digest, its `ApplyState`, the repository changes it executed
+and the revisions it wrote, pending ones marked. A partial apply is
+resumed by applying the new, smaller plan, and the records link the two
+(`resumes`, `resumed_by`). `GetApply` and `ListApplies` read them. New
+refusal reasons: `not_head`, `plan_changed`, `plan_invalid`,
+`missing_scopes`, `token_bound`, `apply_running`, `apply_failed`,
+`apply_partial` and `no_such_apply`.
+
 ## [v0.32.0] - 2026-11-26
 
 **New service (environment):** `elephant.environment.v1` is the declaration

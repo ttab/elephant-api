@@ -522,15 +522,15 @@ func (x *CoreModule) GetPin() *Pin {
 }
 
 // Pin is what a revision holds for a plugin version or the core, captured
-// from the hub the first time validation sees that version for the
-// organisation.
+// from the hub the first time the deployment's validation sees that
+// version.
 type Pin struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Hex SHA-256 of the manifest bytes the hub returned.
 	ManifestSha256 string `protobuf:"bytes,1,opt,name=manifest_sha256,json=manifestSha256,proto3" json:"manifest_sha256,omitempty"`
 	// SSH SHA256 fingerprint of the signing key.
 	SigningIdentity string `protobuf:"bytes,2,opt,name=signing_identity,json=signingIdentity,proto3" json:"signing_identity,omitempty"`
-	// RFC 3339; when validation first saw this version for the org.
+	// RFC 3339; when the deployment's validation first saw this version.
 	CapturedAt string `protobuf:"bytes,3,opt,name=captured_at,json=capturedAt,proto3" json:"captured_at,omitempty"`
 	// Hex SHA-256 of the "mirror" asset, empty when the plugin has no part.
 	MirrorSha256 string `protobuf:"bytes,4,opt,name=mirror_sha256,json=mirrorSha256,proto3" json:"mirror_sha256,omitempty"`
@@ -1425,8 +1425,10 @@ type GetEnvironmentResponse struct {
 	Changed bool `protobuf:"varint,1,opt,name=changed,proto3" json:"changed,omitempty"`
 	// The environment's change counter, bumped by every revision, state
 	// transition, allow-list write, owner report and alert.
-	Change int64  `protobuf:"varint,2,opt,name=change,proto3" json:"change,omitempty"`
-	Org    string `protobuf:"bytes,3,opt,name=org,proto3" json:"org,omitempty"`
+	Change int64 `protobuf:"varint,2,opt,name=change,proto3" json:"change,omitempty"`
+	// The organisation the deployment serves, the one the caller's token
+	// names.
+	Org string `protobuf:"bytes,3,opt,name=org,proto3" json:"org,omitempty"`
 	// Unset until the first revision becomes current.
 	Current    *Revision    `protobuf:"bytes,4,opt,name=current,proto3" json:"current,omitempty"`
 	Pending    *Revision    `protobuf:"bytes,5,opt,name=pending,proto3" json:"pending,omitempty"`

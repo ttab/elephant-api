@@ -89,6 +89,8 @@ type EnvironmentsServiceClient interface {
 	// makes it current, refused abandons it. A report whose configuration id
 	// differs from the one stored on the revision is logged, decides nothing
 	// and is refused with failed_precondition, reason configuration_mismatch.
+	// An owner report naming an owning environment the deployment does not
+	// hold is refused whole with failed_precondition, reason unknown_owner.
 	// Scope: env_report.
 	Report(context.Context, *connect.Request[v1.ReportRequest]) (*connect.Response[v1.ReportResponse], error)
 }
@@ -164,6 +166,8 @@ type EnvironmentsServiceHandler interface {
 	// makes it current, refused abandons it. A report whose configuration id
 	// differs from the one stored on the revision is logged, decides nothing
 	// and is refused with failed_precondition, reason configuration_mismatch.
+	// An owner report naming an owning environment the deployment does not
+	// hold is refused whole with failed_precondition, reason unknown_owner.
 	// Scope: env_report.
 	Report(context.Context, *connect.Request[v1.ReportRequest]) (*connect.Response[v1.ReportResponse], error)
 }
