@@ -4,7 +4,7 @@ Everything from v0.25.0 onwards is documented here; earlier releases are not
 reconstructed. The entries are derived from the release tags, and the linked
 pull requests hold the detail.
 
-## [v0.33.0] - Unreleased
+## [v0.32.1] - 2026-11-30
 
 **Environment, per tenant:** `elephant.environment.v1` now documents
 elephant-environment as the per-tenant service it is deployed as: one
