@@ -6,9 +6,6 @@ pull requests hold the detail.
 
 ## [v0.33.0] - Unreleased
 
-The `breaking` ignore in `buf.yaml` for the `WaitForComments` removal is
-gone, so `mage rpc:breaking` checks `user/service.proto` in full again.
-
 Changes:
 
 - Notification subscriptions narrow: `SubscriptionItem` and `Subscription`
@@ -21,12 +18,7 @@ Changes:
   each document. `ListSubscriptions` answers in a stated order. (#99)
 - `Reference.uri` is set on outgoing refs that point at a person, a
   mentioned user today, whose `uuid` is then the uuidv5 of the uri in the
-  URL namespace; `Ingest` refuses a ref with a uri. The `Reference` comment
-  now states what a ref means: a thing inside the document the event is
-  about, which subscriptions match through and which makes the event not
-  document-level. (#99)
-- The `breaking` ignore for `user/service.proto` is removed from
-  `buf.yaml`. (#99)
+  URL namespace; `Ingest` refuses a ref with a uri or the nil uuid. (#99)
 
 ## [v0.32.1] - 2026-11-30
 

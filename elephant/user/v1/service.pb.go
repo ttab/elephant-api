@@ -21,41 +21,32 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
-// Notification is one row. key and id identify the row: a client that sees
-// the same pair twice, from the start list and the stream or from a replay,
-// already has it. event_uuid identifies the event: the same event under two
-// of the caller's keys is two rows with one event_uuid, shown once.
-// Everything else is a reference, never a body; readers re-read.
+// Notification is one row, identified by key and id. The same event under
+// several of the caller's keys is several rows with one event_uuid.
 type Notification struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The key the row belongs to: a user, unit or org uri.
 	Key string `protobuf:"bytes,1,opt,name=key,proto3" json:"key,omitempty"`
 	// Per-key id, commit-ordered within the key.
 	Id int64 `protobuf:"varint,2,opt,name=id,proto3" json:"id,omitempty"`
-	// What happened, in reverse domain notation owned by the producer, such
-	// as "se.tt.wires.updated", "se.ecms.user.comments.created" or
-	// "se.ecms.user.settings.updated". A client ignores kinds it does not
+	// What happened, in reverse domain notation, such as
+	// "se.ecms.user.comments.created". A client ignores kinds it does not
 	// know.
 	Kind string `protobuf:"bytes,3,opt,name=kind,proto3" json:"kind,omitempty"`
 	// UUID of the document the event is about. Always set.
 	DocumentUuid string `protobuf:"bytes,4,opt,name=document_uuid,json=documentUuid,proto3" json:"document_uuid,omitempty"`
 	// Type of the document the event is about.
 	DocumentType string `protobuf:"bytes,5,opt,name=document_type,json=documentType,proto3" json:"document_type,omitempty"`
-	// The things inside the document that the event is about, such as a
-	// thread or an assignment. An event with any ref is not document-level;
-	// see Reference.
+	// The things inside the document that the event is about; see Reference.
 	Refs []*Reference `protobuf:"bytes,6,rep,name=refs,proto3" json:"refs,omitempty"`
 	// Who did it: a user uri, or core://application/<name> for a service.
 	// Always set.
 	Actor string `protobuf:"bytes,7,opt,name=actor,proto3" json:"actor,omitempty"`
-	// The producer's id for the event. The same event under several keys
-	// shares it, and clients collapse on it for display.
+	// The producer's id for the event, shared by its rows under every key.
 	EventUuid string `protobuf:"bytes,8,opt,name=event_uuid,json=eventUuid,proto3" json:"event_uuid,omitempty"`
-	// Created timestamp is the RFC3339 timestamp for when the row was
-	// written.
+	// RFC3339 timestamp for when the row was written.
 	Created string `protobuf:"bytes,9,opt,name=created,proto3" json:"created,omitempty"`
-	// Producer-supplied facts for display. A hint only, never the source of
-	// truth. Unbounded, like every other string field.
+	// Producer-supplied facts for display; a hint, never the source of truth.
 	Meta          map[string]string `protobuf:"bytes,10,rep,name=meta,proto3" json:"meta,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -162,34 +153,21 @@ func (x *Notification) GetMeta() map[string]string {
 }
 
 // Reference names a thing inside the event's document that the event is
-// about, such as a thread or an assignment. A subscription to that thing
-// matches the event through the ref: SubscriptionItem.ref_uuid is compared
-// with the uuid of every ref. Every ref narrows the event, so an event with
-// any ref is not document-level and does not reach document-only
-// subscriptions. Context that is not a target, such as a section or the
-// article a wire was used in, goes in meta, which nothing subscribes to.
-// Should a producer ever need one event to reach both the subscribers of a
-// ref and the document-only subscribers, a per-ref flag marking a context
-// ref that does not narrow is the extension; there is none today.
+// about, such as a thread or an assignment. Subscriptions with a ref_uuid
+// match the event through the uuid of its refs. An event with any ref is
+// not document-level.
 type Reference struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// What the reference is: "thread", "comment", "assignment", "picture",
 	// "mention".
 	Rel string `protobuf:"bytes,1,opt,name=rel,proto3" json:"rel,omitempty"`
-	// UUID of the referenced entity. Every ref carries one.
+	// UUID of the referenced entity. Required; the nil uuid is refused.
 	Uuid string `protobuf:"bytes,2,opt,name=uuid,proto3" json:"uuid,omitempty"`
 	// Type of the referenced entity, when it is a document.
 	Type string `protobuf:"bytes,3,opt,name=type,proto3" json:"type,omitempty"`
 	// URI of the referenced entity, set on outgoing refs only, when the ref
-	// points at a person: today a mentioned user. Then uuid is the uuidv5 of
-	// the uri in the URL namespace, uuid.NewSHA1(uuid.NameSpaceURL,
-	// []byte(uri)), derived by the service, so a client can derive the uuid of
-	// any uri it knows. A client recognises a mention of its user by comparing
-	// uri with its own subject. As a side effect, a subscription whose
-	// ref_uuid is the uuidv5 of a user uri matches that user's mention events
-	// on the document; this is harmless, but not a supported feature, and
-	// would become a field of its own if it were ever wanted. Ingest refuses a
-	// ref with a uri with invalid_argument.
+	// points at a person, such as a mentioned user. Then uuid is the uuidv5
+	// of the uri in the URL namespace.
 	Uri           string `protobuf:"bytes,4,opt,name=uri,proto3" json:"uri,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -256,9 +234,8 @@ func (x *Reference) GetUri() string {
 type StreamRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// How far back to replay on start, per key, in seconds. Zero means the
-	// server default (24 h); a larger value than the server's maximum is
-	// treated as the maximum. A reconnect after a blip can ask for more, a
-	// cold start for less.
+	// server default (24 h); a value over the server's maximum is treated as
+	// the maximum.
 	ReplayWindowSeconds int64 `protobuf:"varint,1,opt,name=replay_window_seconds,json=replayWindowSeconds,proto3" json:"replay_window_seconds,omitempty"`
 	unknownFields       protoimpl.UnknownFields
 	sizeCache           protoimpl.SizeCache
@@ -386,11 +363,10 @@ func (*StreamResponse_Notification) isStreamResponse_Payload() {}
 func (*StreamResponse_Keepalive) isStreamResponse_Payload() {}
 
 // Keepalive is sent when the stream has been quiet for the server's
-// keepalive interval, so the ingress idle timeout is never reached.
+// keepalive interval.
 type Keepalive struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// RFC3339 timestamp of the server's clock, so a client can notice a
-	// stalled stream.
+	// RFC3339 timestamp of the server's clock.
 	ServerTime    string `protobuf:"bytes,1,opt,name=server_time,json=serverTime,proto3" json:"server_time,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -436,11 +412,11 @@ func (x *Keepalive) GetServerTime() string {
 type ListNotificationsRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// RFC3339 timestamp; lists rows created before this time. Empty lists
-	// from the newest. Use the created timestamp of the last returned row to
-	// paginate further into the past.
+	// from the newest. Pass the created timestamp of the last returned row
+	// for the next page.
 	Before string `protobuf:"bytes,1,opt,name=before,proto3" json:"before,omitempty"`
-	// Number of rows to return. Defaults to 50 when unset; a value over 200
-	// is treated as 200.
+	// Number of rows to return. Defaults to 50; a value over 200 is treated
+	// as 200.
 	Limit         int32 `protobuf:"varint,2,opt,name=limit,proto3" json:"limit,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -539,7 +515,7 @@ type SubscribeRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The user to subscribe, a user uri. Empty for the caller.
 	User string `protobuf:"bytes,1,opt,name=user,proto3" json:"user,omitempty"`
-	// The documents to subscribe to, each with its lifetime.
+	// The documents to subscribe to.
 	Items         []*SubscriptionItem `protobuf:"bytes,2,rep,name=items,proto3" json:"items,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -589,10 +565,10 @@ func (x *SubscribeRequest) GetItems() []*SubscriptionItem {
 	return nil
 }
 
-// SubscriptionItem is one document to subscribe to, which of its events the
-// subscription covers, and how long the subscription lives. Without
-// kind_prefix, ref_uuid and doc_only it covers every event about the
-// document.
+// SubscriptionItem is one subscription: a document, which of its events it
+// covers and how long it lives. Without kind_prefix, ref_uuid and doc_only
+// it covers every event about the document. A user can hold one
+// subscription per distinct combination of the four.
 type SubscriptionItem struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// UUID of the document. Required.
@@ -606,20 +582,17 @@ type SubscriptionItem struct {
 	//	*SubscriptionItem_Until
 	//	*SubscriptionItem_Permanent
 	Lifetime isSubscriptionItem_Lifetime `protobuf_oneof:"lifetime"`
-	// A kind, or a prefix of one on label boundaries: matching is by whole
-	// labels, so "se.ecms.user.comments" matches every comment kind, such as
-	// "se.ecms.user.comments.created", and not "se.ecms.user.commentsx",
-	// while "se.ecms.user.comments.created" matches exactly that kind. Must be
-	// in reverse domain notation with at least two labels; otherwise the
-	// request is refused with invalid_argument. Empty matches every kind.
+	// A kind, or a prefix of one on label boundaries: "se.ecms.user.comments"
+	// matches "se.ecms.user.comments.created" but not
+	// "se.ecms.user.commentsx". Must be in reverse domain notation with at
+	// least two labels, or the request is refused with invalid_argument.
+	// Empty matches every kind.
 	KindPrefix string `protobuf:"bytes,5,opt,name=kind_prefix,json=kindPrefix,proto3" json:"kind_prefix,omitempty"`
-	// UUID of a thing inside the document, such as a thread or an assignment:
-	// only events with a ref carrying this uuid match; see Reference. Empty or
-	// the nil uuid matches every event.
+	// UUID of a thing inside the document; only events with a ref carrying it
+	// match. Empty or the nil uuid matches every event.
 	RefUuid string `protobuf:"bytes,6,opt,name=ref_uuid,json=refUuid,proto3" json:"ref_uuid,omitempty"`
-	// Only events about the document itself match: events with no refs. An
-	// item with both ref_uuid and doc_only contradicts itself and is refused
-	// with invalid_argument.
+	// Only events with no refs match. An item with both ref_uuid and doc_only
+	// is refused with invalid_argument.
 	DocOnly       bool `protobuf:"varint,7,opt,name=doc_only,json=docOnly,proto3" json:"doc_only,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -732,8 +705,7 @@ type SubscriptionItem_Until struct {
 }
 
 type SubscriptionItem_Permanent struct {
-	// The subscription ends only by Unsubscribe; for assignments, not for
-	// opening a document.
+	// The subscription ends only by Unsubscribe.
 	Permanent bool `protobuf:"varint,4,opt,name=permanent,proto3,oneof"`
 }
 
@@ -798,14 +770,11 @@ type Subscription struct {
 	// RFC3339 timestamp at which the subscription ends. Empty for a
 	// permanent subscription.
 	Expires string `protobuf:"bytes,3,opt,name=expires,proto3" json:"expires,omitempty"`
-	// The kind prefix the subscription narrows to; see
-	// SubscriptionItem.kind_prefix. Empty for every kind.
+	// See SubscriptionItem.kind_prefix. Empty for every kind.
 	KindPrefix string `protobuf:"bytes,4,opt,name=kind_prefix,json=kindPrefix,proto3" json:"kind_prefix,omitempty"`
-	// The ref the subscription narrows to; see SubscriptionItem.ref_uuid.
-	// Empty for every event.
+	// See SubscriptionItem.ref_uuid. Empty for every event.
 	RefUuid string `protobuf:"bytes,5,opt,name=ref_uuid,json=refUuid,proto3" json:"ref_uuid,omitempty"`
-	// Whether the subscription covers only events about the document itself;
-	// see SubscriptionItem.doc_only.
+	// See SubscriptionItem.doc_only.
 	DocOnly       bool `protobuf:"varint,6,opt,name=doc_only,json=docOnly,proto3" json:"doc_only,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -884,19 +853,16 @@ func (x *Subscription) GetDocOnly() bool {
 }
 
 // UnsubscribeRequest names the subscriptions to remove. At least one of
-// document_uuids or items must be given; with both, the union is removed.
+// document_uuids or items is required; with both, both are removed.
 type UnsubscribeRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// The user to unsubscribe, a user uri. Empty for the caller; another user
-	// needs write permission on each document, as for Subscribe.
+	// The user to unsubscribe, a user uri. Empty for the caller.
 	User string `protobuf:"bytes,1,opt,name=user,proto3" json:"user,omitempty"`
 	// UUIDs of documents whose broad subscription to remove: the one with no
 	// kind prefix, no ref and not document-only. Narrower subscriptions on the
-	// same documents, such as those to a thread, are left in place, so a
-	// client that unsubscribes when it closes a document never removes them.
+	// same documents are left in place.
 	DocumentUuids []string `protobuf:"bytes,2,rep,name=document_uuids,json=documentUuids,proto3" json:"document_uuids,omitempty"`
-	// Subscriptions to remove exactly, each named by all four of its
-	// dimensions.
+	// Subscriptions to remove, each named exactly.
 	Items         []*SubscriptionSelector `protobuf:"bytes,3,rep,name=items,proto3" json:"items,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -953,19 +919,18 @@ func (x *UnsubscribeRequest) GetItems() []*SubscriptionSelector {
 	return nil
 }
 
-// SubscriptionSelector names one subscription exactly: the document, kind
-// prefix, ref and document-only it was subscribed with. Empty fields match
-// only a subscription with that dimension empty.
+// SubscriptionSelector names one subscription by all four of its
+// dimensions. An empty field matches only a subscription with that
+// dimension empty; the nil uuid in ref_uuid reads as empty.
 type SubscriptionSelector struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// UUID of the document. Required.
 	DocumentUuid string `protobuf:"bytes,1,opt,name=document_uuid,json=documentUuid,proto3" json:"document_uuid,omitempty"`
-	// The kind prefix; see SubscriptionItem.kind_prefix.
+	// See SubscriptionItem.kind_prefix.
 	KindPrefix string `protobuf:"bytes,2,opt,name=kind_prefix,json=kindPrefix,proto3" json:"kind_prefix,omitempty"`
-	// The ref; see SubscriptionItem.ref_uuid.
+	// See SubscriptionItem.ref_uuid.
 	RefUuid string `protobuf:"bytes,3,opt,name=ref_uuid,json=refUuid,proto3" json:"ref_uuid,omitempty"`
-	// Whether the subscription is document-only; see
-	// SubscriptionItem.doc_only.
+	// See SubscriptionItem.doc_only.
 	DocOnly       bool `protobuf:"varint,4,opt,name=doc_only,json=docOnly,proto3" json:"doc_only,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -1067,8 +1032,7 @@ func (*UnsubscribeResponse) Descriptor() ([]byte, []int) {
 
 type ListSubscriptionsRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// The user whose subscriptions to list, a user uri. Empty for the caller;
-	// another user's subscriptions need the `doc_admin` scope.
+	// The user whose subscriptions to list, a user uri. Empty for the caller.
 	User          string `protobuf:"bytes,1,opt,name=user,proto3" json:"user,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -1159,29 +1123,25 @@ func (x *ListSubscriptionsResponse) GetSubscriptions() []*Subscription {
 
 type IngestRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// UUID of the document the event is about. Required. It is always the
-	// repository document, never a thing inside it; what inside the document
-	// the event is about goes in refs, see Reference.
+	// UUID of the repository document the event is about. Required.
 	DocumentUuid string `protobuf:"bytes,1,opt,name=document_uuid,json=documentUuid,proto3" json:"document_uuid,omitempty"`
 	// Type of the document the event is about.
 	DocumentType string `protobuf:"bytes,2,opt,name=document_type,json=documentType,proto3" json:"document_type,omitempty"`
 	// What happened, in reverse domain notation; see Notification.kind.
 	Kind string `protobuf:"bytes,3,opt,name=kind,proto3" json:"kind,omitempty"`
-	// The things inside the document that the event is about; see
-	// Notification.refs and Reference. Refs carry a uuid only: a ref with a
-	// uri is refused with invalid_argument.
+	// The things inside the document that the event is about; see Reference.
+	// A ref with a uri is refused with invalid_argument.
 	Refs []*Reference `protobuf:"bytes,4,rep,name=refs,proto3" json:"refs,omitempty"`
 	// Who did it; see Notification.actor.
 	Actor string `protobuf:"bytes,5,opt,name=actor,proto3" json:"actor,omitempty"`
 	// The event's id, chosen by the producer. Required. It is the
-	// idempotency key: a repeated request with the same event_uuid writes
-	// nothing new under a key that already has it.
+	// idempotency key per row key.
 	EventUuid string `protobuf:"bytes,6,opt,name=event_uuid,json=eventUuid,proto3" json:"event_uuid,omitempty"`
 	// Producer-supplied facts for display; see Notification.meta.
 	Meta map[string]string `protobuf:"bytes,7,rep,name=meta,proto3" json:"meta,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
-	// A key the producer already holds for this event: a user, unit or org
-	// uri. At most one per request. When set, the row lands under this key
-	// only and the document's subscribers get nothing from this request.
+	// A user, unit or org uri the producer already holds for this event. When
+	// set, the row lands under this key only and subscribers get nothing from
+	// this request.
 	Recipient     string `protobuf:"bytes,8,opt,name=recipient,proto3" json:"recipient,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -1273,8 +1233,7 @@ func (x *IngestRequest) GetRecipient() string {
 	return ""
 }
 
-// IngestResponse is deliberately empty, so that a producer never learns who
-// was subscribed.
+// IngestResponse is empty, so a producer never learns who was subscribed.
 type IngestResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	unknownFields protoimpl.UnknownFields
