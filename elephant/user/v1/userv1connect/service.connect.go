@@ -72,14 +72,21 @@ type NotificationsServiceClient interface {
 	// created.
 	ListNotifications(context.Context, *connect.Request[v1.ListNotificationsRequest]) (*connect.Response[v1.ListNotificationsResponse], error)
 	// Subscribes a user to documents, so that events about them become rows
-	// under the user's key. Subscribing the caller needs nothing beyond the
-	// `user` scope. Subscribing another user needs write permission on each
-	// document, as the repository answers it for the caller's token;
-	// otherwise the request is refused with permission_denied and nothing is
-	// written. Subscribing again refreshes the expiry.
+	// under the user's key. An item can narrow its subscription by kind
+	// prefix, by ref or to the document itself; see SubscriptionItem. Several
+	// subscriptions on one document by one user coexist, one per distinct
+	// combination of document, kind prefix, ref and document-only. Subscribing
+	// the caller needs nothing beyond the `user` scope. Subscribing another
+	// user needs write permission on each document, as the repository answers
+	// it for the caller's token; otherwise the request is refused with
+	// permission_denied and nothing is written. Subscribing the same
+	// combination again refreshes its expiry, and never shortens a permanent
+	// one.
 	Subscribe(context.Context, *connect.Request[v1.SubscribeRequest]) (*connect.Response[v1.SubscribeResponse], error)
-	// Removes a user's subscriptions to documents. Unsubscribing another user
-	// needs write permission on each document, as for Subscribe.
+	// Removes a user's subscriptions to documents: the broad subscription on
+	// each of document_uuids, and each subscription that items names exactly;
+	// see UnsubscribeRequest. Unsubscribing another user needs write
+	// permission on each document, as for Subscribe.
 	Unsubscribe(context.Context, *connect.Request[v1.UnsubscribeRequest]) (*connect.Response[v1.UnsubscribeResponse], error)
 	// Lists a user's live subscriptions. Listing another user's needs the
 	// `doc_admin` scope; otherwise the request is refused with
@@ -209,14 +216,21 @@ type NotificationsServiceHandler interface {
 	// created.
 	ListNotifications(context.Context, *connect.Request[v1.ListNotificationsRequest]) (*connect.Response[v1.ListNotificationsResponse], error)
 	// Subscribes a user to documents, so that events about them become rows
-	// under the user's key. Subscribing the caller needs nothing beyond the
-	// `user` scope. Subscribing another user needs write permission on each
-	// document, as the repository answers it for the caller's token;
-	// otherwise the request is refused with permission_denied and nothing is
-	// written. Subscribing again refreshes the expiry.
+	// under the user's key. An item can narrow its subscription by kind
+	// prefix, by ref or to the document itself; see SubscriptionItem. Several
+	// subscriptions on one document by one user coexist, one per distinct
+	// combination of document, kind prefix, ref and document-only. Subscribing
+	// the caller needs nothing beyond the `user` scope. Subscribing another
+	// user needs write permission on each document, as the repository answers
+	// it for the caller's token; otherwise the request is refused with
+	// permission_denied and nothing is written. Subscribing the same
+	// combination again refreshes its expiry, and never shortens a permanent
+	// one.
 	Subscribe(context.Context, *connect.Request[v1.SubscribeRequest]) (*connect.Response[v1.SubscribeResponse], error)
-	// Removes a user's subscriptions to documents. Unsubscribing another user
-	// needs write permission on each document, as for Subscribe.
+	// Removes a user's subscriptions to documents: the broad subscription on
+	// each of document_uuids, and each subscription that items names exactly;
+	// see UnsubscribeRequest. Unsubscribing another user needs write
+	// permission on each document, as for Subscribe.
 	Unsubscribe(context.Context, *connect.Request[v1.UnsubscribeRequest]) (*connect.Response[v1.UnsubscribeResponse], error)
 	// Lists a user's live subscriptions. Listing another user's needs the
 	// `doc_admin` scope; otherwise the request is refused with

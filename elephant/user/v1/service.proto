@@ -33,15 +33,22 @@ service NotificationsService {
   rpc ListNotifications(ListNotificationsRequest) returns (ListNotificationsResponse);
 
   // Subscribes a user to documents, so that events about them become rows
-  // under the user's key. Subscribing the caller needs nothing beyond the
-  // `user` scope. Subscribing another user needs write permission on each
-  // document, as the repository answers it for the caller's token;
-  // otherwise the request is refused with permission_denied and nothing is
-  // written. Subscribing again refreshes the expiry.
+  // under the user's key. An item can narrow its subscription by kind
+  // prefix, by ref or to the document itself; see SubscriptionItem. Several
+  // subscriptions on one document by one user coexist, one per distinct
+  // combination of document, kind prefix, ref and document-only. Subscribing
+  // the caller needs nothing beyond the `user` scope. Subscribing another
+  // user needs write permission on each document, as the repository answers
+  // it for the caller's token; otherwise the request is refused with
+  // permission_denied and nothing is written. Subscribing the same
+  // combination again refreshes its expiry, and never shortens a permanent
+  // one.
   rpc Subscribe(SubscribeRequest) returns (SubscribeResponse);
 
-  // Removes a user's subscriptions to documents. Unsubscribing another user
-  // needs write permission on each document, as for Subscribe.
+  // Removes a user's subscriptions to documents: the broad subscription on
+  // each of document_uuids, and each subscription that items names exactly;
+  // see UnsubscribeRequest. Unsubscribing another user needs write
+  // permission on each document, as for Subscribe.
   rpc Unsubscribe(UnsubscribeRequest) returns (UnsubscribeResponse);
 
   // Lists a user's live subscriptions. Listing another user's needs the
@@ -82,8 +89,9 @@ message Notification {
   string document_uuid = 4;
   // Type of the document the event is about.
   string document_type = 5;
-  // What else the event refers to: a thread, a comment, an assignment, a
-  // picture.
+  // The things inside the document that the event is about, such as a
+  // thread or an assignment. An event with any ref is not document-level;
+  // see Reference.
   repeated Reference refs = 6;
   // Who did it: a user uri, or core://application/<name> for a service.
   // Always set.
@@ -99,14 +107,35 @@ message Notification {
   map<string, string> meta = 10;
 }
 
-// Reference is something an event refers to besides its document.
+// Reference names a thing inside the event's document that the event is
+// about, such as a thread or an assignment. A subscription to that thing
+// matches the event through the ref: SubscriptionItem.ref_uuid is compared
+// with the uuid of every ref. Every ref narrows the event, so an event with
+// any ref is not document-level and does not reach document-only
+// subscriptions. Context that is not a target, such as a section or the
+// article a wire was used in, goes in meta, which nothing subscribes to.
+// Should a producer ever need one event to reach both the subscribers of a
+// ref and the document-only subscribers, a per-ref flag marking a context
+// ref that does not narrow is the extension; there is none today.
 message Reference {
-  // What the reference is: "thread", "comment", "assignment", "picture".
+  // What the reference is: "thread", "comment", "assignment", "picture",
+  // "mention".
   string rel = 1;
-  // UUID of the referenced entity.
+  // UUID of the referenced entity. Every ref carries one.
   string uuid = 2;
   // Type of the referenced entity, when it is a document.
   string type = 3;
+  // URI of the referenced entity, set on outgoing refs only, when the ref
+  // points at a person: today a mentioned user. Then uuid is the uuidv5 of
+  // the uri in the URL namespace, uuid.NewSHA1(uuid.NameSpaceURL,
+  // []byte(uri)), derived by the service, so a client can derive the uuid of
+  // any uri it knows. A client recognises a mention of its user by comparing
+  // uri with its own subject. As a side effect, a subscription whose
+  // ref_uuid is the uuidv5 of a user uri matches that user's mention events
+  // on the document; this is harmless, but not a supported feature, and
+  // would become a field of its own if it were ever wanted. Ingest refuses a
+  // ref with a uri with invalid_argument.
+  string uri = 4;
 }
 
 message StreamRequest {
@@ -156,8 +185,10 @@ message SubscribeRequest {
   repeated SubscriptionItem items = 2;
 }
 
-// SubscriptionItem is one document to subscribe to and how long the
-// subscription lives.
+// SubscriptionItem is one document to subscribe to, which of its events the
+// subscription covers, and how long the subscription lives. Without
+// kind_prefix, ref_uuid and doc_only it covers every event about the
+// document.
 message SubscriptionItem {
   // UUID of the document. Required.
   string document_uuid = 1;
@@ -172,6 +203,21 @@ message SubscriptionItem {
     // opening a document.
     bool permanent = 4;
   }
+  // A kind, or a prefix of one on label boundaries: matching is by whole
+  // labels, so "se.ecms.user.comments" matches every comment kind, such as
+  // "se.ecms.user.comments.created", and not "se.ecms.user.commentsx",
+  // while "se.ecms.user.comments.created" matches exactly that kind. Must be
+  // in reverse domain notation with at least two labels; otherwise the
+  // request is refused with invalid_argument. Empty matches every kind.
+  string kind_prefix = 5;
+  // UUID of a thing inside the document, such as a thread or an assignment:
+  // only events with a ref carrying this uuid match; see Reference. Empty or
+  // the nil uuid matches every event.
+  string ref_uuid = 6;
+  // Only events about the document itself match: events with no refs. An
+  // item with both ref_uuid and doc_only contradicts itself and is refused
+  // with invalid_argument.
+  bool doc_only = 7;
 }
 
 message SubscribeResponse {
@@ -188,14 +234,46 @@ message Subscription {
   // RFC3339 timestamp at which the subscription ends. Empty for a
   // permanent subscription.
   string expires = 3;
+  // The kind prefix the subscription narrows to; see
+  // SubscriptionItem.kind_prefix. Empty for every kind.
+  string kind_prefix = 4;
+  // The ref the subscription narrows to; see SubscriptionItem.ref_uuid.
+  // Empty for every event.
+  string ref_uuid = 5;
+  // Whether the subscription covers only events about the document itself;
+  // see SubscriptionItem.doc_only.
+  bool doc_only = 6;
 }
 
+// UnsubscribeRequest names the subscriptions to remove. At least one of
+// document_uuids or items must be given; with both, the union is removed.
 message UnsubscribeRequest {
   // The user to unsubscribe, a user uri. Empty for the caller; another user
   // needs write permission on each document, as for Subscribe.
   string user = 1;
-  // UUIDs of the documents to unsubscribe from.
+  // UUIDs of documents whose broad subscription to remove: the one with no
+  // kind prefix, no ref and not document-only. Narrower subscriptions on the
+  // same documents, such as those to a thread, are left in place, so a
+  // client that unsubscribes when it closes a document never removes them.
   repeated string document_uuids = 2;
+  // Subscriptions to remove exactly, each named by all four of its
+  // dimensions.
+  repeated SubscriptionSelector items = 3;
+}
+
+// SubscriptionSelector names one subscription exactly: the document, kind
+// prefix, ref and document-only it was subscribed with. Empty fields match
+// only a subscription with that dimension empty.
+message SubscriptionSelector {
+  // UUID of the document. Required.
+  string document_uuid = 1;
+  // The kind prefix; see SubscriptionItem.kind_prefix.
+  string kind_prefix = 2;
+  // The ref; see SubscriptionItem.ref_uuid.
+  string ref_uuid = 3;
+  // Whether the subscription is document-only; see
+  // SubscriptionItem.doc_only.
+  bool doc_only = 4;
 }
 
 message UnsubscribeResponse {}
@@ -207,18 +285,23 @@ message ListSubscriptionsRequest {
 }
 
 message ListSubscriptionsResponse {
-  // The user's live subscriptions.
+  // The user's live subscriptions, ordered by document uuid, then kind
+  // prefix, ref uuid and document-only.
   repeated Subscription subscriptions = 1;
 }
 
 message IngestRequest {
-  // UUID of the document the event is about. Required.
+  // UUID of the document the event is about. Required. It is always the
+  // repository document, never a thing inside it; what inside the document
+  // the event is about goes in refs, see Reference.
   string document_uuid = 1;
   // Type of the document the event is about.
   string document_type = 2;
   // What happened, in reverse domain notation; see Notification.kind.
   string kind = 3;
-  // What else the event refers to; see Notification.refs.
+  // The things inside the document that the event is about; see
+  // Notification.refs and Reference. Refs carry a uuid only: a ref with a
+  // uri is refused with invalid_argument.
   repeated Reference refs = 4;
   // Who did it; see Notification.actor.
   string actor = 5;
