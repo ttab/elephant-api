@@ -55,47 +55,38 @@ const (
 
 // NotificationsServiceClient is a client for the elephant.user.v1.NotificationsService service.
 type NotificationsServiceClient interface {
-	// Opens the caller's notification stream; a client keeps one open. The
-	// keys are read from the token: the caller's own user uri, every unit and
-	// the org. The server first sends the rows after its cursor for each key,
-	// no older than the request's replay window, then live rows as they are
-	// written, and a keepalive when nothing else has been sent for a while.
-	// The cursor is held by the server and never crosses the wire. The client
-	// sends nothing after the request.
+	// Opens the caller's notification stream. The keys are read from the
+	// token: the caller's user uri, every unit and the org. The server first
+	// sends the rows after its cursor for each key, no older than the replay
+	// window, then live rows as they are written, and a keepalive when the
+	// stream has been quiet. The cursor is held by the server.
 	//
-	// The stream ends with unauthenticated when the token expires, and with
-	// unavailable when the server drains for a deploy; in both cases the
-	// client reopens it, with a fresh token for the former.
+	// The stream ends with unauthenticated when the token expires and with
+	// unavailable when the server drains; the client then reopens it, with a
+	// fresh token for the former.
 	Stream(context.Context, *connect.Request[v1.StreamRequest]) (*connect.ServerStreamForClient[v1.StreamResponse], error)
-	// Lists the caller's rows across all its keys, newest first, for the bell
-	// and for the list a client reads before opening the stream. Paged on
+	// Lists the caller's rows across all its keys, newest first, paged on
 	// created.
 	ListNotifications(context.Context, *connect.Request[v1.ListNotificationsRequest]) (*connect.Response[v1.ListNotificationsResponse], error)
 	// Subscribes a user to documents, so that events about them become rows
-	// under the user's key. Subscribing the caller needs nothing beyond the
-	// `user` scope. Subscribing another user needs write permission on each
-	// document, as the repository answers it for the caller's token;
+	// under the user's key. Subscribing another user needs write permission on
+	// each document, as the repository answers it for the caller's token;
 	// otherwise the request is refused with permission_denied and nothing is
-	// written. Subscribing again refreshes the expiry.
+	// written. Subscribing the same combination again keeps the later of the
+	// two expiries, and a permanent subscription stays permanent.
 	Subscribe(context.Context, *connect.Request[v1.SubscribeRequest]) (*connect.Response[v1.SubscribeResponse], error)
-	// Removes a user's subscriptions to documents. Unsubscribing another user
-	// needs write permission on each document, as for Subscribe.
+	// Removes a user's subscriptions to documents; see UnsubscribeRequest.
+	// Unsubscribing another user needs write permission on each document, as
+	// for Subscribe.
 	Unsubscribe(context.Context, *connect.Request[v1.UnsubscribeRequest]) (*connect.Response[v1.UnsubscribeResponse], error)
 	// Lists a user's live subscriptions. Listing another user's needs the
 	// `doc_admin` scope; otherwise the request is refused with
 	// permission_denied.
 	ListSubscriptions(context.Context, *connect.Request[v1.ListSubscriptionsRequest]) (*connect.Response[v1.ListSubscriptionsResponse], error)
-	// Records an event about a document, for producers. Requires the
-	// `user_notify` scope. A request always names the document. Without a
-	// recipient the service writes a row under the key of every live
-	// subscription to the document; with one it writes a single row under
-	// that key and nothing else. A producer that wants both sends two
-	// requests with the same event_uuid. Producers never derive recipients: a
-	// recipient is for a producer that already holds it, such as a job keyed
-	// by the user that requested it.
-	//
-	// Repeating a request with the same event_uuid under the same key is a
-	// no-op.
+	// Records an event about a document. Without a recipient the service
+	// writes a row under the key of every live subscription that matches the
+	// event; with one it writes a single row under that key only. Repeating a
+	// request with the same event_uuid under the same key is a no-op.
 	Ingest(context.Context, *connect.Request[v1.IngestRequest]) (*connect.Response[v1.IngestResponse], error)
 }
 
@@ -192,47 +183,38 @@ func (c *notificationsServiceClient) Ingest(ctx context.Context, req *connect.Re
 // NotificationsServiceHandler is an implementation of the elephant.user.v1.NotificationsService
 // service.
 type NotificationsServiceHandler interface {
-	// Opens the caller's notification stream; a client keeps one open. The
-	// keys are read from the token: the caller's own user uri, every unit and
-	// the org. The server first sends the rows after its cursor for each key,
-	// no older than the request's replay window, then live rows as they are
-	// written, and a keepalive when nothing else has been sent for a while.
-	// The cursor is held by the server and never crosses the wire. The client
-	// sends nothing after the request.
+	// Opens the caller's notification stream. The keys are read from the
+	// token: the caller's user uri, every unit and the org. The server first
+	// sends the rows after its cursor for each key, no older than the replay
+	// window, then live rows as they are written, and a keepalive when the
+	// stream has been quiet. The cursor is held by the server.
 	//
-	// The stream ends with unauthenticated when the token expires, and with
-	// unavailable when the server drains for a deploy; in both cases the
-	// client reopens it, with a fresh token for the former.
+	// The stream ends with unauthenticated when the token expires and with
+	// unavailable when the server drains; the client then reopens it, with a
+	// fresh token for the former.
 	Stream(context.Context, *connect.Request[v1.StreamRequest], *connect.ServerStream[v1.StreamResponse]) error
-	// Lists the caller's rows across all its keys, newest first, for the bell
-	// and for the list a client reads before opening the stream. Paged on
+	// Lists the caller's rows across all its keys, newest first, paged on
 	// created.
 	ListNotifications(context.Context, *connect.Request[v1.ListNotificationsRequest]) (*connect.Response[v1.ListNotificationsResponse], error)
 	// Subscribes a user to documents, so that events about them become rows
-	// under the user's key. Subscribing the caller needs nothing beyond the
-	// `user` scope. Subscribing another user needs write permission on each
-	// document, as the repository answers it for the caller's token;
+	// under the user's key. Subscribing another user needs write permission on
+	// each document, as the repository answers it for the caller's token;
 	// otherwise the request is refused with permission_denied and nothing is
-	// written. Subscribing again refreshes the expiry.
+	// written. Subscribing the same combination again keeps the later of the
+	// two expiries, and a permanent subscription stays permanent.
 	Subscribe(context.Context, *connect.Request[v1.SubscribeRequest]) (*connect.Response[v1.SubscribeResponse], error)
-	// Removes a user's subscriptions to documents. Unsubscribing another user
-	// needs write permission on each document, as for Subscribe.
+	// Removes a user's subscriptions to documents; see UnsubscribeRequest.
+	// Unsubscribing another user needs write permission on each document, as
+	// for Subscribe.
 	Unsubscribe(context.Context, *connect.Request[v1.UnsubscribeRequest]) (*connect.Response[v1.UnsubscribeResponse], error)
 	// Lists a user's live subscriptions. Listing another user's needs the
 	// `doc_admin` scope; otherwise the request is refused with
 	// permission_denied.
 	ListSubscriptions(context.Context, *connect.Request[v1.ListSubscriptionsRequest]) (*connect.Response[v1.ListSubscriptionsResponse], error)
-	// Records an event about a document, for producers. Requires the
-	// `user_notify` scope. A request always names the document. Without a
-	// recipient the service writes a row under the key of every live
-	// subscription to the document; with one it writes a single row under
-	// that key and nothing else. A producer that wants both sends two
-	// requests with the same event_uuid. Producers never derive recipients: a
-	// recipient is for a producer that already holds it, such as a job keyed
-	// by the user that requested it.
-	//
-	// Repeating a request with the same event_uuid under the same key is a
-	// no-op.
+	// Records an event about a document. Without a recipient the service
+	// writes a row under the key of every live subscription that matches the
+	// event; with one it writes a single row under that key only. Repeating a
+	// request with the same event_uuid under the same key is a no-op.
 	Ingest(context.Context, *connect.Request[v1.IngestRequest]) (*connect.Response[v1.IngestResponse], error)
 }
 

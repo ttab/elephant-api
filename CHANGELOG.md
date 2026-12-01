@@ -4,6 +4,22 @@ Everything from v0.25.0 onwards is documented here; earlier releases are not
 reconstructed. The entries are derived from the release tags, and the linked
 pull requests hold the detail.
 
+## [v0.33.0] - Unreleased
+
+Changes:
+
+- Notification subscriptions narrow: `SubscriptionItem` and `Subscription`
+  gain `kind_prefix` (a kind or a prefix of one on label boundaries),
+  `ref_uuid` (only events with a ref carrying that uuid) and `doc_only`
+  (only events with no refs), all defaulting to today's meaning. Several
+  subscriptions on one document by one user coexist. `UnsubscribeRequest`
+  gains `items`, a list of the new `SubscriptionSelector`, for exact
+  removal, and `document_uuids` now removes only the broad subscription on
+  each document. `ListSubscriptions` answers in a stated order. (#99)
+- `Reference.uri` is set on outgoing refs that point at a person, a
+  mentioned user today, whose `uuid` is then the uuidv5 of the uri in the
+  URL namespace; `Ingest` refuses a ref with a uri or the nil uuid. (#99)
+
 ## [v0.32.1] - 2026-11-30
 
 **Environment, per tenant:** `elephant.environment.v1` now documents

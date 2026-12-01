@@ -21,40 +21,32 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
-// Notification is one row. key and id identify the row: a client that sees
-// the same pair twice, from the start list and the stream or from a replay,
-// already has it. event_uuid identifies the event: the same event under two
-// of the caller's keys is two rows with one event_uuid, shown once.
-// Everything else is a reference, never a body; readers re-read.
+// Notification is one row, identified by key and id. The same event under
+// several of the caller's keys is several rows with one event_uuid.
 type Notification struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The key the row belongs to: a user, unit or org uri.
 	Key string `protobuf:"bytes,1,opt,name=key,proto3" json:"key,omitempty"`
 	// Per-key id, commit-ordered within the key.
 	Id int64 `protobuf:"varint,2,opt,name=id,proto3" json:"id,omitempty"`
-	// What happened, in reverse domain notation owned by the producer, such
-	// as "se.tt.wires.updated", "se.ecms.user.comments.created" or
-	// "se.ecms.user.settings.updated". A client ignores kinds it does not
+	// What happened, in reverse domain notation, such as
+	// "se.ecms.user.comments.created". A client ignores kinds it does not
 	// know.
 	Kind string `protobuf:"bytes,3,opt,name=kind,proto3" json:"kind,omitempty"`
 	// UUID of the document the event is about. Always set.
 	DocumentUuid string `protobuf:"bytes,4,opt,name=document_uuid,json=documentUuid,proto3" json:"document_uuid,omitempty"`
 	// Type of the document the event is about.
 	DocumentType string `protobuf:"bytes,5,opt,name=document_type,json=documentType,proto3" json:"document_type,omitempty"`
-	// What else the event refers to: a thread, a comment, an assignment, a
-	// picture.
+	// The things inside the document that the event is about; see Reference.
 	Refs []*Reference `protobuf:"bytes,6,rep,name=refs,proto3" json:"refs,omitempty"`
 	// Who did it: a user uri, or core://application/<name> for a service.
 	// Always set.
 	Actor string `protobuf:"bytes,7,opt,name=actor,proto3" json:"actor,omitempty"`
-	// The producer's id for the event. The same event under several keys
-	// shares it, and clients collapse on it for display.
+	// The producer's id for the event, shared by its rows under every key.
 	EventUuid string `protobuf:"bytes,8,opt,name=event_uuid,json=eventUuid,proto3" json:"event_uuid,omitempty"`
-	// Created timestamp is the RFC3339 timestamp for when the row was
-	// written.
+	// RFC3339 timestamp for when the row was written.
 	Created string `protobuf:"bytes,9,opt,name=created,proto3" json:"created,omitempty"`
-	// Producer-supplied facts for display. A hint only, never the source of
-	// truth. Unbounded, like every other string field.
+	// Producer-supplied facts for display; a hint, never the source of truth.
 	Meta          map[string]string `protobuf:"bytes,10,rep,name=meta,proto3" json:"meta,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -160,15 +152,23 @@ func (x *Notification) GetMeta() map[string]string {
 	return nil
 }
 
-// Reference is something an event refers to besides its document.
+// Reference names a thing inside the event's document that the event is
+// about, such as a thread or an assignment. Subscriptions with a ref_uuid
+// match the event through the uuid of its refs. An event with any ref is
+// not document-level.
 type Reference struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// What the reference is: "thread", "comment", "assignment", "picture".
+	// What the reference is: "thread", "comment", "assignment", "picture",
+	// "mention".
 	Rel string `protobuf:"bytes,1,opt,name=rel,proto3" json:"rel,omitempty"`
-	// UUID of the referenced entity.
+	// UUID of the referenced entity. Required; the nil uuid is refused.
 	Uuid string `protobuf:"bytes,2,opt,name=uuid,proto3" json:"uuid,omitempty"`
 	// Type of the referenced entity, when it is a document.
-	Type          string `protobuf:"bytes,3,opt,name=type,proto3" json:"type,omitempty"`
+	Type string `protobuf:"bytes,3,opt,name=type,proto3" json:"type,omitempty"`
+	// URI of the referenced entity, set on outgoing refs only, when the ref
+	// points at a person, such as a mentioned user. Then uuid is the uuidv5
+	// of the uri in the URL namespace.
+	Uri           string `protobuf:"bytes,4,opt,name=uri,proto3" json:"uri,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -224,12 +224,18 @@ func (x *Reference) GetType() string {
 	return ""
 }
 
+func (x *Reference) GetUri() string {
+	if x != nil {
+		return x.Uri
+	}
+	return ""
+}
+
 type StreamRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// How far back to replay on start, per key, in seconds. Zero means the
-	// server default (24 h); a larger value than the server's maximum is
-	// treated as the maximum. A reconnect after a blip can ask for more, a
-	// cold start for less.
+	// server default (24 h); a value over the server's maximum is treated as
+	// the maximum.
 	ReplayWindowSeconds int64 `protobuf:"varint,1,opt,name=replay_window_seconds,json=replayWindowSeconds,proto3" json:"replay_window_seconds,omitempty"`
 	unknownFields       protoimpl.UnknownFields
 	sizeCache           protoimpl.SizeCache
@@ -357,11 +363,10 @@ func (*StreamResponse_Notification) isStreamResponse_Payload() {}
 func (*StreamResponse_Keepalive) isStreamResponse_Payload() {}
 
 // Keepalive is sent when the stream has been quiet for the server's
-// keepalive interval, so the ingress idle timeout is never reached.
+// keepalive interval.
 type Keepalive struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// RFC3339 timestamp of the server's clock, so a client can notice a
-	// stalled stream.
+	// RFC3339 timestamp of the server's clock.
 	ServerTime    string `protobuf:"bytes,1,opt,name=server_time,json=serverTime,proto3" json:"server_time,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -407,11 +412,11 @@ func (x *Keepalive) GetServerTime() string {
 type ListNotificationsRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// RFC3339 timestamp; lists rows created before this time. Empty lists
-	// from the newest. Use the created timestamp of the last returned row to
-	// paginate further into the past.
+	// from the newest. Pass the created timestamp of the last returned row
+	// for the next page.
 	Before string `protobuf:"bytes,1,opt,name=before,proto3" json:"before,omitempty"`
-	// Number of rows to return. Defaults to 50 when unset; a value over 200
-	// is treated as 200.
+	// Number of rows to return. Defaults to 50; a value over 200 is treated
+	// as 200.
 	Limit         int32 `protobuf:"varint,2,opt,name=limit,proto3" json:"limit,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -510,7 +515,7 @@ type SubscribeRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The user to subscribe, a user uri. Empty for the caller.
 	User string `protobuf:"bytes,1,opt,name=user,proto3" json:"user,omitempty"`
-	// The documents to subscribe to, each with its lifetime.
+	// The documents to subscribe to.
 	Items         []*SubscriptionItem `protobuf:"bytes,2,rep,name=items,proto3" json:"items,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -560,8 +565,10 @@ func (x *SubscribeRequest) GetItems() []*SubscriptionItem {
 	return nil
 }
 
-// SubscriptionItem is one document to subscribe to and how long the
-// subscription lives.
+// SubscriptionItem is one subscription: a document, which of its events it
+// covers and how long it lives. Without kind_prefix, ref_uuid and doc_only
+// it covers every event about the document. A user can hold one
+// subscription per distinct combination of the four.
 type SubscriptionItem struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// UUID of the document. Required.
@@ -574,7 +581,19 @@ type SubscriptionItem struct {
 	//	*SubscriptionItem_TtlSeconds
 	//	*SubscriptionItem_Until
 	//	*SubscriptionItem_Permanent
-	Lifetime      isSubscriptionItem_Lifetime `protobuf_oneof:"lifetime"`
+	Lifetime isSubscriptionItem_Lifetime `protobuf_oneof:"lifetime"`
+	// A kind, or a prefix of one on label boundaries: "se.ecms.user.comments"
+	// matches "se.ecms.user.comments.created" but not
+	// "se.ecms.user.commentsx". Must be in reverse domain notation with at
+	// least two labels, or the request is refused with invalid_argument.
+	// Empty matches every kind.
+	KindPrefix string `protobuf:"bytes,5,opt,name=kind_prefix,json=kindPrefix,proto3" json:"kind_prefix,omitempty"`
+	// UUID of a thing inside the document; only events with a ref carrying it
+	// match. Empty or the nil uuid matches every event.
+	RefUuid string `protobuf:"bytes,6,opt,name=ref_uuid,json=refUuid,proto3" json:"ref_uuid,omitempty"`
+	// Only events with no refs match. An item with both ref_uuid and doc_only
+	// is refused with invalid_argument.
+	DocOnly       bool `protobuf:"varint,7,opt,name=doc_only,json=docOnly,proto3" json:"doc_only,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -650,6 +669,27 @@ func (x *SubscriptionItem) GetPermanent() bool {
 	return false
 }
 
+func (x *SubscriptionItem) GetKindPrefix() string {
+	if x != nil {
+		return x.KindPrefix
+	}
+	return ""
+}
+
+func (x *SubscriptionItem) GetRefUuid() string {
+	if x != nil {
+		return x.RefUuid
+	}
+	return ""
+}
+
+func (x *SubscriptionItem) GetDocOnly() bool {
+	if x != nil {
+		return x.DocOnly
+	}
+	return false
+}
+
 type isSubscriptionItem_Lifetime interface {
 	isSubscriptionItem_Lifetime()
 }
@@ -665,8 +705,7 @@ type SubscriptionItem_Until struct {
 }
 
 type SubscriptionItem_Permanent struct {
-	// The subscription ends only by Unsubscribe; for assignments, not for
-	// opening a document.
+	// The subscription ends only by Unsubscribe.
 	Permanent bool `protobuf:"varint,4,opt,name=permanent,proto3,oneof"`
 }
 
@@ -730,7 +769,13 @@ type Subscription struct {
 	DocumentUuid string `protobuf:"bytes,2,opt,name=document_uuid,json=documentUuid,proto3" json:"document_uuid,omitempty"`
 	// RFC3339 timestamp at which the subscription ends. Empty for a
 	// permanent subscription.
-	Expires       string `protobuf:"bytes,3,opt,name=expires,proto3" json:"expires,omitempty"`
+	Expires string `protobuf:"bytes,3,opt,name=expires,proto3" json:"expires,omitempty"`
+	// See SubscriptionItem.kind_prefix. Empty for every kind.
+	KindPrefix string `protobuf:"bytes,4,opt,name=kind_prefix,json=kindPrefix,proto3" json:"kind_prefix,omitempty"`
+	// See SubscriptionItem.ref_uuid. Empty for every event.
+	RefUuid string `protobuf:"bytes,5,opt,name=ref_uuid,json=refUuid,proto3" json:"ref_uuid,omitempty"`
+	// See SubscriptionItem.doc_only.
+	DocOnly       bool `protobuf:"varint,6,opt,name=doc_only,json=docOnly,proto3" json:"doc_only,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -786,13 +831,39 @@ func (x *Subscription) GetExpires() string {
 	return ""
 }
 
+func (x *Subscription) GetKindPrefix() string {
+	if x != nil {
+		return x.KindPrefix
+	}
+	return ""
+}
+
+func (x *Subscription) GetRefUuid() string {
+	if x != nil {
+		return x.RefUuid
+	}
+	return ""
+}
+
+func (x *Subscription) GetDocOnly() bool {
+	if x != nil {
+		return x.DocOnly
+	}
+	return false
+}
+
+// UnsubscribeRequest names the subscriptions to remove. At least one of
+// document_uuids or items is required; with both, both are removed.
 type UnsubscribeRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// The user to unsubscribe, a user uri. Empty for the caller; another user
-	// needs write permission on each document, as for Subscribe.
+	// The user to unsubscribe, a user uri. Empty for the caller.
 	User string `protobuf:"bytes,1,opt,name=user,proto3" json:"user,omitempty"`
-	// UUIDs of the documents to unsubscribe from.
+	// UUIDs of documents whose broad subscription to remove: the one with no
+	// kind prefix, no ref and not document-only. Narrower subscriptions on the
+	// same documents are left in place.
 	DocumentUuids []string `protobuf:"bytes,2,rep,name=document_uuids,json=documentUuids,proto3" json:"document_uuids,omitempty"`
+	// Subscriptions to remove, each named exactly.
+	Items         []*SubscriptionSelector `protobuf:"bytes,3,rep,name=items,proto3" json:"items,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -841,6 +912,88 @@ func (x *UnsubscribeRequest) GetDocumentUuids() []string {
 	return nil
 }
 
+func (x *UnsubscribeRequest) GetItems() []*SubscriptionSelector {
+	if x != nil {
+		return x.Items
+	}
+	return nil
+}
+
+// SubscriptionSelector names one subscription by all four of its
+// dimensions. An empty field matches only a subscription with that
+// dimension empty; the nil uuid in ref_uuid reads as empty.
+type SubscriptionSelector struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// UUID of the document. Required.
+	DocumentUuid string `protobuf:"bytes,1,opt,name=document_uuid,json=documentUuid,proto3" json:"document_uuid,omitempty"`
+	// See SubscriptionItem.kind_prefix.
+	KindPrefix string `protobuf:"bytes,2,opt,name=kind_prefix,json=kindPrefix,proto3" json:"kind_prefix,omitempty"`
+	// See SubscriptionItem.ref_uuid.
+	RefUuid string `protobuf:"bytes,3,opt,name=ref_uuid,json=refUuid,proto3" json:"ref_uuid,omitempty"`
+	// See SubscriptionItem.doc_only.
+	DocOnly       bool `protobuf:"varint,4,opt,name=doc_only,json=docOnly,proto3" json:"doc_only,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SubscriptionSelector) Reset() {
+	*x = SubscriptionSelector{}
+	mi := &file_elephant_user_v1_service_proto_msgTypes[12]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SubscriptionSelector) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SubscriptionSelector) ProtoMessage() {}
+
+func (x *SubscriptionSelector) ProtoReflect() protoreflect.Message {
+	mi := &file_elephant_user_v1_service_proto_msgTypes[12]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SubscriptionSelector.ProtoReflect.Descriptor instead.
+func (*SubscriptionSelector) Descriptor() ([]byte, []int) {
+	return file_elephant_user_v1_service_proto_rawDescGZIP(), []int{12}
+}
+
+func (x *SubscriptionSelector) GetDocumentUuid() string {
+	if x != nil {
+		return x.DocumentUuid
+	}
+	return ""
+}
+
+func (x *SubscriptionSelector) GetKindPrefix() string {
+	if x != nil {
+		return x.KindPrefix
+	}
+	return ""
+}
+
+func (x *SubscriptionSelector) GetRefUuid() string {
+	if x != nil {
+		return x.RefUuid
+	}
+	return ""
+}
+
+func (x *SubscriptionSelector) GetDocOnly() bool {
+	if x != nil {
+		return x.DocOnly
+	}
+	return false
+}
+
 type UnsubscribeResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	unknownFields protoimpl.UnknownFields
@@ -849,7 +1002,7 @@ type UnsubscribeResponse struct {
 
 func (x *UnsubscribeResponse) Reset() {
 	*x = UnsubscribeResponse{}
-	mi := &file_elephant_user_v1_service_proto_msgTypes[12]
+	mi := &file_elephant_user_v1_service_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -861,7 +1014,7 @@ func (x *UnsubscribeResponse) String() string {
 func (*UnsubscribeResponse) ProtoMessage() {}
 
 func (x *UnsubscribeResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_elephant_user_v1_service_proto_msgTypes[12]
+	mi := &file_elephant_user_v1_service_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -874,13 +1027,12 @@ func (x *UnsubscribeResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UnsubscribeResponse.ProtoReflect.Descriptor instead.
 func (*UnsubscribeResponse) Descriptor() ([]byte, []int) {
-	return file_elephant_user_v1_service_proto_rawDescGZIP(), []int{12}
+	return file_elephant_user_v1_service_proto_rawDescGZIP(), []int{13}
 }
 
 type ListSubscriptionsRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// The user whose subscriptions to list, a user uri. Empty for the caller;
-	// another user's subscriptions need the `doc_admin` scope.
+	// The user whose subscriptions to list, a user uri. Empty for the caller.
 	User          string `protobuf:"bytes,1,opt,name=user,proto3" json:"user,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -888,7 +1040,7 @@ type ListSubscriptionsRequest struct {
 
 func (x *ListSubscriptionsRequest) Reset() {
 	*x = ListSubscriptionsRequest{}
-	mi := &file_elephant_user_v1_service_proto_msgTypes[13]
+	mi := &file_elephant_user_v1_service_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -900,7 +1052,7 @@ func (x *ListSubscriptionsRequest) String() string {
 func (*ListSubscriptionsRequest) ProtoMessage() {}
 
 func (x *ListSubscriptionsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_elephant_user_v1_service_proto_msgTypes[13]
+	mi := &file_elephant_user_v1_service_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -913,7 +1065,7 @@ func (x *ListSubscriptionsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListSubscriptionsRequest.ProtoReflect.Descriptor instead.
 func (*ListSubscriptionsRequest) Descriptor() ([]byte, []int) {
-	return file_elephant_user_v1_service_proto_rawDescGZIP(), []int{13}
+	return file_elephant_user_v1_service_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *ListSubscriptionsRequest) GetUser() string {
@@ -925,7 +1077,8 @@ func (x *ListSubscriptionsRequest) GetUser() string {
 
 type ListSubscriptionsResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// The user's live subscriptions.
+	// The user's live subscriptions, ordered by document uuid, then kind
+	// prefix, ref uuid and document-only.
 	Subscriptions []*Subscription `protobuf:"bytes,1,rep,name=subscriptions,proto3" json:"subscriptions,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -933,7 +1086,7 @@ type ListSubscriptionsResponse struct {
 
 func (x *ListSubscriptionsResponse) Reset() {
 	*x = ListSubscriptionsResponse{}
-	mi := &file_elephant_user_v1_service_proto_msgTypes[14]
+	mi := &file_elephant_user_v1_service_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -945,7 +1098,7 @@ func (x *ListSubscriptionsResponse) String() string {
 func (*ListSubscriptionsResponse) ProtoMessage() {}
 
 func (x *ListSubscriptionsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_elephant_user_v1_service_proto_msgTypes[14]
+	mi := &file_elephant_user_v1_service_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -958,7 +1111,7 @@ func (x *ListSubscriptionsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListSubscriptionsResponse.ProtoReflect.Descriptor instead.
 func (*ListSubscriptionsResponse) Descriptor() ([]byte, []int) {
-	return file_elephant_user_v1_service_proto_rawDescGZIP(), []int{14}
+	return file_elephant_user_v1_service_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *ListSubscriptionsResponse) GetSubscriptions() []*Subscription {
@@ -970,25 +1123,25 @@ func (x *ListSubscriptionsResponse) GetSubscriptions() []*Subscription {
 
 type IngestRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// UUID of the document the event is about. Required.
+	// UUID of the repository document the event is about. Required.
 	DocumentUuid string `protobuf:"bytes,1,opt,name=document_uuid,json=documentUuid,proto3" json:"document_uuid,omitempty"`
 	// Type of the document the event is about.
 	DocumentType string `protobuf:"bytes,2,opt,name=document_type,json=documentType,proto3" json:"document_type,omitempty"`
 	// What happened, in reverse domain notation; see Notification.kind.
 	Kind string `protobuf:"bytes,3,opt,name=kind,proto3" json:"kind,omitempty"`
-	// What else the event refers to; see Notification.refs.
+	// The things inside the document that the event is about; see Reference.
+	// A ref with a uri is refused with invalid_argument.
 	Refs []*Reference `protobuf:"bytes,4,rep,name=refs,proto3" json:"refs,omitempty"`
 	// Who did it; see Notification.actor.
 	Actor string `protobuf:"bytes,5,opt,name=actor,proto3" json:"actor,omitempty"`
 	// The event's id, chosen by the producer. Required. It is the
-	// idempotency key: a repeated request with the same event_uuid writes
-	// nothing new under a key that already has it.
+	// idempotency key per row key.
 	EventUuid string `protobuf:"bytes,6,opt,name=event_uuid,json=eventUuid,proto3" json:"event_uuid,omitempty"`
 	// Producer-supplied facts for display; see Notification.meta.
 	Meta map[string]string `protobuf:"bytes,7,rep,name=meta,proto3" json:"meta,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
-	// A key the producer already holds for this event: a user, unit or org
-	// uri. At most one per request. When set, the row lands under this key
-	// only and the document's subscribers get nothing from this request.
+	// A user, unit or org uri the producer already holds for this event. When
+	// set, the row lands under this key only and subscribers get nothing from
+	// this request.
 	Recipient     string `protobuf:"bytes,8,opt,name=recipient,proto3" json:"recipient,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -996,7 +1149,7 @@ type IngestRequest struct {
 
 func (x *IngestRequest) Reset() {
 	*x = IngestRequest{}
-	mi := &file_elephant_user_v1_service_proto_msgTypes[15]
+	mi := &file_elephant_user_v1_service_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1008,7 +1161,7 @@ func (x *IngestRequest) String() string {
 func (*IngestRequest) ProtoMessage() {}
 
 func (x *IngestRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_elephant_user_v1_service_proto_msgTypes[15]
+	mi := &file_elephant_user_v1_service_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1021,7 +1174,7 @@ func (x *IngestRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use IngestRequest.ProtoReflect.Descriptor instead.
 func (*IngestRequest) Descriptor() ([]byte, []int) {
-	return file_elephant_user_v1_service_proto_rawDescGZIP(), []int{15}
+	return file_elephant_user_v1_service_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *IngestRequest) GetDocumentUuid() string {
@@ -1080,8 +1233,7 @@ func (x *IngestRequest) GetRecipient() string {
 	return ""
 }
 
-// IngestResponse is deliberately empty, so that a producer never learns who
-// was subscribed.
+// IngestResponse is empty, so a producer never learns who was subscribed.
 type IngestResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	unknownFields protoimpl.UnknownFields
@@ -1090,7 +1242,7 @@ type IngestResponse struct {
 
 func (x *IngestResponse) Reset() {
 	*x = IngestResponse{}
-	mi := &file_elephant_user_v1_service_proto_msgTypes[16]
+	mi := &file_elephant_user_v1_service_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1102,7 +1254,7 @@ func (x *IngestResponse) String() string {
 func (*IngestResponse) ProtoMessage() {}
 
 func (x *IngestResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_elephant_user_v1_service_proto_msgTypes[16]
+	mi := &file_elephant_user_v1_service_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1115,7 +1267,7 @@ func (x *IngestResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use IngestResponse.ProtoReflect.Descriptor instead.
 func (*IngestResponse) Descriptor() ([]byte, []int) {
-	return file_elephant_user_v1_service_proto_rawDescGZIP(), []int{16}
+	return file_elephant_user_v1_service_proto_rawDescGZIP(), []int{17}
 }
 
 var File_elephant_user_v1_service_proto protoreflect.FileDescriptor
@@ -1138,11 +1290,12 @@ const file_elephant_user_v1_service_proto_rawDesc = "" +
 	" \x03(\v2(.elephant.user.v1.Notification.MetaEntryR\x04meta\x1a7\n" +
 	"\tMetaEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
-	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"E\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"W\n" +
 	"\tReference\x12\x10\n" +
 	"\x03rel\x18\x01 \x01(\tR\x03rel\x12\x12\n" +
 	"\x04uuid\x18\x02 \x01(\tR\x04uuid\x12\x12\n" +
-	"\x04type\x18\x03 \x01(\tR\x04type\"C\n" +
+	"\x04type\x18\x03 \x01(\tR\x04type\x12\x10\n" +
+	"\x03uri\x18\x04 \x01(\tR\x03uri\"C\n" +
 	"\rStreamRequest\x122\n" +
 	"\x15replay_window_seconds\x18\x01 \x01(\x03R\x13replayWindowSeconds\"\x9e\x01\n" +
 	"\x0eStreamResponse\x12D\n" +
@@ -1159,24 +1312,39 @@ const file_elephant_user_v1_service_proto_rawDesc = "" +
 	"\rnotifications\x18\x01 \x03(\v2\x1e.elephant.user.v1.NotificationR\rnotifications\"`\n" +
 	"\x10SubscribeRequest\x12\x12\n" +
 	"\x04user\x18\x01 \x01(\tR\x04user\x128\n" +
-	"\x05items\x18\x02 \x03(\v2\".elephant.user.v1.SubscriptionItemR\x05items\"\x9e\x01\n" +
+	"\x05items\x18\x02 \x03(\v2\".elephant.user.v1.SubscriptionItemR\x05items\"\xf5\x01\n" +
 	"\x10SubscriptionItem\x12#\n" +
 	"\rdocument_uuid\x18\x01 \x01(\tR\fdocumentUuid\x12!\n" +
 	"\vttl_seconds\x18\x02 \x01(\x03H\x00R\n" +
 	"ttlSeconds\x12\x16\n" +
 	"\x05until\x18\x03 \x01(\tH\x00R\x05until\x12\x1e\n" +
-	"\tpermanent\x18\x04 \x01(\bH\x00R\tpermanentB\n" +
+	"\tpermanent\x18\x04 \x01(\bH\x00R\tpermanent\x12\x1f\n" +
+	"\vkind_prefix\x18\x05 \x01(\tR\n" +
+	"kindPrefix\x12\x19\n" +
+	"\bref_uuid\x18\x06 \x01(\tR\arefUuid\x12\x19\n" +
+	"\bdoc_only\x18\a \x01(\bR\adocOnlyB\n" +
 	"\n" +
 	"\blifetime\"Y\n" +
 	"\x11SubscribeResponse\x12D\n" +
-	"\rsubscriptions\x18\x01 \x03(\v2\x1e.elephant.user.v1.SubscriptionR\rsubscriptions\"a\n" +
+	"\rsubscriptions\x18\x01 \x03(\v2\x1e.elephant.user.v1.SubscriptionR\rsubscriptions\"\xb8\x01\n" +
 	"\fSubscription\x12\x12\n" +
 	"\x04user\x18\x01 \x01(\tR\x04user\x12#\n" +
 	"\rdocument_uuid\x18\x02 \x01(\tR\fdocumentUuid\x12\x18\n" +
-	"\aexpires\x18\x03 \x01(\tR\aexpires\"O\n" +
+	"\aexpires\x18\x03 \x01(\tR\aexpires\x12\x1f\n" +
+	"\vkind_prefix\x18\x04 \x01(\tR\n" +
+	"kindPrefix\x12\x19\n" +
+	"\bref_uuid\x18\x05 \x01(\tR\arefUuid\x12\x19\n" +
+	"\bdoc_only\x18\x06 \x01(\bR\adocOnly\"\x8d\x01\n" +
 	"\x12UnsubscribeRequest\x12\x12\n" +
 	"\x04user\x18\x01 \x01(\tR\x04user\x12%\n" +
-	"\x0edocument_uuids\x18\x02 \x03(\tR\rdocumentUuids\"\x15\n" +
+	"\x0edocument_uuids\x18\x02 \x03(\tR\rdocumentUuids\x12<\n" +
+	"\x05items\x18\x03 \x03(\v2&.elephant.user.v1.SubscriptionSelectorR\x05items\"\x92\x01\n" +
+	"\x14SubscriptionSelector\x12#\n" +
+	"\rdocument_uuid\x18\x01 \x01(\tR\fdocumentUuid\x12\x1f\n" +
+	"\vkind_prefix\x18\x02 \x01(\tR\n" +
+	"kindPrefix\x12\x19\n" +
+	"\bref_uuid\x18\x03 \x01(\tR\arefUuid\x12\x19\n" +
+	"\bdoc_only\x18\x04 \x01(\bR\adocOnly\"\x15\n" +
 	"\x13UnsubscribeResponse\".\n" +
 	"\x18ListSubscriptionsRequest\x12\x12\n" +
 	"\x04user\x18\x01 \x01(\tR\x04user\"a\n" +
@@ -1216,7 +1384,7 @@ func file_elephant_user_v1_service_proto_rawDescGZIP() []byte {
 	return file_elephant_user_v1_service_proto_rawDescData
 }
 
-var file_elephant_user_v1_service_proto_msgTypes = make([]protoimpl.MessageInfo, 19)
+var file_elephant_user_v1_service_proto_msgTypes = make([]protoimpl.MessageInfo, 20)
 var file_elephant_user_v1_service_proto_goTypes = []any{
 	(*Notification)(nil),              // 0: elephant.user.v1.Notification
 	(*Reference)(nil),                 // 1: elephant.user.v1.Reference
@@ -1230,42 +1398,44 @@ var file_elephant_user_v1_service_proto_goTypes = []any{
 	(*SubscribeResponse)(nil),         // 9: elephant.user.v1.SubscribeResponse
 	(*Subscription)(nil),              // 10: elephant.user.v1.Subscription
 	(*UnsubscribeRequest)(nil),        // 11: elephant.user.v1.UnsubscribeRequest
-	(*UnsubscribeResponse)(nil),       // 12: elephant.user.v1.UnsubscribeResponse
-	(*ListSubscriptionsRequest)(nil),  // 13: elephant.user.v1.ListSubscriptionsRequest
-	(*ListSubscriptionsResponse)(nil), // 14: elephant.user.v1.ListSubscriptionsResponse
-	(*IngestRequest)(nil),             // 15: elephant.user.v1.IngestRequest
-	(*IngestResponse)(nil),            // 16: elephant.user.v1.IngestResponse
-	nil,                               // 17: elephant.user.v1.Notification.MetaEntry
-	nil,                               // 18: elephant.user.v1.IngestRequest.MetaEntry
+	(*SubscriptionSelector)(nil),      // 12: elephant.user.v1.SubscriptionSelector
+	(*UnsubscribeResponse)(nil),       // 13: elephant.user.v1.UnsubscribeResponse
+	(*ListSubscriptionsRequest)(nil),  // 14: elephant.user.v1.ListSubscriptionsRequest
+	(*ListSubscriptionsResponse)(nil), // 15: elephant.user.v1.ListSubscriptionsResponse
+	(*IngestRequest)(nil),             // 16: elephant.user.v1.IngestRequest
+	(*IngestResponse)(nil),            // 17: elephant.user.v1.IngestResponse
+	nil,                               // 18: elephant.user.v1.Notification.MetaEntry
+	nil,                               // 19: elephant.user.v1.IngestRequest.MetaEntry
 }
 var file_elephant_user_v1_service_proto_depIdxs = []int32{
 	1,  // 0: elephant.user.v1.Notification.refs:type_name -> elephant.user.v1.Reference
-	17, // 1: elephant.user.v1.Notification.meta:type_name -> elephant.user.v1.Notification.MetaEntry
+	18, // 1: elephant.user.v1.Notification.meta:type_name -> elephant.user.v1.Notification.MetaEntry
 	0,  // 2: elephant.user.v1.StreamResponse.notification:type_name -> elephant.user.v1.Notification
 	4,  // 3: elephant.user.v1.StreamResponse.keepalive:type_name -> elephant.user.v1.Keepalive
 	0,  // 4: elephant.user.v1.ListNotificationsResponse.notifications:type_name -> elephant.user.v1.Notification
 	8,  // 5: elephant.user.v1.SubscribeRequest.items:type_name -> elephant.user.v1.SubscriptionItem
 	10, // 6: elephant.user.v1.SubscribeResponse.subscriptions:type_name -> elephant.user.v1.Subscription
-	10, // 7: elephant.user.v1.ListSubscriptionsResponse.subscriptions:type_name -> elephant.user.v1.Subscription
-	1,  // 8: elephant.user.v1.IngestRequest.refs:type_name -> elephant.user.v1.Reference
-	18, // 9: elephant.user.v1.IngestRequest.meta:type_name -> elephant.user.v1.IngestRequest.MetaEntry
-	2,  // 10: elephant.user.v1.NotificationsService.Stream:input_type -> elephant.user.v1.StreamRequest
-	5,  // 11: elephant.user.v1.NotificationsService.ListNotifications:input_type -> elephant.user.v1.ListNotificationsRequest
-	7,  // 12: elephant.user.v1.NotificationsService.Subscribe:input_type -> elephant.user.v1.SubscribeRequest
-	11, // 13: elephant.user.v1.NotificationsService.Unsubscribe:input_type -> elephant.user.v1.UnsubscribeRequest
-	13, // 14: elephant.user.v1.NotificationsService.ListSubscriptions:input_type -> elephant.user.v1.ListSubscriptionsRequest
-	15, // 15: elephant.user.v1.NotificationsService.Ingest:input_type -> elephant.user.v1.IngestRequest
-	3,  // 16: elephant.user.v1.NotificationsService.Stream:output_type -> elephant.user.v1.StreamResponse
-	6,  // 17: elephant.user.v1.NotificationsService.ListNotifications:output_type -> elephant.user.v1.ListNotificationsResponse
-	9,  // 18: elephant.user.v1.NotificationsService.Subscribe:output_type -> elephant.user.v1.SubscribeResponse
-	12, // 19: elephant.user.v1.NotificationsService.Unsubscribe:output_type -> elephant.user.v1.UnsubscribeResponse
-	14, // 20: elephant.user.v1.NotificationsService.ListSubscriptions:output_type -> elephant.user.v1.ListSubscriptionsResponse
-	16, // 21: elephant.user.v1.NotificationsService.Ingest:output_type -> elephant.user.v1.IngestResponse
-	16, // [16:22] is the sub-list for method output_type
-	10, // [10:16] is the sub-list for method input_type
-	10, // [10:10] is the sub-list for extension type_name
-	10, // [10:10] is the sub-list for extension extendee
-	0,  // [0:10] is the sub-list for field type_name
+	12, // 7: elephant.user.v1.UnsubscribeRequest.items:type_name -> elephant.user.v1.SubscriptionSelector
+	10, // 8: elephant.user.v1.ListSubscriptionsResponse.subscriptions:type_name -> elephant.user.v1.Subscription
+	1,  // 9: elephant.user.v1.IngestRequest.refs:type_name -> elephant.user.v1.Reference
+	19, // 10: elephant.user.v1.IngestRequest.meta:type_name -> elephant.user.v1.IngestRequest.MetaEntry
+	2,  // 11: elephant.user.v1.NotificationsService.Stream:input_type -> elephant.user.v1.StreamRequest
+	5,  // 12: elephant.user.v1.NotificationsService.ListNotifications:input_type -> elephant.user.v1.ListNotificationsRequest
+	7,  // 13: elephant.user.v1.NotificationsService.Subscribe:input_type -> elephant.user.v1.SubscribeRequest
+	11, // 14: elephant.user.v1.NotificationsService.Unsubscribe:input_type -> elephant.user.v1.UnsubscribeRequest
+	14, // 15: elephant.user.v1.NotificationsService.ListSubscriptions:input_type -> elephant.user.v1.ListSubscriptionsRequest
+	16, // 16: elephant.user.v1.NotificationsService.Ingest:input_type -> elephant.user.v1.IngestRequest
+	3,  // 17: elephant.user.v1.NotificationsService.Stream:output_type -> elephant.user.v1.StreamResponse
+	6,  // 18: elephant.user.v1.NotificationsService.ListNotifications:output_type -> elephant.user.v1.ListNotificationsResponse
+	9,  // 19: elephant.user.v1.NotificationsService.Subscribe:output_type -> elephant.user.v1.SubscribeResponse
+	13, // 20: elephant.user.v1.NotificationsService.Unsubscribe:output_type -> elephant.user.v1.UnsubscribeResponse
+	15, // 21: elephant.user.v1.NotificationsService.ListSubscriptions:output_type -> elephant.user.v1.ListSubscriptionsResponse
+	17, // 22: elephant.user.v1.NotificationsService.Ingest:output_type -> elephant.user.v1.IngestResponse
+	17, // [17:23] is the sub-list for method output_type
+	11, // [11:17] is the sub-list for method input_type
+	11, // [11:11] is the sub-list for extension type_name
+	11, // [11:11] is the sub-list for extension extendee
+	0,  // [0:11] is the sub-list for field type_name
 }
 
 func init() { file_elephant_user_v1_service_proto_init() }
@@ -1288,7 +1458,7 @@ func file_elephant_user_v1_service_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_elephant_user_v1_service_proto_rawDesc), len(file_elephant_user_v1_service_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   19,
+			NumMessages:   20,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
