@@ -61,6 +61,9 @@ const (
 	// ControlServiceSetPublishingProcedure is the fully-qualified name of the ControlService's
 	// SetPublishing RPC.
 	ControlServiceSetPublishingProcedure = "/elephant.stream.v1.ControlService/SetPublishing"
+	// ControlServiceSetEventTitleProcedure is the fully-qualified name of the ControlService's
+	// SetEventTitle RPC.
+	ControlServiceSetEventTitleProcedure = "/elephant.stream.v1.ControlService/SetEventTitle"
 )
 
 // ControlServiceClient is a client for the elephant.stream.v1.ControlService service.
@@ -171,6 +174,13 @@ type ControlServiceClient interface {
 	// already has changes nothing. Allowed to the callers that may SetOnAir,
 	// for live and uploaded events alike.
 	SetPublishing(context.Context, *connect.Request[v1.SetPublishingRequest]) (*connect.Response[v1.SetPublishingResponse], error)
+	// SetEventTitle names an event, such as "Interview with the minister",
+	// for the newsroom to tell its recordings apart by, with who named it
+	// and when. The title is trimmed of surrounding white space, may be at
+	// most 200 characters and holds no control characters; an empty one
+	// removes the name. Setting the title the event already has changes
+	// nothing. Allowed to the callers that may FinishEvent.
+	SetEventTitle(context.Context, *connect.Request[v1.SetEventTitleRequest]) (*connect.Response[v1.SetEventTitleResponse], error)
 }
 
 // NewControlServiceClient constructs a client for the elephant.stream.v1.ControlService service. By
@@ -244,6 +254,12 @@ func NewControlServiceClient(httpClient connect.HTTPClient, baseURL string, opts
 			connect.WithSchema(controlServiceMethods.ByName("SetPublishing")),
 			connect.WithClientOptions(opts...),
 		),
+		setEventTitle: connect.NewClient[v1.SetEventTitleRequest, v1.SetEventTitleResponse](
+			httpClient,
+			baseURL+ControlServiceSetEventTitleProcedure,
+			connect.WithSchema(controlServiceMethods.ByName("SetEventTitle")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
@@ -259,6 +275,7 @@ type controlServiceClient struct {
 	setOnAir         *connect.Client[v1.SetOnAirRequest, v1.SetOnAirResponse]
 	pullAiredStretch *connect.Client[v1.PullAiredStretchRequest, v1.PullAiredStretchResponse]
 	setPublishing    *connect.Client[v1.SetPublishingRequest, v1.SetPublishingResponse]
+	setEventTitle    *connect.Client[v1.SetEventTitleRequest, v1.SetEventTitleResponse]
 }
 
 // CreateEvent calls elephant.stream.v1.ControlService.CreateEvent.
@@ -309,6 +326,11 @@ func (c *controlServiceClient) PullAiredStretch(ctx context.Context, req *connec
 // SetPublishing calls elephant.stream.v1.ControlService.SetPublishing.
 func (c *controlServiceClient) SetPublishing(ctx context.Context, req *connect.Request[v1.SetPublishingRequest]) (*connect.Response[v1.SetPublishingResponse], error) {
 	return c.setPublishing.CallUnary(ctx, req)
+}
+
+// SetEventTitle calls elephant.stream.v1.ControlService.SetEventTitle.
+func (c *controlServiceClient) SetEventTitle(ctx context.Context, req *connect.Request[v1.SetEventTitleRequest]) (*connect.Response[v1.SetEventTitleResponse], error) {
+	return c.setEventTitle.CallUnary(ctx, req)
 }
 
 // ControlServiceHandler is an implementation of the elephant.stream.v1.ControlService service.
@@ -419,6 +441,13 @@ type ControlServiceHandler interface {
 	// already has changes nothing. Allowed to the callers that may SetOnAir,
 	// for live and uploaded events alike.
 	SetPublishing(context.Context, *connect.Request[v1.SetPublishingRequest]) (*connect.Response[v1.SetPublishingResponse], error)
+	// SetEventTitle names an event, such as "Interview with the minister",
+	// for the newsroom to tell its recordings apart by, with who named it
+	// and when. The title is trimmed of surrounding white space, may be at
+	// most 200 characters and holds no control characters; an empty one
+	// removes the name. Setting the title the event already has changes
+	// nothing. Allowed to the callers that may FinishEvent.
+	SetEventTitle(context.Context, *connect.Request[v1.SetEventTitleRequest]) (*connect.Response[v1.SetEventTitleResponse], error)
 }
 
 // NewControlServiceHandler builds an HTTP handler from the service implementation. It returns the
@@ -488,6 +517,12 @@ func NewControlServiceHandler(svc ControlServiceHandler, opts ...connect.Handler
 		connect.WithSchema(controlServiceMethods.ByName("SetPublishing")),
 		connect.WithHandlerOptions(opts...),
 	)
+	controlServiceSetEventTitleHandler := connect.NewUnaryHandler(
+		ControlServiceSetEventTitleProcedure,
+		svc.SetEventTitle,
+		connect.WithSchema(controlServiceMethods.ByName("SetEventTitle")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/elephant.stream.v1.ControlService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case ControlServiceCreateEventProcedure:
@@ -510,6 +545,8 @@ func NewControlServiceHandler(svc ControlServiceHandler, opts ...connect.Handler
 			controlServicePullAiredStretchHandler.ServeHTTP(w, r)
 		case ControlServiceSetPublishingProcedure:
 			controlServiceSetPublishingHandler.ServeHTTP(w, r)
+		case ControlServiceSetEventTitleProcedure:
+			controlServiceSetEventTitleHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -557,4 +594,8 @@ func (UnimplementedControlServiceHandler) PullAiredStretch(context.Context, *con
 
 func (UnimplementedControlServiceHandler) SetPublishing(context.Context, *connect.Request[v1.SetPublishingRequest]) (*connect.Response[v1.SetPublishingResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("elephant.stream.v1.ControlService.SetPublishing is not implemented"))
+}
+
+func (UnimplementedControlServiceHandler) SetEventTitle(context.Context, *connect.Request[v1.SetEventTitleRequest]) (*connect.Response[v1.SetEventTitleResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("elephant.stream.v1.ControlService.SetEventTitle is not implemented"))
 }

@@ -4,6 +4,17 @@ Everything from v0.25.0 onwards is documented here; earlier releases are not
 reconstructed. The entries are derived from the release tags, and the linked
 pull requests hold the detail.
 
+## [v0.34.0] - Unreleased
+
+**Stream, event titles:** an event can be named, such as "Interview with
+the minister", so that the newsroom can tell an assignment's recordings
+apart by more than their times. `Event` gains `title`, with `title_set_by`
+and `title_set` saying who named it last and when, and `ControlService`
+gains `SetEventTitle`, for the callers that may `FinishEvent`. The title is
+trimmed, at most 200 characters and holds no control characters; an empty
+one removes the name, and setting the title the event already has changes
+nothing.
+
 ## [v0.33.0] - 2026-12-01
 
 Changes:
