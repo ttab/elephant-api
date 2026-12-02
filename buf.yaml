@@ -57,3 +57,13 @@ breaking:
   # against the package.
   use:
     - FILE
+  # Covers the removal of the inbox RPCs from Messages, with their requests,
+  # responses and InboxMessage, and the rename of SCHEMA_USAGE_MESSAGES to
+  # SCHEMA_USAGE_INBOX in user/service.proto. Removed in the next change.
+  ignore_only:
+    ENUM_VALUE_SAME_NAME:
+      - user/service.proto
+    MESSAGE_NO_DELETE:
+      - user/service.proto
+    RPC_NO_DELETE:
+      - user/service.proto

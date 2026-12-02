@@ -23,6 +23,8 @@ const _ = connect.IsAtLeastVersion1_13_0
 const (
 	// NotificationsServiceName is the fully-qualified name of the NotificationsService service.
 	NotificationsServiceName = "elephant.user.v1.NotificationsService"
+	// InboxServiceName is the fully-qualified name of the InboxService service.
+	InboxServiceName = "elephant.user.v1.InboxService"
 )
 
 // These constants are the fully-qualified names of the RPCs defined in this package. They're
@@ -51,6 +53,20 @@ const (
 	// NotificationsServiceIngestProcedure is the fully-qualified name of the NotificationsService's
 	// Ingest RPC.
 	NotificationsServiceIngestProcedure = "/elephant.user.v1.NotificationsService/Ingest"
+	// InboxServiceSendMessageProcedure is the fully-qualified name of the InboxService's SendMessage
+	// RPC.
+	InboxServiceSendMessageProcedure = "/elephant.user.v1.InboxService/SendMessage"
+	// InboxServiceGetMessageProcedure is the fully-qualified name of the InboxService's GetMessage RPC.
+	InboxServiceGetMessageProcedure = "/elephant.user.v1.InboxService/GetMessage"
+	// InboxServiceListMessagesProcedure is the fully-qualified name of the InboxService's ListMessages
+	// RPC.
+	InboxServiceListMessagesProcedure = "/elephant.user.v1.InboxService/ListMessages"
+	// InboxServiceSetReadStateProcedure is the fully-qualified name of the InboxService's SetReadState
+	// RPC.
+	InboxServiceSetReadStateProcedure = "/elephant.user.v1.InboxService/SetReadState"
+	// InboxServiceHideMessageProcedure is the fully-qualified name of the InboxService's HideMessage
+	// RPC.
+	InboxServiceHideMessageProcedure = "/elephant.user.v1.InboxService/HideMessage"
 )
 
 // NotificationsServiceClient is a client for the elephant.user.v1.NotificationsService service.
@@ -306,4 +322,198 @@ func (UnimplementedNotificationsServiceHandler) ListSubscriptions(context.Contex
 
 func (UnimplementedNotificationsServiceHandler) Ingest(context.Context, *connect.Request[v1.IngestRequest]) (*connect.Response[v1.IngestResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("elephant.user.v1.NotificationsService.Ingest is not implemented"))
+}
+
+// InboxServiceClient is a client for the elephant.user.v1.InboxService service.
+type InboxServiceClient interface {
+	// Sends a message to a recipient. Sending the same uuid to the same
+	// recipient again stores nothing and answers the existing message.
+	SendMessage(context.Context, *connect.Request[v1.SendMessageRequest]) (*connect.Response[v1.SendMessageResponse], error)
+	// Gets a message by uuid. Answers not_found unless the message is
+	// addressed to the caller, the caller's org or one of the caller's units.
+	GetMessage(context.Context, *connect.Request[v1.GetMessageRequest]) (*connect.Response[v1.GetMessageResponse], error)
+	// Lists the messages addressed to the caller, the caller's org and the
+	// caller's units, newest first. Messages the caller hid are omitted.
+	ListMessages(context.Context, *connect.Request[v1.ListMessagesRequest]) (*connect.Response[v1.ListMessagesResponse], error)
+	// Sets the caller's own read state for a message. Answers not_found as
+	// GetMessage does.
+	SetReadState(context.Context, *connect.Request[v1.SetReadStateRequest]) (*connect.Response[v1.SetReadStateResponse], error)
+	// Hides a message for the caller and leaves it for every other reader.
+	// Answers not_found as GetMessage does.
+	HideMessage(context.Context, *connect.Request[v1.HideMessageRequest]) (*connect.Response[v1.HideMessageResponse], error)
+}
+
+// NewInboxServiceClient constructs a client for the elephant.user.v1.InboxService service. By
+// default, it uses the Connect protocol with the binary Protobuf Codec, asks for gzipped responses,
+// and sends uncompressed requests. To use the gRPC or gRPC-Web protocols, supply the
+// connect.WithGRPC() or connect.WithGRPCWeb() options.
+//
+// The URL supplied here should be the base URL for the Connect or gRPC server (for example,
+// http://api.acme.com or https://acme.com/grpc).
+func NewInboxServiceClient(httpClient connect.HTTPClient, baseURL string, opts ...connect.ClientOption) InboxServiceClient {
+	baseURL = strings.TrimRight(baseURL, "/")
+	inboxServiceMethods := v1.File_elephant_user_v1_service_proto.Services().ByName("InboxService").Methods()
+	return &inboxServiceClient{
+		sendMessage: connect.NewClient[v1.SendMessageRequest, v1.SendMessageResponse](
+			httpClient,
+			baseURL+InboxServiceSendMessageProcedure,
+			connect.WithSchema(inboxServiceMethods.ByName("SendMessage")),
+			connect.WithClientOptions(opts...),
+		),
+		getMessage: connect.NewClient[v1.GetMessageRequest, v1.GetMessageResponse](
+			httpClient,
+			baseURL+InboxServiceGetMessageProcedure,
+			connect.WithSchema(inboxServiceMethods.ByName("GetMessage")),
+			connect.WithClientOptions(opts...),
+		),
+		listMessages: connect.NewClient[v1.ListMessagesRequest, v1.ListMessagesResponse](
+			httpClient,
+			baseURL+InboxServiceListMessagesProcedure,
+			connect.WithSchema(inboxServiceMethods.ByName("ListMessages")),
+			connect.WithClientOptions(opts...),
+		),
+		setReadState: connect.NewClient[v1.SetReadStateRequest, v1.SetReadStateResponse](
+			httpClient,
+			baseURL+InboxServiceSetReadStateProcedure,
+			connect.WithSchema(inboxServiceMethods.ByName("SetReadState")),
+			connect.WithClientOptions(opts...),
+		),
+		hideMessage: connect.NewClient[v1.HideMessageRequest, v1.HideMessageResponse](
+			httpClient,
+			baseURL+InboxServiceHideMessageProcedure,
+			connect.WithSchema(inboxServiceMethods.ByName("HideMessage")),
+			connect.WithClientOptions(opts...),
+		),
+	}
+}
+
+// inboxServiceClient implements InboxServiceClient.
+type inboxServiceClient struct {
+	sendMessage  *connect.Client[v1.SendMessageRequest, v1.SendMessageResponse]
+	getMessage   *connect.Client[v1.GetMessageRequest, v1.GetMessageResponse]
+	listMessages *connect.Client[v1.ListMessagesRequest, v1.ListMessagesResponse]
+	setReadState *connect.Client[v1.SetReadStateRequest, v1.SetReadStateResponse]
+	hideMessage  *connect.Client[v1.HideMessageRequest, v1.HideMessageResponse]
+}
+
+// SendMessage calls elephant.user.v1.InboxService.SendMessage.
+func (c *inboxServiceClient) SendMessage(ctx context.Context, req *connect.Request[v1.SendMessageRequest]) (*connect.Response[v1.SendMessageResponse], error) {
+	return c.sendMessage.CallUnary(ctx, req)
+}
+
+// GetMessage calls elephant.user.v1.InboxService.GetMessage.
+func (c *inboxServiceClient) GetMessage(ctx context.Context, req *connect.Request[v1.GetMessageRequest]) (*connect.Response[v1.GetMessageResponse], error) {
+	return c.getMessage.CallUnary(ctx, req)
+}
+
+// ListMessages calls elephant.user.v1.InboxService.ListMessages.
+func (c *inboxServiceClient) ListMessages(ctx context.Context, req *connect.Request[v1.ListMessagesRequest]) (*connect.Response[v1.ListMessagesResponse], error) {
+	return c.listMessages.CallUnary(ctx, req)
+}
+
+// SetReadState calls elephant.user.v1.InboxService.SetReadState.
+func (c *inboxServiceClient) SetReadState(ctx context.Context, req *connect.Request[v1.SetReadStateRequest]) (*connect.Response[v1.SetReadStateResponse], error) {
+	return c.setReadState.CallUnary(ctx, req)
+}
+
+// HideMessage calls elephant.user.v1.InboxService.HideMessage.
+func (c *inboxServiceClient) HideMessage(ctx context.Context, req *connect.Request[v1.HideMessageRequest]) (*connect.Response[v1.HideMessageResponse], error) {
+	return c.hideMessage.CallUnary(ctx, req)
+}
+
+// InboxServiceHandler is an implementation of the elephant.user.v1.InboxService service.
+type InboxServiceHandler interface {
+	// Sends a message to a recipient. Sending the same uuid to the same
+	// recipient again stores nothing and answers the existing message.
+	SendMessage(context.Context, *connect.Request[v1.SendMessageRequest]) (*connect.Response[v1.SendMessageResponse], error)
+	// Gets a message by uuid. Answers not_found unless the message is
+	// addressed to the caller, the caller's org or one of the caller's units.
+	GetMessage(context.Context, *connect.Request[v1.GetMessageRequest]) (*connect.Response[v1.GetMessageResponse], error)
+	// Lists the messages addressed to the caller, the caller's org and the
+	// caller's units, newest first. Messages the caller hid are omitted.
+	ListMessages(context.Context, *connect.Request[v1.ListMessagesRequest]) (*connect.Response[v1.ListMessagesResponse], error)
+	// Sets the caller's own read state for a message. Answers not_found as
+	// GetMessage does.
+	SetReadState(context.Context, *connect.Request[v1.SetReadStateRequest]) (*connect.Response[v1.SetReadStateResponse], error)
+	// Hides a message for the caller and leaves it for every other reader.
+	// Answers not_found as GetMessage does.
+	HideMessage(context.Context, *connect.Request[v1.HideMessageRequest]) (*connect.Response[v1.HideMessageResponse], error)
+}
+
+// NewInboxServiceHandler builds an HTTP handler from the service implementation. It returns the
+// path on which to mount the handler and the handler itself.
+//
+// By default, handlers support the Connect, gRPC, and gRPC-Web protocols with the binary Protobuf
+// and JSON codecs. They also support gzip compression.
+func NewInboxServiceHandler(svc InboxServiceHandler, opts ...connect.HandlerOption) (string, http.Handler) {
+	inboxServiceMethods := v1.File_elephant_user_v1_service_proto.Services().ByName("InboxService").Methods()
+	inboxServiceSendMessageHandler := connect.NewUnaryHandler(
+		InboxServiceSendMessageProcedure,
+		svc.SendMessage,
+		connect.WithSchema(inboxServiceMethods.ByName("SendMessage")),
+		connect.WithHandlerOptions(opts...),
+	)
+	inboxServiceGetMessageHandler := connect.NewUnaryHandler(
+		InboxServiceGetMessageProcedure,
+		svc.GetMessage,
+		connect.WithSchema(inboxServiceMethods.ByName("GetMessage")),
+		connect.WithHandlerOptions(opts...),
+	)
+	inboxServiceListMessagesHandler := connect.NewUnaryHandler(
+		InboxServiceListMessagesProcedure,
+		svc.ListMessages,
+		connect.WithSchema(inboxServiceMethods.ByName("ListMessages")),
+		connect.WithHandlerOptions(opts...),
+	)
+	inboxServiceSetReadStateHandler := connect.NewUnaryHandler(
+		InboxServiceSetReadStateProcedure,
+		svc.SetReadState,
+		connect.WithSchema(inboxServiceMethods.ByName("SetReadState")),
+		connect.WithHandlerOptions(opts...),
+	)
+	inboxServiceHideMessageHandler := connect.NewUnaryHandler(
+		InboxServiceHideMessageProcedure,
+		svc.HideMessage,
+		connect.WithSchema(inboxServiceMethods.ByName("HideMessage")),
+		connect.WithHandlerOptions(opts...),
+	)
+	return "/elephant.user.v1.InboxService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case InboxServiceSendMessageProcedure:
+			inboxServiceSendMessageHandler.ServeHTTP(w, r)
+		case InboxServiceGetMessageProcedure:
+			inboxServiceGetMessageHandler.ServeHTTP(w, r)
+		case InboxServiceListMessagesProcedure:
+			inboxServiceListMessagesHandler.ServeHTTP(w, r)
+		case InboxServiceSetReadStateProcedure:
+			inboxServiceSetReadStateHandler.ServeHTTP(w, r)
+		case InboxServiceHideMessageProcedure:
+			inboxServiceHideMessageHandler.ServeHTTP(w, r)
+		default:
+			http.NotFound(w, r)
+		}
+	})
+}
+
+// UnimplementedInboxServiceHandler returns CodeUnimplemented from all methods.
+type UnimplementedInboxServiceHandler struct{}
+
+func (UnimplementedInboxServiceHandler) SendMessage(context.Context, *connect.Request[v1.SendMessageRequest]) (*connect.Response[v1.SendMessageResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("elephant.user.v1.InboxService.SendMessage is not implemented"))
+}
+
+func (UnimplementedInboxServiceHandler) GetMessage(context.Context, *connect.Request[v1.GetMessageRequest]) (*connect.Response[v1.GetMessageResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("elephant.user.v1.InboxService.GetMessage is not implemented"))
+}
+
+func (UnimplementedInboxServiceHandler) ListMessages(context.Context, *connect.Request[v1.ListMessagesRequest]) (*connect.Response[v1.ListMessagesResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("elephant.user.v1.InboxService.ListMessages is not implemented"))
+}
+
+func (UnimplementedInboxServiceHandler) SetReadState(context.Context, *connect.Request[v1.SetReadStateRequest]) (*connect.Response[v1.SetReadStateResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("elephant.user.v1.InboxService.SetReadState is not implemented"))
+}
+
+func (UnimplementedInboxServiceHandler) HideMessage(context.Context, *connect.Request[v1.HideMessageRequest]) (*connect.Response[v1.HideMessageResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("elephant.user.v1.InboxService.HideMessage is not implemented"))
 }

@@ -20,13 +20,13 @@ Consuming the Go code needs Go 1.27 or later.
 | **Index** | `elephant.index` | Search and index management. Query and multi-search indexed documents, inspect mappings, manage subscriptions, and administer search clusters and index sets (reindexing, status). | [proto](index/service.proto) |
 | **Spell** | `elephant.spell` | Spelling and language tooling. Check text and get suggestions, manage custom dictionaries (words and phrases) and pattern-matching rules. | [proto](spell/service.proto) |
 | **Replicant** | `elephant.replicant` | Document replication between repository instances. Configure replication targets that follow a source repository's event log and replicate documents onward. | [proto](replicant/service.proto) |
-| **User** | `elephant.user` | Per-user settings, messaging and document comments. Store user settings documents and key-value properties, push/poll user and inbox messages, and keep comment threads on repository documents. The target user is taken from the bearer token's `sub` claim. | [proto](user/service.proto) |
+| **User** | `elephant.user` | Per-user settings, messaging and document comments. Store user settings documents and key-value properties, push and poll user messages, and keep comment threads on repository documents. The target user is taken from the bearer token's `sub` claim. | [proto](user/service.proto) |
 | **Collab** | `elephant.collab.v1` | Collaborative editing. Materialize live Y.Doc state into repository versions, manage freezes and sketches, inspect and administer sessions, and edit live over the `Collaborate` stream. | [proto](elephant/collab/v1/service.proto) |
 | **Tables** | `elephant.tables.v1` | Tabular data owned by documents: databases, schemas, rows and read-only SQL, live changes over `Watch`, snapshots and publications, imports, and a coarse event log. | [proto](elephant/tables/v1/service.proto) |
 | **Stream** | `elephant.stream.v1` | Live events and their media, served by elephant-stream. The event lifecycle (`ControlService`), signed playback URLs and downloads (`PlaybackService`), clips (`ClipService`), audio for transcription (`AudioService`), transcripts (`TranscriptService`), chunked uploads (`UploadService`) and the photo outbox (`PhotoService`). | [protos](elephant/stream/v1/) |
 | **Delegate** | `elephant.delegate.v1` | Tokens for the Elephant CMS app's native shell, served by elephant-delegate. Every token is derived from the caller's own and carries no more power than it. | [proto](elephant/delegate/v1/service.proto) |
 | **Environment** | `elephant.environment.v1` | Newsroom client installations, served by elephant-environment. Revisions of an environment's identity, services, plugin set, flags, targets and host settings, the long poll and reports the chrome BFF uses (`EnvironmentsService`), writes, validation, resolution and the publisher allow-list for administrators (`EnvironmentAdminService`), and the deployment's config source, the git repository its configuration is kept in, with the service's own deploy key for it and the plans of its commits (`ConfigSourceService`). | [protos](elephant/environment/v1/) |
-| **Notifications** | `elephant.user.v1` | The notification feed. Stream and list the caller's notifications, subscribe users to documents, and ingest events about documents from producers. | [proto](elephant/user/v1/service.proto) |
+| **Notifications** | `elephant.user.v1` | The notification feed and the inbox. Stream and list the caller's notifications, subscribe users to documents, and ingest events about documents from producers (`NotificationsService`); send, read and hide durable messages to users, units and orgs (`InboxService`). | [proto](elephant/user/v1/service.proto) |
 
 The [`newsdoc`](newsdoc/newsdoc.proto) package carries the shared NewsDoc
 document model used across the services. It is generated from the
@@ -121,7 +121,8 @@ writes `*connect.Request[T]` and `*connect.Response[T]` directly. The
 `Collaborate` stream is bidirectional, so a client for it needs an HTTP/2
 transport; the unary RPCs on the same service do not.
 `elephant/user/v1/userv1connect` is the same shape, with
-`NewNotificationsServiceClient` and `NewNotificationsServiceHandler`.
+`NewNotificationsServiceClient` and `NewNotificationsServiceHandler`, and
+`NewInboxServiceClient` and `NewInboxServiceHandler`.
 
 `elephant/tables/v1/tablesv1connect` is the same: connect-go's
 `New<Service>Client` and `New<Service>Handler` for each of `DatabasesService`,
