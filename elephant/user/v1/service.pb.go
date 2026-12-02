@@ -409,15 +409,23 @@ func (x *Keepalive) GetServerTime() string {
 	return ""
 }
 
+// ListNotificationsRequest pages through rows ordered by created, key and
+// id, newest first. For the next page, pass the created, key and id of the
+// last returned row in before, before_key and before_id: the page is the
+// rows that sort strictly before them. before alone lists rows created
+// strictly before that time.
 type ListNotificationsRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// RFC3339 timestamp; lists rows created before this time. Empty lists
-	// from the newest. Pass the created timestamp of the last returned row
-	// for the next page.
+	// from the newest.
 	Before string `protobuf:"bytes,1,opt,name=before,proto3" json:"before,omitempty"`
 	// Number of rows to return. Defaults to 50; a value over 200 is treated
 	// as 200.
-	Limit         int32 `protobuf:"varint,2,opt,name=limit,proto3" json:"limit,omitempty"`
+	Limit int32 `protobuf:"varint,2,opt,name=limit,proto3" json:"limit,omitempty"`
+	// The key of the last row of the previous page.
+	BeforeKey string `protobuf:"bytes,3,opt,name=before_key,json=beforeKey,proto3" json:"before_key,omitempty"`
+	// The id of the last row of the previous page.
+	BeforeId      int64 `protobuf:"varint,4,opt,name=before_id,json=beforeId,proto3" json:"before_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -466,9 +474,23 @@ func (x *ListNotificationsRequest) GetLimit() int32 {
 	return 0
 }
 
+func (x *ListNotificationsRequest) GetBeforeKey() string {
+	if x != nil {
+		return x.BeforeKey
+	}
+	return ""
+}
+
+func (x *ListNotificationsRequest) GetBeforeId() int64 {
+	if x != nil {
+		return x.BeforeId
+	}
+	return 0
+}
+
 type ListNotificationsResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// Rows sorted by their created timestamp, newest first.
+	// Rows sorted by created, key and id, newest first.
 	Notifications []*Notification `protobuf:"bytes,1,rep,name=notifications,proto3" json:"notifications,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -1304,10 +1326,13 @@ const file_elephant_user_v1_service_proto_rawDesc = "" +
 	"\apayload\",\n" +
 	"\tKeepalive\x12\x1f\n" +
 	"\vserver_time\x18\x01 \x01(\tR\n" +
-	"serverTime\"H\n" +
+	"serverTime\"\x84\x01\n" +
 	"\x18ListNotificationsRequest\x12\x16\n" +
 	"\x06before\x18\x01 \x01(\tR\x06before\x12\x14\n" +
-	"\x05limit\x18\x02 \x01(\x05R\x05limit\"a\n" +
+	"\x05limit\x18\x02 \x01(\x05R\x05limit\x12\x1d\n" +
+	"\n" +
+	"before_key\x18\x03 \x01(\tR\tbeforeKey\x12\x1b\n" +
+	"\tbefore_id\x18\x04 \x01(\x03R\bbeforeId\"a\n" +
 	"\x19ListNotificationsResponse\x12D\n" +
 	"\rnotifications\x18\x01 \x03(\v2\x1e.elephant.user.v1.NotificationR\rnotifications\"`\n" +
 	"\x10SubscribeRequest\x12\x12\n" +

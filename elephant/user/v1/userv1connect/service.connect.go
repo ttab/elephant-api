@@ -66,7 +66,7 @@ type NotificationsServiceClient interface {
 	// fresh token for the former.
 	Stream(context.Context, *connect.Request[v1.StreamRequest]) (*connect.ServerStreamForClient[v1.StreamResponse], error)
 	// Lists the caller's rows across all its keys, newest first, paged on
-	// created.
+	// created, key and id.
 	ListNotifications(context.Context, *connect.Request[v1.ListNotificationsRequest]) (*connect.Response[v1.ListNotificationsResponse], error)
 	// Subscribes a user to documents, so that events about them become rows
 	// under the user's key. Subscribing another user needs write permission on
@@ -194,7 +194,7 @@ type NotificationsServiceHandler interface {
 	// fresh token for the former.
 	Stream(context.Context, *connect.Request[v1.StreamRequest], *connect.ServerStream[v1.StreamResponse]) error
 	// Lists the caller's rows across all its keys, newest first, paged on
-	// created.
+	// created, key and id.
 	ListNotifications(context.Context, *connect.Request[v1.ListNotificationsRequest]) (*connect.Response[v1.ListNotificationsResponse], error)
 	// Subscribes a user to documents, so that events about them become rows
 	// under the user's key. Subscribing another user needs write permission on

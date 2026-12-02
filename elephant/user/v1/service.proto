@@ -26,7 +26,7 @@ service NotificationsService {
   rpc Stream(StreamRequest) returns (stream StreamResponse);
 
   // Lists the caller's rows across all its keys, newest first, paged on
-  // created.
+  // created, key and id.
   rpc ListNotifications(ListNotificationsRequest) returns (ListNotificationsResponse);
 
   // Subscribes a user to documents, so that events about them become rows
@@ -123,18 +123,26 @@ message Keepalive {
   string server_time = 1;
 }
 
+// ListNotificationsRequest pages through rows ordered by created, key and
+// id, newest first. For the next page, pass the created, key and id of the
+// last returned row in before, before_key and before_id: the page is the
+// rows that sort strictly before them. before alone lists rows created
+// strictly before that time.
 message ListNotificationsRequest {
   // RFC3339 timestamp; lists rows created before this time. Empty lists
-  // from the newest. Pass the created timestamp of the last returned row
-  // for the next page.
+  // from the newest.
   string before = 1;
   // Number of rows to return. Defaults to 50; a value over 200 is treated
   // as 200.
   int32 limit = 2;
+  // The key of the last row of the previous page.
+  string before_key = 3;
+  // The id of the last row of the previous page.
+  int64 before_id = 4;
 }
 
 message ListNotificationsResponse {
-  // Rows sorted by their created timestamp, newest first.
+  // Rows sorted by created, key and id, newest first.
   repeated Notification notifications = 1;
 }
 
