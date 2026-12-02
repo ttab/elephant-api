@@ -4,7 +4,7 @@ Everything from v0.25.0 onwards is documented here; earlier releases are not
 reconstructed. The entries are derived from the release tags, and the linked
 pull requests hold the detail.
 
-## [v0.34.0] - Unreleased
+## [v0.33.1] - 2026-12-02
 
 **Stream, event titles:** an event can be named, such as "Interview with
 the minister", so that the newsroom can tell an assignment's recordings
