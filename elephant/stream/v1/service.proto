@@ -122,6 +122,14 @@ service ControlService {
   // already has changes nothing. Allowed to the callers that may SetOnAir,
   // for live and uploaded events alike.
   rpc SetPublishing(SetPublishingRequest) returns (SetPublishingResponse);
+
+  // SetEventTitle names an event, such as "Interview with the minister",
+  // for the newsroom to tell its recordings apart by, with who named it
+  // and when. The title is trimmed of surrounding white space, may be at
+  // most 200 characters and holds no control characters; an empty one
+  // removes the name. Setting the title the event already has changes
+  // nothing. Allowed to the callers that may FinishEvent.
+  rpc SetEventTitle(SetEventTitleRequest) returns (SetEventTitleResponse);
 }
 
 // Publishing is whether an event may be published to customers, as the
@@ -234,6 +242,12 @@ message Event {
   // has.
   string publishing_set_by = 24;
   string publishing_set = 25;
+  // What the newsroom calls the event, see ControlService.SetEventTitle;
+  // empty when nobody has named it.
+  string title = 26;
+  // Who set the title last, and when, RFC 3339; empty when nobody has.
+  string title_set_by = 27;
+  string title_set = 28;
 }
 
 // OnAirPeriod is a stretch of time an event was on air for customers.
@@ -361,6 +375,18 @@ message SetEventLanguageResponse {
   Event event = 1;
   // A new final transcript job was queued for the new language.
   bool transcription_queued = 2;
+}
+
+message SetEventTitleRequest {
+  string id = 1;
+  // The new title; empty removes it.
+  string title = 2;
+}
+
+message SetEventTitleResponse {
+  Event event = 1;
+  // Whether this request changed the event's title.
+  bool changed = 2;
 }
 
 message CreateRecordingRequest {
