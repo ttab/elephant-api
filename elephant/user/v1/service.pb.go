@@ -1298,9 +1298,13 @@ type InboxMessage struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The recipient the message was addressed to: a user, unit or org uri. A
 	// unit or org message is one message shared by every member; is_read is
-	// the caller's own.
+	// the caller's own. A reader in two recipients of the same document has
+	// two entries, each with its own read state; a client that shows one
+	// collapses on the payload uuid.
 	Recipient string `protobuf:"bytes,1,opt,name=recipient,proto3" json:"recipient,omitempty"`
-	// Commit-ordered across all recipients. A page key, not a cursor.
+	// Identifies the message: the handle of GetMessage, SetReadState and
+	// HideMessage, and the page key of ListMessages. Commit-ordered across all
+	// recipients.
 	Id int64 `protobuf:"varint,2,opt,name=id,proto3" json:"id,omitempty"`
 	// RFC3339 timestamp for when the message was sent.
 	Created string `protobuf:"bytes,3,opt,name=created,proto3" json:"created,omitempty"`
@@ -1501,8 +1505,11 @@ func (x *SendMessageResponse) GetId() int64 {
 
 type GetMessageRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// UUID of the message.
-	Uuid          string `protobuf:"bytes,1,opt,name=uuid,proto3" json:"uuid,omitempty"`
+	// ID of the message, as listed or as carried in the feed row's meta.
+	// Answers not_found unless the message is addressed to the caller, the
+	// caller's org or one of the caller's units, and the caller has not hidden
+	// it.
+	Id            int64 `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1537,11 +1544,11 @@ func (*GetMessageRequest) Descriptor() ([]byte, []int) {
 	return file_elephant_user_v1_service_proto_rawDescGZIP(), []int{21}
 }
 
-func (x *GetMessageRequest) GetUuid() string {
+func (x *GetMessageRequest) GetId() int64 {
 	if x != nil {
-		return x.Uuid
+		return x.Id
 	}
-	return ""
+	return 0
 }
 
 type GetMessageResponse struct {
@@ -1691,8 +1698,8 @@ func (x *ListMessagesResponse) GetMessages() []*InboxMessage {
 
 type SetReadStateRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// UUID of the message.
-	Uuid string `protobuf:"bytes,1,opt,name=uuid,proto3" json:"uuid,omitempty"`
+	// ID of the message; not_found as for GetMessage.
+	Id int64 `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
 	// The caller's read state for the message.
 	IsRead        bool `protobuf:"varint,2,opt,name=is_read,json=isRead,proto3" json:"is_read,omitempty"`
 	unknownFields protoimpl.UnknownFields
@@ -1729,11 +1736,11 @@ func (*SetReadStateRequest) Descriptor() ([]byte, []int) {
 	return file_elephant_user_v1_service_proto_rawDescGZIP(), []int{25}
 }
 
-func (x *SetReadStateRequest) GetUuid() string {
+func (x *SetReadStateRequest) GetId() int64 {
 	if x != nil {
-		return x.Uuid
+		return x.Id
 	}
-	return ""
+	return 0
 }
 
 func (x *SetReadStateRequest) GetIsRead() bool {
@@ -1781,8 +1788,9 @@ func (*SetReadStateResponse) Descriptor() ([]byte, []int) {
 
 type HideMessageRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// UUID of the message.
-	Uuid          string `protobuf:"bytes,1,opt,name=uuid,proto3" json:"uuid,omitempty"`
+	// ID of the message. Hiding a message the caller already hid changes
+	// nothing; not_found as for GetMessage.
+	Id            int64 `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1817,11 +1825,11 @@ func (*HideMessageRequest) Descriptor() ([]byte, []int) {
 	return file_elephant_user_v1_service_proto_rawDescGZIP(), []int{27}
 }
 
-func (x *HideMessageRequest) GetUuid() string {
+func (x *HideMessageRequest) GetId() int64 {
 	if x != nil {
-		return x.Uuid
+		return x.Id
 	}
-	return ""
+	return 0
 }
 
 type HideMessageResponse struct {
@@ -1970,22 +1978,22 @@ const file_elephant_user_v1_service_proto_rawDesc = "" +
 	"\apayload\x18\x02 \x01(\v2\x11.newsdoc.DocumentR\apayload\"9\n" +
 	"\x13SendMessageResponse\x12\x12\n" +
 	"\x04uuid\x18\x01 \x01(\tR\x04uuid\x12\x0e\n" +
-	"\x02id\x18\x02 \x01(\x03R\x02id\"'\n" +
-	"\x11GetMessageRequest\x12\x12\n" +
-	"\x04uuid\x18\x01 \x01(\tR\x04uuid\"N\n" +
+	"\x02id\x18\x02 \x01(\x03R\x02id\"#\n" +
+	"\x11GetMessageRequest\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\x03R\x02id\"N\n" +
 	"\x12GetMessageResponse\x128\n" +
 	"\amessage\x18\x01 \x01(\v2\x1e.elephant.user.v1.InboxMessageR\amessage\"F\n" +
 	"\x13ListMessagesRequest\x12\x1b\n" +
 	"\tbefore_id\x18\x01 \x01(\x03R\bbeforeId\x12\x12\n" +
 	"\x04size\x18\x02 \x01(\x03R\x04size\"R\n" +
 	"\x14ListMessagesResponse\x12:\n" +
-	"\bmessages\x18\x01 \x03(\v2\x1e.elephant.user.v1.InboxMessageR\bmessages\"B\n" +
-	"\x13SetReadStateRequest\x12\x12\n" +
-	"\x04uuid\x18\x01 \x01(\tR\x04uuid\x12\x17\n" +
+	"\bmessages\x18\x01 \x03(\v2\x1e.elephant.user.v1.InboxMessageR\bmessages\">\n" +
+	"\x13SetReadStateRequest\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x17\n" +
 	"\ais_read\x18\x02 \x01(\bR\x06isRead\"\x16\n" +
-	"\x14SetReadStateResponse\"(\n" +
-	"\x12HideMessageRequest\x12\x12\n" +
-	"\x04uuid\x18\x01 \x01(\tR\x04uuid\"\x15\n" +
+	"\x14SetReadStateResponse\"$\n" +
+	"\x12HideMessageRequest\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\x03R\x02id\"\x15\n" +
 	"\x13HideMessageResponse2\xc0\x04\n" +
 	"\x14NotificationsService\x12M\n" +
 	"\x06Stream\x12\x1f.elephant.user.v1.StreamRequest\x1a .elephant.user.v1.StreamResponse0\x01\x12l\n" +

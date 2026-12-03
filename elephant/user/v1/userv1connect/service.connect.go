@@ -329,17 +329,17 @@ type InboxServiceClient interface {
 	// Sends a message to a recipient. Sending the same uuid to the same
 	// recipient again stores nothing and answers the existing message.
 	SendMessage(context.Context, *connect.Request[v1.SendMessageRequest]) (*connect.Response[v1.SendMessageResponse], error)
-	// Gets a message by uuid. Answers not_found unless the message is
+	// Gets a message by id. Answers not_found unless the message is
 	// addressed to the caller, the caller's org or one of the caller's units.
 	GetMessage(context.Context, *connect.Request[v1.GetMessageRequest]) (*connect.Response[v1.GetMessageResponse], error)
 	// Lists the messages addressed to the caller, the caller's org and the
 	// caller's units, newest first. Messages the caller hid are omitted.
 	ListMessages(context.Context, *connect.Request[v1.ListMessagesRequest]) (*connect.Response[v1.ListMessagesResponse], error)
-	// Sets the caller's own read state for a message. Answers not_found as
-	// GetMessage does.
+	// Sets the caller's own read state for a message by id. Answers
+	// not_found as GetMessage does.
 	SetReadState(context.Context, *connect.Request[v1.SetReadStateRequest]) (*connect.Response[v1.SetReadStateResponse], error)
-	// Hides a message for the caller and leaves it for every other reader.
-	// Answers not_found as GetMessage does.
+	// Hides a message by id for the caller and leaves it for every other
+	// reader. Answers not_found as GetMessage does.
 	HideMessage(context.Context, *connect.Request[v1.HideMessageRequest]) (*connect.Response[v1.HideMessageResponse], error)
 }
 
@@ -426,17 +426,17 @@ type InboxServiceHandler interface {
 	// Sends a message to a recipient. Sending the same uuid to the same
 	// recipient again stores nothing and answers the existing message.
 	SendMessage(context.Context, *connect.Request[v1.SendMessageRequest]) (*connect.Response[v1.SendMessageResponse], error)
-	// Gets a message by uuid. Answers not_found unless the message is
+	// Gets a message by id. Answers not_found unless the message is
 	// addressed to the caller, the caller's org or one of the caller's units.
 	GetMessage(context.Context, *connect.Request[v1.GetMessageRequest]) (*connect.Response[v1.GetMessageResponse], error)
 	// Lists the messages addressed to the caller, the caller's org and the
 	// caller's units, newest first. Messages the caller hid are omitted.
 	ListMessages(context.Context, *connect.Request[v1.ListMessagesRequest]) (*connect.Response[v1.ListMessagesResponse], error)
-	// Sets the caller's own read state for a message. Answers not_found as
-	// GetMessage does.
+	// Sets the caller's own read state for a message by id. Answers
+	// not_found as GetMessage does.
 	SetReadState(context.Context, *connect.Request[v1.SetReadStateRequest]) (*connect.Response[v1.SetReadStateResponse], error)
-	// Hides a message for the caller and leaves it for every other reader.
-	// Answers not_found as GetMessage does.
+	// Hides a message by id for the caller and leaves it for every other
+	// reader. Answers not_found as GetMessage does.
 	HideMessage(context.Context, *connect.Request[v1.HideMessageRequest]) (*connect.Response[v1.HideMessageResponse], error)
 }
 

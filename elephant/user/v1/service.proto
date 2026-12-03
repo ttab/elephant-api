@@ -280,7 +280,9 @@ message IngestResponse {}
 // kind "se.ecms.user.inbox.received" under the recipient's key when a
 // message is sent (document_uuid the message uuid, document_type
 // "core/inbox-message"), and "se.ecms.user.inbox.read", ".unread" and
-// ".hidden" under the reader's own key when its read state changes.
+// ".hidden" under the reader's own key when its read state changes. Every
+// inbox row carries the message id in its meta under the key "id", so a
+// client can fetch the entry the row is about.
 //
 // Every method requires the `user` scope.
 service InboxService {
@@ -288,7 +290,7 @@ service InboxService {
   // recipient again stores nothing and answers the existing message.
   rpc SendMessage(SendMessageRequest) returns (SendMessageResponse);
 
-  // Gets a message by uuid. Answers not_found unless the message is
+  // Gets a message by id. Answers not_found unless the message is
   // addressed to the caller, the caller's org or one of the caller's units.
   rpc GetMessage(GetMessageRequest) returns (GetMessageResponse);
 
@@ -296,12 +298,12 @@ service InboxService {
   // caller's units, newest first. Messages the caller hid are omitted.
   rpc ListMessages(ListMessagesRequest) returns (ListMessagesResponse);
 
-  // Sets the caller's own read state for a message. Answers not_found as
-  // GetMessage does.
+  // Sets the caller's own read state for a message by id. Answers
+  // not_found as GetMessage does.
   rpc SetReadState(SetReadStateRequest) returns (SetReadStateResponse);
 
-  // Hides a message for the caller and leaves it for every other reader.
-  // Answers not_found as GetMessage does.
+  // Hides a message by id for the caller and leaves it for every other
+  // reader. Answers not_found as GetMessage does.
   rpc HideMessage(HideMessageRequest) returns (HideMessageResponse);
 }
 
@@ -309,9 +311,13 @@ service InboxService {
 message InboxMessage {
   // The recipient the message was addressed to: a user, unit or org uri. A
   // unit or org message is one message shared by every member; is_read is
-  // the caller's own.
+  // the caller's own. A reader in two recipients of the same document has
+  // two entries, each with its own read state; a client that shows one
+  // collapses on the payload uuid.
   string recipient = 1;
-  // Commit-ordered across all recipients. A page key, not a cursor.
+  // Identifies the message: the handle of GetMessage, SetReadState and
+  // HideMessage, and the page key of ListMessages. Commit-ordered across all
+  // recipients.
   int64 id = 2;
   // RFC3339 timestamp for when the message was sent.
   string created = 3;
@@ -343,8 +349,11 @@ message SendMessageResponse {
 }
 
 message GetMessageRequest {
-  // UUID of the message.
-  string uuid = 1;
+  // ID of the message, as listed or as carried in the feed row's meta.
+  // Answers not_found unless the message is addressed to the caller, the
+  // caller's org or one of the caller's units, and the caller has not hidden
+  // it.
+  int64 id = 1;
 }
 
 message GetMessageResponse {
@@ -366,8 +375,8 @@ message ListMessagesResponse {
 }
 
 message SetReadStateRequest {
-  // UUID of the message.
-  string uuid = 1;
+  // ID of the message; not_found as for GetMessage.
+  int64 id = 1;
   // The caller's read state for the message.
   bool is_read = 2;
 }
@@ -375,8 +384,9 @@ message SetReadStateRequest {
 message SetReadStateResponse {}
 
 message HideMessageRequest {
-  // UUID of the message.
-  string uuid = 1;
+  // ID of the message. Hiding a message the caller already hid changes
+  // nothing; not_found as for GetMessage.
+  int64 id = 1;
 }
 
 message HideMessageResponse {}

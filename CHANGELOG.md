@@ -11,9 +11,10 @@ pull requests hold the detail.
 `UpdateInboxMessage` and `DeleteInboxMessage` are removed with their
 requests, responses and `InboxMessage`. The inbox is now
 `elephant.user.v1.InboxService`, on Connect only, with `SendMessage`,
-`GetMessage`, `ListMessages`, `SetReadState` and `HideMessage`. Messages are
-addressed by uuid, there is no poll, and delivery is on
-`NotificationsService.Stream`. `PushMessage` and `PollMessages` are
+`GetMessage`, `ListMessages`, `SetReadState` and `HideMessage`. A message
+is addressed by its id, as listed or carried in the feed row's meta, and a
+reader with two entries for one document has two read states. There is no
+poll, and delivery is on `NotificationsService.Stream`. `PushMessage` and `PollMessages` are
 unchanged. `SchemaUsage.SCHEMA_USAGE_MESSAGES` is renamed
 `SCHEMA_USAGE_INBOX`, same number.
 
