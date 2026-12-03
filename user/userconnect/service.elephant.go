@@ -212,53 +212,8 @@ func (h *messagesServiceHandler) PushMessage(ctx context.Context, req *connect.R
 	return connect.NewResponse(res), nil
 }
 
-func (h *messagesServiceHandler) PushInboxMessage(ctx context.Context, req *connect.Request[user.PushInboxMessageRequest]) (*connect.Response[user.PushInboxMessageResponse], error) {
-	res, err := h.svc.PushInboxMessage(ctx, req.Msg)
-	if err != nil {
-		return nil, err
-	}
-
-	return connect.NewResponse(res), nil
-}
-
 func (h *messagesServiceHandler) PollMessages(ctx context.Context, req *connect.Request[user.PollMessagesRequest]) (*connect.Response[user.PollMessagesResponse], error) {
 	res, err := h.svc.PollMessages(ctx, req.Msg)
-	if err != nil {
-		return nil, err
-	}
-
-	return connect.NewResponse(res), nil
-}
-
-func (h *messagesServiceHandler) PollInboxMessages(ctx context.Context, req *connect.Request[user.PollInboxMessagesRequest]) (*connect.Response[user.PollInboxMessagesResponse], error) {
-	res, err := h.svc.PollInboxMessages(ctx, req.Msg)
-	if err != nil {
-		return nil, err
-	}
-
-	return connect.NewResponse(res), nil
-}
-
-func (h *messagesServiceHandler) ListInboxMessages(ctx context.Context, req *connect.Request[user.ListInboxMessagesRequest]) (*connect.Response[user.ListInboxMessagesResponse], error) {
-	res, err := h.svc.ListInboxMessages(ctx, req.Msg)
-	if err != nil {
-		return nil, err
-	}
-
-	return connect.NewResponse(res), nil
-}
-
-func (h *messagesServiceHandler) UpdateInboxMessage(ctx context.Context, req *connect.Request[user.UpdateInboxMessageRequest]) (*connect.Response[user.UpdateInboxMessageResponse], error) {
-	res, err := h.svc.UpdateInboxMessage(ctx, req.Msg)
-	if err != nil {
-		return nil, err
-	}
-
-	return connect.NewResponse(res), nil
-}
-
-func (h *messagesServiceHandler) DeleteInboxMessage(ctx context.Context, req *connect.Request[user.DeleteInboxMessageRequest]) (*connect.Response[user.DeleteInboxMessageResponse], error) {
-	res, err := h.svc.DeleteInboxMessage(ctx, req.Msg)
 	if err != nil {
 		return nil, err
 	}
@@ -293,53 +248,8 @@ func (c *messagesServiceClient) PushMessage(ctx context.Context, req *user.PushM
 	return res.Msg, nil
 }
 
-func (c *messagesServiceClient) PushInboxMessage(ctx context.Context, req *user.PushInboxMessageRequest) (*user.PushInboxMessageResponse, error) {
-	res, err := c.client.PushInboxMessage(ctx, connect.NewRequest(req))
-	if err != nil {
-		return nil, err
-	}
-
-	return res.Msg, nil
-}
-
 func (c *messagesServiceClient) PollMessages(ctx context.Context, req *user.PollMessagesRequest) (*user.PollMessagesResponse, error) {
 	res, err := c.client.PollMessages(ctx, connect.NewRequest(req))
-	if err != nil {
-		return nil, err
-	}
-
-	return res.Msg, nil
-}
-
-func (c *messagesServiceClient) PollInboxMessages(ctx context.Context, req *user.PollInboxMessagesRequest) (*user.PollInboxMessagesResponse, error) {
-	res, err := c.client.PollInboxMessages(ctx, connect.NewRequest(req))
-	if err != nil {
-		return nil, err
-	}
-
-	return res.Msg, nil
-}
-
-func (c *messagesServiceClient) ListInboxMessages(ctx context.Context, req *user.ListInboxMessagesRequest) (*user.ListInboxMessagesResponse, error) {
-	res, err := c.client.ListInboxMessages(ctx, connect.NewRequest(req))
-	if err != nil {
-		return nil, err
-	}
-
-	return res.Msg, nil
-}
-
-func (c *messagesServiceClient) UpdateInboxMessage(ctx context.Context, req *user.UpdateInboxMessageRequest) (*user.UpdateInboxMessageResponse, error) {
-	res, err := c.client.UpdateInboxMessage(ctx, connect.NewRequest(req))
-	if err != nil {
-		return nil, err
-	}
-
-	return res.Msg, nil
-}
-
-func (c *messagesServiceClient) DeleteInboxMessage(ctx context.Context, req *user.DeleteInboxMessageRequest) (*user.DeleteInboxMessageResponse, error) {
-	res, err := c.client.DeleteInboxMessage(ctx, connect.NewRequest(req))
 	if err != nil {
 		return nil, err
 	}

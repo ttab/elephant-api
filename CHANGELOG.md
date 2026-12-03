@@ -4,6 +4,29 @@ Everything from v0.25.0 onwards is documented here; earlier releases are not
 reconstructed. The entries are derived from the release tags, and the linked
 pull requests hold the detail.
 
+## [v0.34.0] - Unreleased
+
+**Breaking (user API):** the inbox leaves `elephant.user.Messages`:
+`PushInboxMessage`, `PollInboxMessages`, `ListInboxMessages`,
+`UpdateInboxMessage` and `DeleteInboxMessage` are removed with their
+requests, responses and `InboxMessage`. The inbox is now
+`elephant.user.v1.InboxService`, on Connect only, with `SendMessage`,
+`GetMessage`, `ListMessages`, `SetReadState` and `HideMessage`. Messages are
+addressed by uuid, there is no poll, and delivery is on
+`NotificationsService.Stream`. `PushMessage` and `PollMessages` are
+unchanged. `SchemaUsage.SCHEMA_USAGE_MESSAGES` is renamed
+`SCHEMA_USAGE_INBOX`, same number.
+
+Changes:
+
+- New service `elephant.user.v1.InboxService`: durable messages to a user,
+  a unit or an org, one message per recipient with read state per reader.
+  Connect-go's `NewInboxServiceClient` and `NewInboxServiceHandler` are in
+  `userv1connect`. (#101)
+- `ListNotificationsRequest` gains `before_key` and `before_id`, so that
+  with `before` a page continues exactly after the last row of the previous
+  one, ordered by created, key and id. (#101)
+
 ## [v0.33.1] - 2026-12-02
 
 **Stream, event titles:** an event can be named, such as "Interview with

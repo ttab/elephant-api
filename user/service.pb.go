@@ -122,7 +122,7 @@ func (ResourceKind) EnumDescriptor() ([]byte, []int) {
 
 // SchemaUsage declares what a schema is used for. The values mirror the
 // ecosystem-wide schema usage categorisation; the user service only
-// accepts SCHEMA_USAGE_SETTINGS, SCHEMA_USAGE_MESSAGES and
+// accepts SCHEMA_USAGE_SETTINGS, SCHEMA_USAGE_INBOX and
 // SCHEMA_USAGE_COMMENTS.
 type SchemaUsage int32
 
@@ -131,7 +131,7 @@ const (
 	SchemaUsage_SCHEMA_USAGE_EDITORIAL    SchemaUsage = 1
 	SchemaUsage_SCHEMA_USAGE_DISTRIBUTION SchemaUsage = 2
 	SchemaUsage_SCHEMA_USAGE_SETTINGS     SchemaUsage = 3
-	SchemaUsage_SCHEMA_USAGE_MESSAGES     SchemaUsage = 4
+	SchemaUsage_SCHEMA_USAGE_INBOX        SchemaUsage = 4
 	SchemaUsage_SCHEMA_USAGE_COMMENTS     SchemaUsage = 5
 )
 
@@ -142,7 +142,7 @@ var (
 		1: "SCHEMA_USAGE_EDITORIAL",
 		2: "SCHEMA_USAGE_DISTRIBUTION",
 		3: "SCHEMA_USAGE_SETTINGS",
-		4: "SCHEMA_USAGE_MESSAGES",
+		4: "SCHEMA_USAGE_INBOX",
 		5: "SCHEMA_USAGE_COMMENTS",
 	}
 	SchemaUsage_value = map[string]int32{
@@ -150,7 +150,7 @@ var (
 		"SCHEMA_USAGE_EDITORIAL":    1,
 		"SCHEMA_USAGE_DISTRIBUTION": 2,
 		"SCHEMA_USAGE_SETTINGS":     3,
-		"SCHEMA_USAGE_MESSAGES":     4,
+		"SCHEMA_USAGE_INBOX":        4,
 		"SCHEMA_USAGE_COMMENTS":     5,
 	}
 )
@@ -1632,113 +1632,6 @@ func (*PushMessageResponse) Descriptor() ([]byte, []int) {
 	return file_user_service_proto_rawDescGZIP(), []int{22}
 }
 
-type PushInboxMessageRequest struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// Recipient of the message: a user sub, or a unit (core://unit/<id>) or
-	// an org (core://org/<id>). A user recipient requires the "user" scope; a
-	// unit or org recipient requires the "doc_admin" scope and that the
-	// caller is a member of it.
-	Recipient string `protobuf:"bytes,1,opt,name=recipient,proto3" json:"recipient,omitempty"`
-	// Payload containing a newsdoc document of type core/inbox-message. The
-	// document's uuid identifies the message: pushing the same uuid to the
-	// same recipient again stores nothing and answers with the existing
-	// message's id, so a retry after a lost response is safe. The same uuid
-	// with a different payload is refused with already_exists.
-	Payload       *newsdoc.Document `protobuf:"bytes,2,opt,name=payload,proto3" json:"payload,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *PushInboxMessageRequest) Reset() {
-	*x = PushInboxMessageRequest{}
-	mi := &file_user_service_proto_msgTypes[23]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *PushInboxMessageRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*PushInboxMessageRequest) ProtoMessage() {}
-
-func (x *PushInboxMessageRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_user_service_proto_msgTypes[23]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use PushInboxMessageRequest.ProtoReflect.Descriptor instead.
-func (*PushInboxMessageRequest) Descriptor() ([]byte, []int) {
-	return file_user_service_proto_rawDescGZIP(), []int{23}
-}
-
-func (x *PushInboxMessageRequest) GetRecipient() string {
-	if x != nil {
-		return x.Recipient
-	}
-	return ""
-}
-
-func (x *PushInboxMessageRequest) GetPayload() *newsdoc.Document {
-	if x != nil {
-		return x.Payload
-	}
-	return nil
-}
-
-type PushInboxMessageResponse struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// ID of the stored message, or of the message previously stored for the
-	// same recipient and payload uuid.
-	Id            int64 `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *PushInboxMessageResponse) Reset() {
-	*x = PushInboxMessageResponse{}
-	mi := &file_user_service_proto_msgTypes[24]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *PushInboxMessageResponse) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*PushInboxMessageResponse) ProtoMessage() {}
-
-func (x *PushInboxMessageResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_user_service_proto_msgTypes[24]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use PushInboxMessageResponse.ProtoReflect.Descriptor instead.
-func (*PushInboxMessageResponse) Descriptor() ([]byte, []int) {
-	return file_user_service_proto_rawDescGZIP(), []int{24}
-}
-
-func (x *PushInboxMessageResponse) GetId() int64 {
-	if x != nil {
-		return x.Id
-	}
-	return 0
-}
-
 type PollMessagesRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// ID of the message after which to start returning messages.
@@ -1750,7 +1643,7 @@ type PollMessagesRequest struct {
 
 func (x *PollMessagesRequest) Reset() {
 	*x = PollMessagesRequest{}
-	mi := &file_user_service_proto_msgTypes[25]
+	mi := &file_user_service_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1762,7 +1655,7 @@ func (x *PollMessagesRequest) String() string {
 func (*PollMessagesRequest) ProtoMessage() {}
 
 func (x *PollMessagesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_user_service_proto_msgTypes[25]
+	mi := &file_user_service_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1775,7 +1668,7 @@ func (x *PollMessagesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PollMessagesRequest.ProtoReflect.Descriptor instead.
 func (*PollMessagesRequest) Descriptor() ([]byte, []int) {
-	return file_user_service_proto_rawDescGZIP(), []int{25}
+	return file_user_service_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *PollMessagesRequest) GetAfterId() int64 {
@@ -1798,7 +1691,7 @@ type PollMessagesResponse struct {
 
 func (x *PollMessagesResponse) Reset() {
 	*x = PollMessagesResponse{}
-	mi := &file_user_service_proto_msgTypes[26]
+	mi := &file_user_service_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1810,7 +1703,7 @@ func (x *PollMessagesResponse) String() string {
 func (*PollMessagesResponse) ProtoMessage() {}
 
 func (x *PollMessagesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_user_service_proto_msgTypes[26]
+	mi := &file_user_service_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1823,7 +1716,7 @@ func (x *PollMessagesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PollMessagesResponse.ProtoReflect.Descriptor instead.
 func (*PollMessagesResponse) Descriptor() ([]byte, []int) {
-	return file_user_service_proto_rawDescGZIP(), []int{26}
+	return file_user_service_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *PollMessagesResponse) GetLastId() int64 {
@@ -1865,7 +1758,7 @@ type Message struct {
 
 func (x *Message) Reset() {
 	*x = Message{}
-	mi := &file_user_service_proto_msgTypes[27]
+	mi := &file_user_service_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1877,7 +1770,7 @@ func (x *Message) String() string {
 func (*Message) ProtoMessage() {}
 
 func (x *Message) ProtoReflect() protoreflect.Message {
-	mi := &file_user_service_proto_msgTypes[27]
+	mi := &file_user_service_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1890,7 +1783,7 @@ func (x *Message) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Message.ProtoReflect.Descriptor instead.
 func (*Message) Descriptor() ([]byte, []int) {
-	return file_user_service_proto_rawDescGZIP(), []int{27}
+	return file_user_service_proto_rawDescGZIP(), []int{25}
 }
 
 func (x *Message) GetId() int64 {
@@ -1949,517 +1842,6 @@ func (x *Message) GetPayload() map[string]string {
 	return nil
 }
 
-type PollInboxMessagesRequest struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// ID of the message after which to start returning messages.
-	// Set to -1 for the initial request, which starts after the newest
-	// message addressed to any of the caller's recipients.
-	AfterId int64 `protobuf:"varint,1,opt,name=after_id,json=afterId,proto3" json:"after_id,omitempty"`
-	// Maximum number of messages to return. Defaults to 10 when unset; a
-	// value over 100 is treated as 100.
-	Size          int64 `protobuf:"varint,2,opt,name=size,proto3" json:"size,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *PollInboxMessagesRequest) Reset() {
-	*x = PollInboxMessagesRequest{}
-	mi := &file_user_service_proto_msgTypes[28]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *PollInboxMessagesRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*PollInboxMessagesRequest) ProtoMessage() {}
-
-func (x *PollInboxMessagesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_user_service_proto_msgTypes[28]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use PollInboxMessagesRequest.ProtoReflect.Descriptor instead.
-func (*PollInboxMessagesRequest) Descriptor() ([]byte, []int) {
-	return file_user_service_proto_rawDescGZIP(), []int{28}
-}
-
-func (x *PollInboxMessagesRequest) GetAfterId() int64 {
-	if x != nil {
-		return x.AfterId
-	}
-	return 0
-}
-
-func (x *PollInboxMessagesRequest) GetSize() int64 {
-	if x != nil {
-		return x.Size
-	}
-	return 0
-}
-
-type PollInboxMessagesResponse struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// ID of the most recent message returned. Use for subsequent polling requests.
-	// If no new messages are returned, it matches the `after_id` from the request.
-	LastId int64 `protobuf:"varint,1,opt,name=last_id,json=lastId,proto3" json:"last_id,omitempty"`
-	// Messages sorted in ascending order by id (oldest first).
-	Messages      []*InboxMessage `protobuf:"bytes,2,rep,name=messages,proto3" json:"messages,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *PollInboxMessagesResponse) Reset() {
-	*x = PollInboxMessagesResponse{}
-	mi := &file_user_service_proto_msgTypes[29]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *PollInboxMessagesResponse) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*PollInboxMessagesResponse) ProtoMessage() {}
-
-func (x *PollInboxMessagesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_user_service_proto_msgTypes[29]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use PollInboxMessagesResponse.ProtoReflect.Descriptor instead.
-func (*PollInboxMessagesResponse) Descriptor() ([]byte, []int) {
-	return file_user_service_proto_rawDescGZIP(), []int{29}
-}
-
-func (x *PollInboxMessagesResponse) GetLastId() int64 {
-	if x != nil {
-		return x.LastId
-	}
-	return 0
-}
-
-func (x *PollInboxMessagesResponse) GetMessages() []*InboxMessage {
-	if x != nil {
-		return x.Messages
-	}
-	return nil
-}
-
-type InboxMessage struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// Recipient the message was addressed to: a user sub, a unit
-	// (core://unit/<id>) or an org (core://org/<id>). A message addressed to
-	// a unit or org is one message shared by every member; the read state
-	// below is the caller's own.
-	Recipient string `protobuf:"bytes,1,opt,name=recipient,proto3" json:"recipient,omitempty"`
-	// ID of the message. IDs are assigned in commit order across all
-	// recipients, so one after_id cursor spans everything the caller can
-	// read.
-	Id int64 `protobuf:"varint,2,opt,name=id,proto3" json:"id,omitempty"`
-	// Created timestamp is the RFC3339 timestamp
-	// for when the message was created.
-	Created string `protobuf:"bytes,3,opt,name=created,proto3" json:"created,omitempty"`
-	// Creator of the message: the sub of the token that pushed it.
-	CreatedBy string `protobuf:"bytes,4,opt,name=created_by,json=createdBy,proto3" json:"created_by,omitempty"`
-	// Updated timestamp is the RFC3339 timestamp for when the message was
-	// last updated. Messages are not changed after creation today, so it
-	// equals created; the caller's read state is not reflected here.
-	Updated string `protobuf:"bytes,5,opt,name=updated,proto3" json:"updated,omitempty"`
-	// Whether the caller has marked the message as read.
-	IsRead bool `protobuf:"varint,6,opt,name=is_read,json=isRead,proto3" json:"is_read,omitempty"`
-	// Payload containing a newsdoc document.
-	Payload       *newsdoc.Document `protobuf:"bytes,7,opt,name=payload,proto3" json:"payload,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *InboxMessage) Reset() {
-	*x = InboxMessage{}
-	mi := &file_user_service_proto_msgTypes[30]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *InboxMessage) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*InboxMessage) ProtoMessage() {}
-
-func (x *InboxMessage) ProtoReflect() protoreflect.Message {
-	mi := &file_user_service_proto_msgTypes[30]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use InboxMessage.ProtoReflect.Descriptor instead.
-func (*InboxMessage) Descriptor() ([]byte, []int) {
-	return file_user_service_proto_rawDescGZIP(), []int{30}
-}
-
-func (x *InboxMessage) GetRecipient() string {
-	if x != nil {
-		return x.Recipient
-	}
-	return ""
-}
-
-func (x *InboxMessage) GetId() int64 {
-	if x != nil {
-		return x.Id
-	}
-	return 0
-}
-
-func (x *InboxMessage) GetCreated() string {
-	if x != nil {
-		return x.Created
-	}
-	return ""
-}
-
-func (x *InboxMessage) GetCreatedBy() string {
-	if x != nil {
-		return x.CreatedBy
-	}
-	return ""
-}
-
-func (x *InboxMessage) GetUpdated() string {
-	if x != nil {
-		return x.Updated
-	}
-	return ""
-}
-
-func (x *InboxMessage) GetIsRead() bool {
-	if x != nil {
-		return x.IsRead
-	}
-	return false
-}
-
-func (x *InboxMessage) GetPayload() *newsdoc.Document {
-	if x != nil {
-		return x.Payload
-	}
-	return nil
-}
-
-type ListInboxMessagesRequest struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// ID of the message before which to list messages. Zero lists from the
-	// newest.
-	BeforeId int64 `protobuf:"varint,1,opt,name=before_id,json=beforeId,proto3" json:"before_id,omitempty"`
-	// Number of messages to include in the results. Defaults to 10 when
-	// unset; a value over 100 is treated as 100.
-	Size          int64 `protobuf:"varint,2,opt,name=size,proto3" json:"size,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *ListInboxMessagesRequest) Reset() {
-	*x = ListInboxMessagesRequest{}
-	mi := &file_user_service_proto_msgTypes[31]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *ListInboxMessagesRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*ListInboxMessagesRequest) ProtoMessage() {}
-
-func (x *ListInboxMessagesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_user_service_proto_msgTypes[31]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use ListInboxMessagesRequest.ProtoReflect.Descriptor instead.
-func (*ListInboxMessagesRequest) Descriptor() ([]byte, []int) {
-	return file_user_service_proto_rawDescGZIP(), []int{31}
-}
-
-func (x *ListInboxMessagesRequest) GetBeforeId() int64 {
-	if x != nil {
-		return x.BeforeId
-	}
-	return 0
-}
-
-func (x *ListInboxMessagesRequest) GetSize() int64 {
-	if x != nil {
-		return x.Size
-	}
-	return 0
-}
-
-type ListInboxMessagesResponse struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// ID of the latest message returned. Useful for subsequent polling requests.
-	LatestId int64 `protobuf:"varint,1,opt,name=latest_id,json=latestId,proto3" json:"latest_id,omitempty"`
-	// ID of the earliest message returned. Use for paginating backward.
-	EarliestId int64 `protobuf:"varint,2,opt,name=earliest_id,json=earliestId,proto3" json:"earliest_id,omitempty"`
-	// Messages sorted in descending order by id (newest first).
-	Messages      []*InboxMessage `protobuf:"bytes,3,rep,name=messages,proto3" json:"messages,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *ListInboxMessagesResponse) Reset() {
-	*x = ListInboxMessagesResponse{}
-	mi := &file_user_service_proto_msgTypes[32]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *ListInboxMessagesResponse) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*ListInboxMessagesResponse) ProtoMessage() {}
-
-func (x *ListInboxMessagesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_user_service_proto_msgTypes[32]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use ListInboxMessagesResponse.ProtoReflect.Descriptor instead.
-func (*ListInboxMessagesResponse) Descriptor() ([]byte, []int) {
-	return file_user_service_proto_rawDescGZIP(), []int{32}
-}
-
-func (x *ListInboxMessagesResponse) GetLatestId() int64 {
-	if x != nil {
-		return x.LatestId
-	}
-	return 0
-}
-
-func (x *ListInboxMessagesResponse) GetEarliestId() int64 {
-	if x != nil {
-		return x.EarliestId
-	}
-	return 0
-}
-
-func (x *ListInboxMessagesResponse) GetMessages() []*InboxMessage {
-	if x != nil {
-		return x.Messages
-	}
-	return nil
-}
-
-type UpdateInboxMessageRequest struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// ID of the message. Answers not_found unless the message is addressed to
-	// the caller, the caller's org or one of the caller's units.
-	Id int64 `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
-	// Sets the caller's read state for the message.
-	IsRead        bool `protobuf:"varint,2,opt,name=is_read,json=isRead,proto3" json:"is_read,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *UpdateInboxMessageRequest) Reset() {
-	*x = UpdateInboxMessageRequest{}
-	mi := &file_user_service_proto_msgTypes[33]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *UpdateInboxMessageRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*UpdateInboxMessageRequest) ProtoMessage() {}
-
-func (x *UpdateInboxMessageRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_user_service_proto_msgTypes[33]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use UpdateInboxMessageRequest.ProtoReflect.Descriptor instead.
-func (*UpdateInboxMessageRequest) Descriptor() ([]byte, []int) {
-	return file_user_service_proto_rawDescGZIP(), []int{33}
-}
-
-func (x *UpdateInboxMessageRequest) GetId() int64 {
-	if x != nil {
-		return x.Id
-	}
-	return 0
-}
-
-func (x *UpdateInboxMessageRequest) GetIsRead() bool {
-	if x != nil {
-		return x.IsRead
-	}
-	return false
-}
-
-type UpdateInboxMessageResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *UpdateInboxMessageResponse) Reset() {
-	*x = UpdateInboxMessageResponse{}
-	mi := &file_user_service_proto_msgTypes[34]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *UpdateInboxMessageResponse) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*UpdateInboxMessageResponse) ProtoMessage() {}
-
-func (x *UpdateInboxMessageResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_user_service_proto_msgTypes[34]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use UpdateInboxMessageResponse.ProtoReflect.Descriptor instead.
-func (*UpdateInboxMessageResponse) Descriptor() ([]byte, []int) {
-	return file_user_service_proto_rawDescGZIP(), []int{34}
-}
-
-type DeleteInboxMessageRequest struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// ID of the message. Answers not_found unless the message is addressed to
-	// the caller, the caller's org or one of the caller's units.
-	Id            int64 `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *DeleteInboxMessageRequest) Reset() {
-	*x = DeleteInboxMessageRequest{}
-	mi := &file_user_service_proto_msgTypes[35]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *DeleteInboxMessageRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*DeleteInboxMessageRequest) ProtoMessage() {}
-
-func (x *DeleteInboxMessageRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_user_service_proto_msgTypes[35]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use DeleteInboxMessageRequest.ProtoReflect.Descriptor instead.
-func (*DeleteInboxMessageRequest) Descriptor() ([]byte, []int) {
-	return file_user_service_proto_rawDescGZIP(), []int{35}
-}
-
-func (x *DeleteInboxMessageRequest) GetId() int64 {
-	if x != nil {
-		return x.Id
-	}
-	return 0
-}
-
-type DeleteInboxMessageResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *DeleteInboxMessageResponse) Reset() {
-	*x = DeleteInboxMessageResponse{}
-	mi := &file_user_service_proto_msgTypes[36]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *DeleteInboxMessageResponse) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*DeleteInboxMessageResponse) ProtoMessage() {}
-
-func (x *DeleteInboxMessageResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_user_service_proto_msgTypes[36]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use DeleteInboxMessageResponse.ProtoReflect.Descriptor instead.
-func (*DeleteInboxMessageResponse) Descriptor() ([]byte, []int) {
-	return file_user_service_proto_rawDescGZIP(), []int{36}
-}
-
 // ConfigGenerationSchema references a schema included in a generation.
 type ConfigGenerationSchema struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -2479,7 +1861,7 @@ type ConfigGenerationSchema struct {
 
 func (x *ConfigGenerationSchema) Reset() {
 	*x = ConfigGenerationSchema{}
-	mi := &file_user_service_proto_msgTypes[37]
+	mi := &file_user_service_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2491,7 +1873,7 @@ func (x *ConfigGenerationSchema) String() string {
 func (*ConfigGenerationSchema) ProtoMessage() {}
 
 func (x *ConfigGenerationSchema) ProtoReflect() protoreflect.Message {
-	mi := &file_user_service_proto_msgTypes[37]
+	mi := &file_user_service_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2504,7 +1886,7 @@ func (x *ConfigGenerationSchema) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ConfigGenerationSchema.ProtoReflect.Descriptor instead.
 func (*ConfigGenerationSchema) Descriptor() ([]byte, []int) {
-	return file_user_service_proto_rawDescGZIP(), []int{37}
+	return file_user_service_proto_rawDescGZIP(), []int{26}
 }
 
 func (x *ConfigGenerationSchema) GetName() string {
@@ -2557,7 +1939,7 @@ type ConfigGeneration struct {
 
 func (x *ConfigGeneration) Reset() {
 	*x = ConfigGeneration{}
-	mi := &file_user_service_proto_msgTypes[38]
+	mi := &file_user_service_proto_msgTypes[27]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2569,7 +1951,7 @@ func (x *ConfigGeneration) String() string {
 func (*ConfigGeneration) ProtoMessage() {}
 
 func (x *ConfigGeneration) ProtoReflect() protoreflect.Message {
-	mi := &file_user_service_proto_msgTypes[38]
+	mi := &file_user_service_proto_msgTypes[27]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2582,7 +1964,7 @@ func (x *ConfigGeneration) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ConfigGeneration.ProtoReflect.Descriptor instead.
 func (*ConfigGeneration) Descriptor() ([]byte, []int) {
-	return file_user_service_proto_rawDescGZIP(), []int{38}
+	return file_user_service_proto_rawDescGZIP(), []int{27}
 }
 
 func (x *ConfigGeneration) GetId() int64 {
@@ -2641,7 +2023,7 @@ type RegisterConfigGenerationRequest struct {
 
 func (x *RegisterConfigGenerationRequest) Reset() {
 	*x = RegisterConfigGenerationRequest{}
-	mi := &file_user_service_proto_msgTypes[39]
+	mi := &file_user_service_proto_msgTypes[28]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2653,7 +2035,7 @@ func (x *RegisterConfigGenerationRequest) String() string {
 func (*RegisterConfigGenerationRequest) ProtoMessage() {}
 
 func (x *RegisterConfigGenerationRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_user_service_proto_msgTypes[39]
+	mi := &file_user_service_proto_msgTypes[28]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2666,7 +2048,7 @@ func (x *RegisterConfigGenerationRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RegisterConfigGenerationRequest.ProtoReflect.Descriptor instead.
 func (*RegisterConfigGenerationRequest) Descriptor() ([]byte, []int) {
-	return file_user_service_proto_rawDescGZIP(), []int{39}
+	return file_user_service_proto_rawDescGZIP(), []int{28}
 }
 
 func (x *RegisterConfigGenerationRequest) GetDescription() string {
@@ -2700,7 +2082,7 @@ type RegisterConfigGenerationResponse struct {
 
 func (x *RegisterConfigGenerationResponse) Reset() {
 	*x = RegisterConfigGenerationResponse{}
-	mi := &file_user_service_proto_msgTypes[40]
+	mi := &file_user_service_proto_msgTypes[29]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2712,7 +2094,7 @@ func (x *RegisterConfigGenerationResponse) String() string {
 func (*RegisterConfigGenerationResponse) ProtoMessage() {}
 
 func (x *RegisterConfigGenerationResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_user_service_proto_msgTypes[40]
+	mi := &file_user_service_proto_msgTypes[29]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2725,7 +2107,7 @@ func (x *RegisterConfigGenerationResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RegisterConfigGenerationResponse.ProtoReflect.Descriptor instead.
 func (*RegisterConfigGenerationResponse) Descriptor() ([]byte, []int) {
-	return file_user_service_proto_rawDescGZIP(), []int{40}
+	return file_user_service_proto_rawDescGZIP(), []int{29}
 }
 
 func (x *RegisterConfigGenerationResponse) GetGeneration() *ConfigGeneration {
@@ -2745,7 +2127,7 @@ type ActivateConfigGenerationRequest struct {
 
 func (x *ActivateConfigGenerationRequest) Reset() {
 	*x = ActivateConfigGenerationRequest{}
-	mi := &file_user_service_proto_msgTypes[41]
+	mi := &file_user_service_proto_msgTypes[30]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2757,7 +2139,7 @@ func (x *ActivateConfigGenerationRequest) String() string {
 func (*ActivateConfigGenerationRequest) ProtoMessage() {}
 
 func (x *ActivateConfigGenerationRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_user_service_proto_msgTypes[41]
+	mi := &file_user_service_proto_msgTypes[30]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2770,7 +2152,7 @@ func (x *ActivateConfigGenerationRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ActivateConfigGenerationRequest.ProtoReflect.Descriptor instead.
 func (*ActivateConfigGenerationRequest) Descriptor() ([]byte, []int) {
-	return file_user_service_proto_rawDescGZIP(), []int{41}
+	return file_user_service_proto_rawDescGZIP(), []int{30}
 }
 
 func (x *ActivateConfigGenerationRequest) GetId() int64 {
@@ -2790,7 +2172,7 @@ type ActivateConfigGenerationResponse struct {
 
 func (x *ActivateConfigGenerationResponse) Reset() {
 	*x = ActivateConfigGenerationResponse{}
-	mi := &file_user_service_proto_msgTypes[42]
+	mi := &file_user_service_proto_msgTypes[31]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2802,7 +2184,7 @@ func (x *ActivateConfigGenerationResponse) String() string {
 func (*ActivateConfigGenerationResponse) ProtoMessage() {}
 
 func (x *ActivateConfigGenerationResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_user_service_proto_msgTypes[42]
+	mi := &file_user_service_proto_msgTypes[31]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2815,7 +2197,7 @@ func (x *ActivateConfigGenerationResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ActivateConfigGenerationResponse.ProtoReflect.Descriptor instead.
 func (*ActivateConfigGenerationResponse) Descriptor() ([]byte, []int) {
-	return file_user_service_proto_rawDescGZIP(), []int{42}
+	return file_user_service_proto_rawDescGZIP(), []int{31}
 }
 
 func (x *ActivateConfigGenerationResponse) GetGeneration() *ConfigGeneration {
@@ -2843,7 +2225,7 @@ type GetActiveConfigGenerationRequest struct {
 
 func (x *GetActiveConfigGenerationRequest) Reset() {
 	*x = GetActiveConfigGenerationRequest{}
-	mi := &file_user_service_proto_msgTypes[43]
+	mi := &file_user_service_proto_msgTypes[32]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2855,7 +2237,7 @@ func (x *GetActiveConfigGenerationRequest) String() string {
 func (*GetActiveConfigGenerationRequest) ProtoMessage() {}
 
 func (x *GetActiveConfigGenerationRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_user_service_proto_msgTypes[43]
+	mi := &file_user_service_proto_msgTypes[32]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2868,7 +2250,7 @@ func (x *GetActiveConfigGenerationRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetActiveConfigGenerationRequest.ProtoReflect.Descriptor instead.
 func (*GetActiveConfigGenerationRequest) Descriptor() ([]byte, []int) {
-	return file_user_service_proto_rawDescGZIP(), []int{43}
+	return file_user_service_proto_rawDescGZIP(), []int{32}
 }
 
 func (x *GetActiveConfigGenerationRequest) GetWaitSeconds() int64 {
@@ -2906,7 +2288,7 @@ type GetActiveConfigGenerationResponse struct {
 
 func (x *GetActiveConfigGenerationResponse) Reset() {
 	*x = GetActiveConfigGenerationResponse{}
-	mi := &file_user_service_proto_msgTypes[44]
+	mi := &file_user_service_proto_msgTypes[33]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2918,7 +2300,7 @@ func (x *GetActiveConfigGenerationResponse) String() string {
 func (*GetActiveConfigGenerationResponse) ProtoMessage() {}
 
 func (x *GetActiveConfigGenerationResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_user_service_proto_msgTypes[44]
+	mi := &file_user_service_proto_msgTypes[33]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2931,7 +2313,7 @@ func (x *GetActiveConfigGenerationResponse) ProtoReflect() protoreflect.Message 
 
 // Deprecated: Use GetActiveConfigGenerationResponse.ProtoReflect.Descriptor instead.
 func (*GetActiveConfigGenerationResponse) Descriptor() ([]byte, []int) {
-	return file_user_service_proto_rawDescGZIP(), []int{44}
+	return file_user_service_proto_rawDescGZIP(), []int{33}
 }
 
 func (x *GetActiveConfigGenerationResponse) GetGeneration() *ConfigGeneration {
@@ -2962,7 +2344,7 @@ type ListConfigGenerationsRequest struct {
 
 func (x *ListConfigGenerationsRequest) Reset() {
 	*x = ListConfigGenerationsRequest{}
-	mi := &file_user_service_proto_msgTypes[45]
+	mi := &file_user_service_proto_msgTypes[34]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2974,7 +2356,7 @@ func (x *ListConfigGenerationsRequest) String() string {
 func (*ListConfigGenerationsRequest) ProtoMessage() {}
 
 func (x *ListConfigGenerationsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_user_service_proto_msgTypes[45]
+	mi := &file_user_service_proto_msgTypes[34]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2987,7 +2369,7 @@ func (x *ListConfigGenerationsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListConfigGenerationsRequest.ProtoReflect.Descriptor instead.
 func (*ListConfigGenerationsRequest) Descriptor() ([]byte, []int) {
-	return file_user_service_proto_rawDescGZIP(), []int{45}
+	return file_user_service_proto_rawDescGZIP(), []int{34}
 }
 
 func (x *ListConfigGenerationsRequest) GetBefore() int64 {
@@ -3015,7 +2397,7 @@ type ListConfigGenerationsResponse struct {
 
 func (x *ListConfigGenerationsResponse) Reset() {
 	*x = ListConfigGenerationsResponse{}
-	mi := &file_user_service_proto_msgTypes[46]
+	mi := &file_user_service_proto_msgTypes[35]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3027,7 +2409,7 @@ func (x *ListConfigGenerationsResponse) String() string {
 func (*ListConfigGenerationsResponse) ProtoMessage() {}
 
 func (x *ListConfigGenerationsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_user_service_proto_msgTypes[46]
+	mi := &file_user_service_proto_msgTypes[35]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3040,7 +2422,7 @@ func (x *ListConfigGenerationsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListConfigGenerationsResponse.ProtoReflect.Descriptor instead.
 func (*ListConfigGenerationsResponse) Descriptor() ([]byte, []int) {
-	return file_user_service_proto_rawDescGZIP(), []int{46}
+	return file_user_service_proto_rawDescGZIP(), []int{35}
 }
 
 func (x *ListConfigGenerationsResponse) GetGenerations() []*ConfigGeneration {
@@ -3063,7 +2445,7 @@ type GetSchemaRequest struct {
 
 func (x *GetSchemaRequest) Reset() {
 	*x = GetSchemaRequest{}
-	mi := &file_user_service_proto_msgTypes[47]
+	mi := &file_user_service_proto_msgTypes[36]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3075,7 +2457,7 @@ func (x *GetSchemaRequest) String() string {
 func (*GetSchemaRequest) ProtoMessage() {}
 
 func (x *GetSchemaRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_user_service_proto_msgTypes[47]
+	mi := &file_user_service_proto_msgTypes[36]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3088,7 +2470,7 @@ func (x *GetSchemaRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetSchemaRequest.ProtoReflect.Descriptor instead.
 func (*GetSchemaRequest) Descriptor() ([]byte, []int) {
-	return file_user_service_proto_rawDescGZIP(), []int{47}
+	return file_user_service_proto_rawDescGZIP(), []int{36}
 }
 
 func (x *GetSchemaRequest) GetName() string {
@@ -3119,7 +2501,7 @@ type GetSchemaResponse struct {
 
 func (x *GetSchemaResponse) Reset() {
 	*x = GetSchemaResponse{}
-	mi := &file_user_service_proto_msgTypes[48]
+	mi := &file_user_service_proto_msgTypes[37]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3131,7 +2513,7 @@ func (x *GetSchemaResponse) String() string {
 func (*GetSchemaResponse) ProtoMessage() {}
 
 func (x *GetSchemaResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_user_service_proto_msgTypes[48]
+	mi := &file_user_service_proto_msgTypes[37]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3144,7 +2526,7 @@ func (x *GetSchemaResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetSchemaResponse.ProtoReflect.Descriptor instead.
 func (*GetSchemaResponse) Descriptor() ([]byte, []int) {
-	return file_user_service_proto_rawDescGZIP(), []int{48}
+	return file_user_service_proto_rawDescGZIP(), []int{37}
 }
 
 func (x *GetSchemaResponse) GetVersion() string {
@@ -3183,7 +2565,7 @@ type Deprecation struct {
 
 func (x *Deprecation) Reset() {
 	*x = Deprecation{}
-	mi := &file_user_service_proto_msgTypes[49]
+	mi := &file_user_service_proto_msgTypes[38]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3195,7 +2577,7 @@ func (x *Deprecation) String() string {
 func (*Deprecation) ProtoMessage() {}
 
 func (x *Deprecation) ProtoReflect() protoreflect.Message {
-	mi := &file_user_service_proto_msgTypes[49]
+	mi := &file_user_service_proto_msgTypes[38]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3208,7 +2590,7 @@ func (x *Deprecation) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Deprecation.ProtoReflect.Descriptor instead.
 func (*Deprecation) Descriptor() ([]byte, []int) {
-	return file_user_service_proto_rawDescGZIP(), []int{49}
+	return file_user_service_proto_rawDescGZIP(), []int{38}
 }
 
 func (x *Deprecation) GetLabel() string {
@@ -3233,7 +2615,7 @@ type GetDeprecationsRequest struct {
 
 func (x *GetDeprecationsRequest) Reset() {
 	*x = GetDeprecationsRequest{}
-	mi := &file_user_service_proto_msgTypes[50]
+	mi := &file_user_service_proto_msgTypes[39]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3245,7 +2627,7 @@ func (x *GetDeprecationsRequest) String() string {
 func (*GetDeprecationsRequest) ProtoMessage() {}
 
 func (x *GetDeprecationsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_user_service_proto_msgTypes[50]
+	mi := &file_user_service_proto_msgTypes[39]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3258,7 +2640,7 @@ func (x *GetDeprecationsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetDeprecationsRequest.ProtoReflect.Descriptor instead.
 func (*GetDeprecationsRequest) Descriptor() ([]byte, []int) {
-	return file_user_service_proto_rawDescGZIP(), []int{50}
+	return file_user_service_proto_rawDescGZIP(), []int{39}
 }
 
 type GetDeprecationsResponse struct {
@@ -3271,7 +2653,7 @@ type GetDeprecationsResponse struct {
 
 func (x *GetDeprecationsResponse) Reset() {
 	*x = GetDeprecationsResponse{}
-	mi := &file_user_service_proto_msgTypes[51]
+	mi := &file_user_service_proto_msgTypes[40]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3283,7 +2665,7 @@ func (x *GetDeprecationsResponse) String() string {
 func (*GetDeprecationsResponse) ProtoMessage() {}
 
 func (x *GetDeprecationsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_user_service_proto_msgTypes[51]
+	mi := &file_user_service_proto_msgTypes[40]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3296,7 +2678,7 @@ func (x *GetDeprecationsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetDeprecationsResponse.ProtoReflect.Descriptor instead.
 func (*GetDeprecationsResponse) Descriptor() ([]byte, []int) {
-	return file_user_service_proto_rawDescGZIP(), []int{51}
+	return file_user_service_proto_rawDescGZIP(), []int{40}
 }
 
 func (x *GetDeprecationsResponse) GetDeprecations() []*Deprecation {
@@ -3316,7 +2698,7 @@ type UpdateDeprecationRequest struct {
 
 func (x *UpdateDeprecationRequest) Reset() {
 	*x = UpdateDeprecationRequest{}
-	mi := &file_user_service_proto_msgTypes[52]
+	mi := &file_user_service_proto_msgTypes[41]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3328,7 +2710,7 @@ func (x *UpdateDeprecationRequest) String() string {
 func (*UpdateDeprecationRequest) ProtoMessage() {}
 
 func (x *UpdateDeprecationRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_user_service_proto_msgTypes[52]
+	mi := &file_user_service_proto_msgTypes[41]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3341,7 +2723,7 @@ func (x *UpdateDeprecationRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateDeprecationRequest.ProtoReflect.Descriptor instead.
 func (*UpdateDeprecationRequest) Descriptor() ([]byte, []int) {
-	return file_user_service_proto_rawDescGZIP(), []int{52}
+	return file_user_service_proto_rawDescGZIP(), []int{41}
 }
 
 func (x *UpdateDeprecationRequest) GetDeprecation() *Deprecation {
@@ -3359,7 +2741,7 @@ type UpdateDeprecationResponse struct {
 
 func (x *UpdateDeprecationResponse) Reset() {
 	*x = UpdateDeprecationResponse{}
-	mi := &file_user_service_proto_msgTypes[53]
+	mi := &file_user_service_proto_msgTypes[42]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3371,7 +2753,7 @@ func (x *UpdateDeprecationResponse) String() string {
 func (*UpdateDeprecationResponse) ProtoMessage() {}
 
 func (x *UpdateDeprecationResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_user_service_proto_msgTypes[53]
+	mi := &file_user_service_proto_msgTypes[42]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3384,7 +2766,7 @@ func (x *UpdateDeprecationResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateDeprecationResponse.ProtoReflect.Descriptor instead.
 func (*UpdateDeprecationResponse) Descriptor() ([]byte, []int) {
-	return file_user_service_proto_rawDescGZIP(), []int{53}
+	return file_user_service_proto_rawDescGZIP(), []int{42}
 }
 
 // CommentThread is a thread of comments on a document.
@@ -3433,7 +2815,7 @@ type CommentThread struct {
 
 func (x *CommentThread) Reset() {
 	*x = CommentThread{}
-	mi := &file_user_service_proto_msgTypes[54]
+	mi := &file_user_service_proto_msgTypes[43]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3445,7 +2827,7 @@ func (x *CommentThread) String() string {
 func (*CommentThread) ProtoMessage() {}
 
 func (x *CommentThread) ProtoReflect() protoreflect.Message {
-	mi := &file_user_service_proto_msgTypes[54]
+	mi := &file_user_service_proto_msgTypes[43]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3458,7 +2840,7 @@ func (x *CommentThread) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CommentThread.ProtoReflect.Descriptor instead.
 func (*CommentThread) Descriptor() ([]byte, []int) {
-	return file_user_service_proto_rawDescGZIP(), []int{54}
+	return file_user_service_proto_rawDescGZIP(), []int{43}
 }
 
 func (x *CommentThread) GetUuid() string {
@@ -3571,7 +2953,7 @@ type Comment struct {
 
 func (x *Comment) Reset() {
 	*x = Comment{}
-	mi := &file_user_service_proto_msgTypes[55]
+	mi := &file_user_service_proto_msgTypes[44]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3583,7 +2965,7 @@ func (x *Comment) String() string {
 func (*Comment) ProtoMessage() {}
 
 func (x *Comment) ProtoReflect() protoreflect.Message {
-	mi := &file_user_service_proto_msgTypes[55]
+	mi := &file_user_service_proto_msgTypes[44]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3596,7 +2978,7 @@ func (x *Comment) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Comment.ProtoReflect.Descriptor instead.
 func (*Comment) Descriptor() ([]byte, []int) {
-	return file_user_service_proto_rawDescGZIP(), []int{55}
+	return file_user_service_proto_rawDescGZIP(), []int{44}
 }
 
 func (x *Comment) GetUuid() string {
@@ -3699,7 +3081,7 @@ type CreateCommentRequest struct {
 
 func (x *CreateCommentRequest) Reset() {
 	*x = CreateCommentRequest{}
-	mi := &file_user_service_proto_msgTypes[56]
+	mi := &file_user_service_proto_msgTypes[45]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3711,7 +3093,7 @@ func (x *CreateCommentRequest) String() string {
 func (*CreateCommentRequest) ProtoMessage() {}
 
 func (x *CreateCommentRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_user_service_proto_msgTypes[56]
+	mi := &file_user_service_proto_msgTypes[45]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3724,7 +3106,7 @@ func (x *CreateCommentRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateCommentRequest.ProtoReflect.Descriptor instead.
 func (*CreateCommentRequest) Descriptor() ([]byte, []int) {
-	return file_user_service_proto_rawDescGZIP(), []int{56}
+	return file_user_service_proto_rawDescGZIP(), []int{45}
 }
 
 func (x *CreateCommentRequest) GetUuid() string {
@@ -3775,7 +3157,7 @@ type CreateCommentResponse struct {
 
 func (x *CreateCommentResponse) Reset() {
 	*x = CreateCommentResponse{}
-	mi := &file_user_service_proto_msgTypes[57]
+	mi := &file_user_service_proto_msgTypes[46]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3787,7 +3169,7 @@ func (x *CreateCommentResponse) String() string {
 func (*CreateCommentResponse) ProtoMessage() {}
 
 func (x *CreateCommentResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_user_service_proto_msgTypes[57]
+	mi := &file_user_service_proto_msgTypes[46]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3800,7 +3182,7 @@ func (x *CreateCommentResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateCommentResponse.ProtoReflect.Descriptor instead.
 func (*CreateCommentResponse) Descriptor() ([]byte, []int) {
-	return file_user_service_proto_rawDescGZIP(), []int{57}
+	return file_user_service_proto_rawDescGZIP(), []int{46}
 }
 
 func (x *CreateCommentResponse) GetComment() *Comment {
@@ -3831,7 +3213,7 @@ type UpdateCommentRequest struct {
 
 func (x *UpdateCommentRequest) Reset() {
 	*x = UpdateCommentRequest{}
-	mi := &file_user_service_proto_msgTypes[58]
+	mi := &file_user_service_proto_msgTypes[47]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3843,7 +3225,7 @@ func (x *UpdateCommentRequest) String() string {
 func (*UpdateCommentRequest) ProtoMessage() {}
 
 func (x *UpdateCommentRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_user_service_proto_msgTypes[58]
+	mi := &file_user_service_proto_msgTypes[47]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3856,7 +3238,7 @@ func (x *UpdateCommentRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateCommentRequest.ProtoReflect.Descriptor instead.
 func (*UpdateCommentRequest) Descriptor() ([]byte, []int) {
-	return file_user_service_proto_rawDescGZIP(), []int{58}
+	return file_user_service_proto_rawDescGZIP(), []int{47}
 }
 
 func (x *UpdateCommentRequest) GetUuid() string {
@@ -3883,7 +3265,7 @@ type UpdateCommentResponse struct {
 
 func (x *UpdateCommentResponse) Reset() {
 	*x = UpdateCommentResponse{}
-	mi := &file_user_service_proto_msgTypes[59]
+	mi := &file_user_service_proto_msgTypes[48]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3895,7 +3277,7 @@ func (x *UpdateCommentResponse) String() string {
 func (*UpdateCommentResponse) ProtoMessage() {}
 
 func (x *UpdateCommentResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_user_service_proto_msgTypes[59]
+	mi := &file_user_service_proto_msgTypes[48]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3908,7 +3290,7 @@ func (x *UpdateCommentResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateCommentResponse.ProtoReflect.Descriptor instead.
 func (*UpdateCommentResponse) Descriptor() ([]byte, []int) {
-	return file_user_service_proto_rawDescGZIP(), []int{59}
+	return file_user_service_proto_rawDescGZIP(), []int{48}
 }
 
 func (x *UpdateCommentResponse) GetComment() *Comment {
@@ -3928,7 +3310,7 @@ type DeleteCommentRequest struct {
 
 func (x *DeleteCommentRequest) Reset() {
 	*x = DeleteCommentRequest{}
-	mi := &file_user_service_proto_msgTypes[60]
+	mi := &file_user_service_proto_msgTypes[49]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3940,7 +3322,7 @@ func (x *DeleteCommentRequest) String() string {
 func (*DeleteCommentRequest) ProtoMessage() {}
 
 func (x *DeleteCommentRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_user_service_proto_msgTypes[60]
+	mi := &file_user_service_proto_msgTypes[49]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3953,7 +3335,7 @@ func (x *DeleteCommentRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteCommentRequest.ProtoReflect.Descriptor instead.
 func (*DeleteCommentRequest) Descriptor() ([]byte, []int) {
-	return file_user_service_proto_rawDescGZIP(), []int{60}
+	return file_user_service_proto_rawDescGZIP(), []int{49}
 }
 
 func (x *DeleteCommentRequest) GetUuid() string {
@@ -3971,7 +3353,7 @@ type DeleteCommentResponse struct {
 
 func (x *DeleteCommentResponse) Reset() {
 	*x = DeleteCommentResponse{}
-	mi := &file_user_service_proto_msgTypes[61]
+	mi := &file_user_service_proto_msgTypes[50]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3983,7 +3365,7 @@ func (x *DeleteCommentResponse) String() string {
 func (*DeleteCommentResponse) ProtoMessage() {}
 
 func (x *DeleteCommentResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_user_service_proto_msgTypes[61]
+	mi := &file_user_service_proto_msgTypes[50]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3996,7 +3378,7 @@ func (x *DeleteCommentResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteCommentResponse.ProtoReflect.Descriptor instead.
 func (*DeleteCommentResponse) Descriptor() ([]byte, []int) {
-	return file_user_service_proto_rawDescGZIP(), []int{61}
+	return file_user_service_proto_rawDescGZIP(), []int{50}
 }
 
 type GetThreadRequest struct {
@@ -4009,7 +3391,7 @@ type GetThreadRequest struct {
 
 func (x *GetThreadRequest) Reset() {
 	*x = GetThreadRequest{}
-	mi := &file_user_service_proto_msgTypes[62]
+	mi := &file_user_service_proto_msgTypes[51]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4021,7 +3403,7 @@ func (x *GetThreadRequest) String() string {
 func (*GetThreadRequest) ProtoMessage() {}
 
 func (x *GetThreadRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_user_service_proto_msgTypes[62]
+	mi := &file_user_service_proto_msgTypes[51]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4034,7 +3416,7 @@ func (x *GetThreadRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetThreadRequest.ProtoReflect.Descriptor instead.
 func (*GetThreadRequest) Descriptor() ([]byte, []int) {
-	return file_user_service_proto_rawDescGZIP(), []int{62}
+	return file_user_service_proto_rawDescGZIP(), []int{51}
 }
 
 func (x *GetThreadRequest) GetUuid() string {
@@ -4054,7 +3436,7 @@ type GetThreadResponse struct {
 
 func (x *GetThreadResponse) Reset() {
 	*x = GetThreadResponse{}
-	mi := &file_user_service_proto_msgTypes[63]
+	mi := &file_user_service_proto_msgTypes[52]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4066,7 +3448,7 @@ func (x *GetThreadResponse) String() string {
 func (*GetThreadResponse) ProtoMessage() {}
 
 func (x *GetThreadResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_user_service_proto_msgTypes[63]
+	mi := &file_user_service_proto_msgTypes[52]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4079,7 +3461,7 @@ func (x *GetThreadResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetThreadResponse.ProtoReflect.Descriptor instead.
 func (*GetThreadResponse) Descriptor() ([]byte, []int) {
-	return file_user_service_proto_rawDescGZIP(), []int{63}
+	return file_user_service_proto_rawDescGZIP(), []int{52}
 }
 
 func (x *GetThreadResponse) GetThread() *CommentThread {
@@ -4102,7 +3484,7 @@ type ListThreadsRequest struct {
 
 func (x *ListThreadsRequest) Reset() {
 	*x = ListThreadsRequest{}
-	mi := &file_user_service_proto_msgTypes[64]
+	mi := &file_user_service_proto_msgTypes[53]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4114,7 +3496,7 @@ func (x *ListThreadsRequest) String() string {
 func (*ListThreadsRequest) ProtoMessage() {}
 
 func (x *ListThreadsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_user_service_proto_msgTypes[64]
+	mi := &file_user_service_proto_msgTypes[53]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4127,7 +3509,7 @@ func (x *ListThreadsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListThreadsRequest.ProtoReflect.Descriptor instead.
 func (*ListThreadsRequest) Descriptor() ([]byte, []int) {
-	return file_user_service_proto_rawDescGZIP(), []int{64}
+	return file_user_service_proto_rawDescGZIP(), []int{53}
 }
 
 func (x *ListThreadsRequest) GetDocumentUuid() string {
@@ -4155,7 +3537,7 @@ type ListThreadsResponse struct {
 
 func (x *ListThreadsResponse) Reset() {
 	*x = ListThreadsResponse{}
-	mi := &file_user_service_proto_msgTypes[65]
+	mi := &file_user_service_proto_msgTypes[54]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4167,7 +3549,7 @@ func (x *ListThreadsResponse) String() string {
 func (*ListThreadsResponse) ProtoMessage() {}
 
 func (x *ListThreadsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_user_service_proto_msgTypes[65]
+	mi := &file_user_service_proto_msgTypes[54]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4180,7 +3562,7 @@ func (x *ListThreadsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListThreadsResponse.ProtoReflect.Descriptor instead.
 func (*ListThreadsResponse) Descriptor() ([]byte, []int) {
-	return file_user_service_proto_rawDescGZIP(), []int{65}
+	return file_user_service_proto_rawDescGZIP(), []int{54}
 }
 
 func (x *ListThreadsResponse) GetThreads() []*CommentThread {
@@ -4200,7 +3582,7 @@ type ResolveThreadRequest struct {
 
 func (x *ResolveThreadRequest) Reset() {
 	*x = ResolveThreadRequest{}
-	mi := &file_user_service_proto_msgTypes[66]
+	mi := &file_user_service_proto_msgTypes[55]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4212,7 +3594,7 @@ func (x *ResolveThreadRequest) String() string {
 func (*ResolveThreadRequest) ProtoMessage() {}
 
 func (x *ResolveThreadRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_user_service_proto_msgTypes[66]
+	mi := &file_user_service_proto_msgTypes[55]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4225,7 +3607,7 @@ func (x *ResolveThreadRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ResolveThreadRequest.ProtoReflect.Descriptor instead.
 func (*ResolveThreadRequest) Descriptor() ([]byte, []int) {
-	return file_user_service_proto_rawDescGZIP(), []int{66}
+	return file_user_service_proto_rawDescGZIP(), []int{55}
 }
 
 func (x *ResolveThreadRequest) GetUuid() string {
@@ -4245,7 +3627,7 @@ type ResolveThreadResponse struct {
 
 func (x *ResolveThreadResponse) Reset() {
 	*x = ResolveThreadResponse{}
-	mi := &file_user_service_proto_msgTypes[67]
+	mi := &file_user_service_proto_msgTypes[56]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4257,7 +3639,7 @@ func (x *ResolveThreadResponse) String() string {
 func (*ResolveThreadResponse) ProtoMessage() {}
 
 func (x *ResolveThreadResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_user_service_proto_msgTypes[67]
+	mi := &file_user_service_proto_msgTypes[56]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4270,7 +3652,7 @@ func (x *ResolveThreadResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ResolveThreadResponse.ProtoReflect.Descriptor instead.
 func (*ResolveThreadResponse) Descriptor() ([]byte, []int) {
-	return file_user_service_proto_rawDescGZIP(), []int{67}
+	return file_user_service_proto_rawDescGZIP(), []int{56}
 }
 
 func (x *ResolveThreadResponse) GetThread() *CommentThread {
@@ -4290,7 +3672,7 @@ type ReopenThreadRequest struct {
 
 func (x *ReopenThreadRequest) Reset() {
 	*x = ReopenThreadRequest{}
-	mi := &file_user_service_proto_msgTypes[68]
+	mi := &file_user_service_proto_msgTypes[57]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4302,7 +3684,7 @@ func (x *ReopenThreadRequest) String() string {
 func (*ReopenThreadRequest) ProtoMessage() {}
 
 func (x *ReopenThreadRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_user_service_proto_msgTypes[68]
+	mi := &file_user_service_proto_msgTypes[57]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4315,7 +3697,7 @@ func (x *ReopenThreadRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReopenThreadRequest.ProtoReflect.Descriptor instead.
 func (*ReopenThreadRequest) Descriptor() ([]byte, []int) {
-	return file_user_service_proto_rawDescGZIP(), []int{68}
+	return file_user_service_proto_rawDescGZIP(), []int{57}
 }
 
 func (x *ReopenThreadRequest) GetUuid() string {
@@ -4335,7 +3717,7 @@ type ReopenThreadResponse struct {
 
 func (x *ReopenThreadResponse) Reset() {
 	*x = ReopenThreadResponse{}
-	mi := &file_user_service_proto_msgTypes[69]
+	mi := &file_user_service_proto_msgTypes[58]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4347,7 +3729,7 @@ func (x *ReopenThreadResponse) String() string {
 func (*ReopenThreadResponse) ProtoMessage() {}
 
 func (x *ReopenThreadResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_user_service_proto_msgTypes[69]
+	mi := &file_user_service_proto_msgTypes[58]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4360,7 +3742,7 @@ func (x *ReopenThreadResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReopenThreadResponse.ProtoReflect.Descriptor instead.
 func (*ReopenThreadResponse) Descriptor() ([]byte, []int) {
-	return file_user_service_proto_rawDescGZIP(), []int{69}
+	return file_user_service_proto_rawDescGZIP(), []int{58}
 }
 
 func (x *ReopenThreadResponse) GetThread() *CommentThread {
@@ -4396,7 +3778,7 @@ type Mention struct {
 
 func (x *Mention) Reset() {
 	*x = Mention{}
-	mi := &file_user_service_proto_msgTypes[70]
+	mi := &file_user_service_proto_msgTypes[59]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4408,7 +3790,7 @@ func (x *Mention) String() string {
 func (*Mention) ProtoMessage() {}
 
 func (x *Mention) ProtoReflect() protoreflect.Message {
-	mi := &file_user_service_proto_msgTypes[70]
+	mi := &file_user_service_proto_msgTypes[59]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4421,7 +3803,7 @@ func (x *Mention) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Mention.ProtoReflect.Descriptor instead.
 func (*Mention) Descriptor() ([]byte, []int) {
-	return file_user_service_proto_rawDescGZIP(), []int{70}
+	return file_user_service_proto_rawDescGZIP(), []int{59}
 }
 
 func (x *Mention) GetCommentUuid() string {
@@ -4481,7 +3863,7 @@ type ListMentionsRequest struct {
 
 func (x *ListMentionsRequest) Reset() {
 	*x = ListMentionsRequest{}
-	mi := &file_user_service_proto_msgTypes[71]
+	mi := &file_user_service_proto_msgTypes[60]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4493,7 +3875,7 @@ func (x *ListMentionsRequest) String() string {
 func (*ListMentionsRequest) ProtoMessage() {}
 
 func (x *ListMentionsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_user_service_proto_msgTypes[71]
+	mi := &file_user_service_proto_msgTypes[60]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4506,7 +3888,7 @@ func (x *ListMentionsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListMentionsRequest.ProtoReflect.Descriptor instead.
 func (*ListMentionsRequest) Descriptor() ([]byte, []int) {
-	return file_user_service_proto_rawDescGZIP(), []int{71}
+	return file_user_service_proto_rawDescGZIP(), []int{60}
 }
 
 func (x *ListMentionsRequest) GetBefore() string {
@@ -4533,7 +3915,7 @@ type ListMentionsResponse struct {
 
 func (x *ListMentionsResponse) Reset() {
 	*x = ListMentionsResponse{}
-	mi := &file_user_service_proto_msgTypes[72]
+	mi := &file_user_service_proto_msgTypes[61]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4545,7 +3927,7 @@ func (x *ListMentionsResponse) String() string {
 func (*ListMentionsResponse) ProtoMessage() {}
 
 func (x *ListMentionsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_user_service_proto_msgTypes[72]
+	mi := &file_user_service_proto_msgTypes[61]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4558,7 +3940,7 @@ func (x *ListMentionsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListMentionsResponse.ProtoReflect.Descriptor instead.
 func (*ListMentionsResponse) Descriptor() ([]byte, []int) {
-	return file_user_service_proto_rawDescGZIP(), []int{72}
+	return file_user_service_proto_rawDescGZIP(), []int{61}
 }
 
 func (x *ListMentionsResponse) GetMentions() []*Mention {
@@ -4674,12 +4056,7 @@ const file_user_service_proto_rawDesc = "" +
 	"\fPayloadEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
 	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"\x15\n" +
-	"\x13PushMessageResponse\"d\n" +
-	"\x17PushInboxMessageRequest\x12\x1c\n" +
-	"\trecipient\x18\x01 \x01(\tR\trecipient\x12+\n" +
-	"\apayload\x18\x02 \x01(\v2\x11.newsdoc.DocumentR\apayload\"*\n" +
-	"\x18PushInboxMessageResponse\x12\x0e\n" +
-	"\x02id\x18\x01 \x01(\x03R\x02id\"0\n" +
+	"\x13PushMessageResponse\"0\n" +
 	"\x13PollMessagesRequest\x12\x19\n" +
 	"\bafter_id\x18\x01 \x01(\x03R\aafterId\"c\n" +
 	"\x14PollMessagesResponse\x12\x17\n" +
@@ -4697,37 +4074,7 @@ const file_user_service_proto_rawDesc = "" +
 	"\apayload\x18\b \x03(\v2#.elephant.user.Message.PayloadEntryR\apayload\x1a:\n" +
 	"\fPayloadEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
-	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"I\n" +
-	"\x18PollInboxMessagesRequest\x12\x19\n" +
-	"\bafter_id\x18\x01 \x01(\x03R\aafterId\x12\x12\n" +
-	"\x04size\x18\x02 \x01(\x03R\x04size\"m\n" +
-	"\x19PollInboxMessagesResponse\x12\x17\n" +
-	"\alast_id\x18\x01 \x01(\x03R\x06lastId\x127\n" +
-	"\bmessages\x18\x02 \x03(\v2\x1b.elephant.user.InboxMessageR\bmessages\"\xd5\x01\n" +
-	"\fInboxMessage\x12\x1c\n" +
-	"\trecipient\x18\x01 \x01(\tR\trecipient\x12\x0e\n" +
-	"\x02id\x18\x02 \x01(\x03R\x02id\x12\x18\n" +
-	"\acreated\x18\x03 \x01(\tR\acreated\x12\x1d\n" +
-	"\n" +
-	"created_by\x18\x04 \x01(\tR\tcreatedBy\x12\x18\n" +
-	"\aupdated\x18\x05 \x01(\tR\aupdated\x12\x17\n" +
-	"\ais_read\x18\x06 \x01(\bR\x06isRead\x12+\n" +
-	"\apayload\x18\a \x01(\v2\x11.newsdoc.DocumentR\apayload\"K\n" +
-	"\x18ListInboxMessagesRequest\x12\x1b\n" +
-	"\tbefore_id\x18\x01 \x01(\x03R\bbeforeId\x12\x12\n" +
-	"\x04size\x18\x02 \x01(\x03R\x04size\"\x92\x01\n" +
-	"\x19ListInboxMessagesResponse\x12\x1b\n" +
-	"\tlatest_id\x18\x01 \x01(\x03R\blatestId\x12\x1f\n" +
-	"\vearliest_id\x18\x02 \x01(\x03R\n" +
-	"earliestId\x127\n" +
-	"\bmessages\x18\x03 \x03(\v2\x1b.elephant.user.InboxMessageR\bmessages\"D\n" +
-	"\x19UpdateInboxMessageRequest\x12\x0e\n" +
-	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x17\n" +
-	"\ais_read\x18\x02 \x01(\bR\x06isRead\"\x1c\n" +
-	"\x1aUpdateInboxMessageResponse\"+\n" +
-	"\x19DeleteInboxMessageRequest\x12\x0e\n" +
-	"\x02id\x18\x01 \x01(\x03R\x02id\"\x1c\n" +
-	"\x1aDeleteInboxMessageResponse\"\x8c\x01\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"\x8c\x01\n" +
 	"\x16ConfigGenerationSchema\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x18\n" +
 	"\aversion\x18\x02 \x01(\tR\aversion\x12\x12\n" +
@@ -4869,13 +4216,13 @@ const file_user_service_proto_rawDesc = "" +
 	"\fResourceKind\x12\x1d\n" +
 	"\x19RESOURCE_KIND_UNSPECIFIED\x10\x00\x12\x1a\n" +
 	"\x16RESOURCE_KIND_DOCUMENT\x10\x01\x12\x1a\n" +
-	"\x16RESOURCE_KIND_PROPERTY\x10\x02*\xb7\x01\n" +
+	"\x16RESOURCE_KIND_PROPERTY\x10\x02*\xb4\x01\n" +
 	"\vSchemaUsage\x12\x1c\n" +
 	"\x18SCHEMA_USAGE_UNSPECIFIED\x10\x00\x12\x1a\n" +
 	"\x16SCHEMA_USAGE_EDITORIAL\x10\x01\x12\x1d\n" +
 	"\x19SCHEMA_USAGE_DISTRIBUTION\x10\x02\x12\x19\n" +
-	"\x15SCHEMA_USAGE_SETTINGS\x10\x03\x12\x19\n" +
-	"\x15SCHEMA_USAGE_MESSAGES\x10\x04\x12\x19\n" +
+	"\x15SCHEMA_USAGE_SETTINGS\x10\x03\x12\x16\n" +
+	"\x12SCHEMA_USAGE_INBOX\x10\x04\x12\x19\n" +
 	"\x15SCHEMA_USAGE_COMMENTS\x10\x052\xf0\x05\n" +
 	"\bSettings\x12T\n" +
 	"\vGetDocument\x12!.elephant.user.GetDocumentRequest\x1a\".elephant.user.GetDocumentResponse\x12Z\n" +
@@ -4885,15 +4232,10 @@ const file_user_service_proto_rawDesc = "" +
 	"\rGetProperties\x12#.elephant.user.GetPropertiesRequest\x1a$.elephant.user.GetPropertiesResponse\x12Z\n" +
 	"\rSetProperties\x12#.elephant.user.SetPropertiesRequest\x1a$.elephant.user.SetPropertiesResponse\x12c\n" +
 	"\x10DeleteProperties\x12&.elephant.user.DeletePropertiesRequest\x1a'.elephant.user.DeletePropertiesResponse\x12W\n" +
-	"\fPollEventLog\x12\".elephant.user.PollEventLogRequest\x1a#.elephant.user.PollEventLogResponse2\xc4\x05\n" +
+	"\fPollEventLog\x12\".elephant.user.PollEventLogRequest\x1a#.elephant.user.PollEventLogResponse2\xb9\x01\n" +
 	"\bMessages\x12T\n" +
-	"\vPushMessage\x12!.elephant.user.PushMessageRequest\x1a\".elephant.user.PushMessageResponse\x12c\n" +
-	"\x10PushInboxMessage\x12&.elephant.user.PushInboxMessageRequest\x1a'.elephant.user.PushInboxMessageResponse\x12W\n" +
-	"\fPollMessages\x12\".elephant.user.PollMessagesRequest\x1a#.elephant.user.PollMessagesResponse\x12f\n" +
-	"\x11PollInboxMessages\x12'.elephant.user.PollInboxMessagesRequest\x1a(.elephant.user.PollInboxMessagesResponse\x12f\n" +
-	"\x11ListInboxMessages\x12'.elephant.user.ListInboxMessagesRequest\x1a(.elephant.user.ListInboxMessagesResponse\x12i\n" +
-	"\x12UpdateInboxMessage\x12(.elephant.user.UpdateInboxMessageRequest\x1a).elephant.user.UpdateInboxMessageResponse\x12i\n" +
-	"\x12DeleteInboxMessage\x12(.elephant.user.DeleteInboxMessageRequest\x1a).elephant.user.DeleteInboxMessageResponse2\x97\x06\n" +
+	"\vPushMessage\x12!.elephant.user.PushMessageRequest\x1a\".elephant.user.PushMessageResponse\x12W\n" +
+	"\fPollMessages\x12\".elephant.user.PollMessagesRequest\x1a#.elephant.user.PollMessagesResponse2\x97\x06\n" +
 	"\rConfiguration\x12{\n" +
 	"\x18RegisterConfigGeneration\x12..elephant.user.RegisterConfigGenerationRequest\x1a/.elephant.user.RegisterConfigGenerationResponse\x12{\n" +
 	"\x18ActivateConfigGeneration\x12..elephant.user.ActivateConfigGenerationRequest\x1a/.elephant.user.ActivateConfigGenerationResponse\x12~\n" +
@@ -4925,7 +4267,7 @@ func file_user_service_proto_rawDescGZIP() []byte {
 }
 
 var file_user_service_proto_enumTypes = make([]protoimpl.EnumInfo, 3)
-var file_user_service_proto_msgTypes = make([]protoimpl.MessageInfo, 75)
+var file_user_service_proto_msgTypes = make([]protoimpl.MessageInfo, 64)
 var file_user_service_proto_goTypes = []any{
 	(EventLogEntryType)(0),                    // 0: elephant.user.EventLogEntryType
 	(ResourceKind)(0),                         // 1: elephant.user.ResourceKind
@@ -4953,165 +4295,140 @@ var file_user_service_proto_goTypes = []any{
 	(*EventLogEntry)(nil),                     // 23: elephant.user.EventLogEntry
 	(*PushMessageRequest)(nil),                // 24: elephant.user.PushMessageRequest
 	(*PushMessageResponse)(nil),               // 25: elephant.user.PushMessageResponse
-	(*PushInboxMessageRequest)(nil),           // 26: elephant.user.PushInboxMessageRequest
-	(*PushInboxMessageResponse)(nil),          // 27: elephant.user.PushInboxMessageResponse
-	(*PollMessagesRequest)(nil),               // 28: elephant.user.PollMessagesRequest
-	(*PollMessagesResponse)(nil),              // 29: elephant.user.PollMessagesResponse
-	(*Message)(nil),                           // 30: elephant.user.Message
-	(*PollInboxMessagesRequest)(nil),          // 31: elephant.user.PollInboxMessagesRequest
-	(*PollInboxMessagesResponse)(nil),         // 32: elephant.user.PollInboxMessagesResponse
-	(*InboxMessage)(nil),                      // 33: elephant.user.InboxMessage
-	(*ListInboxMessagesRequest)(nil),          // 34: elephant.user.ListInboxMessagesRequest
-	(*ListInboxMessagesResponse)(nil),         // 35: elephant.user.ListInboxMessagesResponse
-	(*UpdateInboxMessageRequest)(nil),         // 36: elephant.user.UpdateInboxMessageRequest
-	(*UpdateInboxMessageResponse)(nil),        // 37: elephant.user.UpdateInboxMessageResponse
-	(*DeleteInboxMessageRequest)(nil),         // 38: elephant.user.DeleteInboxMessageRequest
-	(*DeleteInboxMessageResponse)(nil),        // 39: elephant.user.DeleteInboxMessageResponse
-	(*ConfigGenerationSchema)(nil),            // 40: elephant.user.ConfigGenerationSchema
-	(*ConfigGeneration)(nil),                  // 41: elephant.user.ConfigGeneration
-	(*RegisterConfigGenerationRequest)(nil),   // 42: elephant.user.RegisterConfigGenerationRequest
-	(*RegisterConfigGenerationResponse)(nil),  // 43: elephant.user.RegisterConfigGenerationResponse
-	(*ActivateConfigGenerationRequest)(nil),   // 44: elephant.user.ActivateConfigGenerationRequest
-	(*ActivateConfigGenerationResponse)(nil),  // 45: elephant.user.ActivateConfigGenerationResponse
-	(*GetActiveConfigGenerationRequest)(nil),  // 46: elephant.user.GetActiveConfigGenerationRequest
-	(*GetActiveConfigGenerationResponse)(nil), // 47: elephant.user.GetActiveConfigGenerationResponse
-	(*ListConfigGenerationsRequest)(nil),      // 48: elephant.user.ListConfigGenerationsRequest
-	(*ListConfigGenerationsResponse)(nil),     // 49: elephant.user.ListConfigGenerationsResponse
-	(*GetSchemaRequest)(nil),                  // 50: elephant.user.GetSchemaRequest
-	(*GetSchemaResponse)(nil),                 // 51: elephant.user.GetSchemaResponse
-	(*Deprecation)(nil),                       // 52: elephant.user.Deprecation
-	(*GetDeprecationsRequest)(nil),            // 53: elephant.user.GetDeprecationsRequest
-	(*GetDeprecationsResponse)(nil),           // 54: elephant.user.GetDeprecationsResponse
-	(*UpdateDeprecationRequest)(nil),          // 55: elephant.user.UpdateDeprecationRequest
-	(*UpdateDeprecationResponse)(nil),         // 56: elephant.user.UpdateDeprecationResponse
-	(*CommentThread)(nil),                     // 57: elephant.user.CommentThread
-	(*Comment)(nil),                           // 58: elephant.user.Comment
-	(*CreateCommentRequest)(nil),              // 59: elephant.user.CreateCommentRequest
-	(*CreateCommentResponse)(nil),             // 60: elephant.user.CreateCommentResponse
-	(*UpdateCommentRequest)(nil),              // 61: elephant.user.UpdateCommentRequest
-	(*UpdateCommentResponse)(nil),             // 62: elephant.user.UpdateCommentResponse
-	(*DeleteCommentRequest)(nil),              // 63: elephant.user.DeleteCommentRequest
-	(*DeleteCommentResponse)(nil),             // 64: elephant.user.DeleteCommentResponse
-	(*GetThreadRequest)(nil),                  // 65: elephant.user.GetThreadRequest
-	(*GetThreadResponse)(nil),                 // 66: elephant.user.GetThreadResponse
-	(*ListThreadsRequest)(nil),                // 67: elephant.user.ListThreadsRequest
-	(*ListThreadsResponse)(nil),               // 68: elephant.user.ListThreadsResponse
-	(*ResolveThreadRequest)(nil),              // 69: elephant.user.ResolveThreadRequest
-	(*ResolveThreadResponse)(nil),             // 70: elephant.user.ResolveThreadResponse
-	(*ReopenThreadRequest)(nil),               // 71: elephant.user.ReopenThreadRequest
-	(*ReopenThreadResponse)(nil),              // 72: elephant.user.ReopenThreadResponse
-	(*Mention)(nil),                           // 73: elephant.user.Mention
-	(*ListMentionsRequest)(nil),               // 74: elephant.user.ListMentionsRequest
-	(*ListMentionsResponse)(nil),              // 75: elephant.user.ListMentionsResponse
-	nil,                                       // 76: elephant.user.PushMessageRequest.PayloadEntry
-	nil,                                       // 77: elephant.user.Message.PayloadEntry
-	(*newsdoc.Document)(nil),                  // 78: newsdoc.Document
+	(*PollMessagesRequest)(nil),               // 26: elephant.user.PollMessagesRequest
+	(*PollMessagesResponse)(nil),              // 27: elephant.user.PollMessagesResponse
+	(*Message)(nil),                           // 28: elephant.user.Message
+	(*ConfigGenerationSchema)(nil),            // 29: elephant.user.ConfigGenerationSchema
+	(*ConfigGeneration)(nil),                  // 30: elephant.user.ConfigGeneration
+	(*RegisterConfigGenerationRequest)(nil),   // 31: elephant.user.RegisterConfigGenerationRequest
+	(*RegisterConfigGenerationResponse)(nil),  // 32: elephant.user.RegisterConfigGenerationResponse
+	(*ActivateConfigGenerationRequest)(nil),   // 33: elephant.user.ActivateConfigGenerationRequest
+	(*ActivateConfigGenerationResponse)(nil),  // 34: elephant.user.ActivateConfigGenerationResponse
+	(*GetActiveConfigGenerationRequest)(nil),  // 35: elephant.user.GetActiveConfigGenerationRequest
+	(*GetActiveConfigGenerationResponse)(nil), // 36: elephant.user.GetActiveConfigGenerationResponse
+	(*ListConfigGenerationsRequest)(nil),      // 37: elephant.user.ListConfigGenerationsRequest
+	(*ListConfigGenerationsResponse)(nil),     // 38: elephant.user.ListConfigGenerationsResponse
+	(*GetSchemaRequest)(nil),                  // 39: elephant.user.GetSchemaRequest
+	(*GetSchemaResponse)(nil),                 // 40: elephant.user.GetSchemaResponse
+	(*Deprecation)(nil),                       // 41: elephant.user.Deprecation
+	(*GetDeprecationsRequest)(nil),            // 42: elephant.user.GetDeprecationsRequest
+	(*GetDeprecationsResponse)(nil),           // 43: elephant.user.GetDeprecationsResponse
+	(*UpdateDeprecationRequest)(nil),          // 44: elephant.user.UpdateDeprecationRequest
+	(*UpdateDeprecationResponse)(nil),         // 45: elephant.user.UpdateDeprecationResponse
+	(*CommentThread)(nil),                     // 46: elephant.user.CommentThread
+	(*Comment)(nil),                           // 47: elephant.user.Comment
+	(*CreateCommentRequest)(nil),              // 48: elephant.user.CreateCommentRequest
+	(*CreateCommentResponse)(nil),             // 49: elephant.user.CreateCommentResponse
+	(*UpdateCommentRequest)(nil),              // 50: elephant.user.UpdateCommentRequest
+	(*UpdateCommentResponse)(nil),             // 51: elephant.user.UpdateCommentResponse
+	(*DeleteCommentRequest)(nil),              // 52: elephant.user.DeleteCommentRequest
+	(*DeleteCommentResponse)(nil),             // 53: elephant.user.DeleteCommentResponse
+	(*GetThreadRequest)(nil),                  // 54: elephant.user.GetThreadRequest
+	(*GetThreadResponse)(nil),                 // 55: elephant.user.GetThreadResponse
+	(*ListThreadsRequest)(nil),                // 56: elephant.user.ListThreadsRequest
+	(*ListThreadsResponse)(nil),               // 57: elephant.user.ListThreadsResponse
+	(*ResolveThreadRequest)(nil),              // 58: elephant.user.ResolveThreadRequest
+	(*ResolveThreadResponse)(nil),             // 59: elephant.user.ResolveThreadResponse
+	(*ReopenThreadRequest)(nil),               // 60: elephant.user.ReopenThreadRequest
+	(*ReopenThreadResponse)(nil),              // 61: elephant.user.ReopenThreadResponse
+	(*Mention)(nil),                           // 62: elephant.user.Mention
+	(*ListMentionsRequest)(nil),               // 63: elephant.user.ListMentionsRequest
+	(*ListMentionsResponse)(nil),              // 64: elephant.user.ListMentionsResponse
+	nil,                                       // 65: elephant.user.PushMessageRequest.PayloadEntry
+	nil,                                       // 66: elephant.user.Message.PayloadEntry
+	(*newsdoc.Document)(nil),                  // 67: newsdoc.Document
 }
 var file_user_service_proto_depIdxs = []int32{
 	5,  // 0: elephant.user.GetDocumentResponse.document:type_name -> elephant.user.Document
-	78, // 1: elephant.user.Document.payload:type_name -> newsdoc.Document
+	67, // 1: elephant.user.Document.payload:type_name -> newsdoc.Document
 	5,  // 2: elephant.user.ListDocumentsResponse.documents:type_name -> elephant.user.Document
-	78, // 3: elephant.user.UpdateDocumentRequest.payload:type_name -> newsdoc.Document
+	67, // 3: elephant.user.UpdateDocumentRequest.payload:type_name -> newsdoc.Document
 	12, // 4: elephant.user.GetPropertiesResponse.properties:type_name -> elephant.user.Property
 	15, // 5: elephant.user.SetPropertiesRequest.properties:type_name -> elephant.user.PropertyUpdate
 	18, // 6: elephant.user.DeletePropertiesRequest.properties:type_name -> elephant.user.PropertyDelete
 	23, // 7: elephant.user.PollEventLogResponse.entries:type_name -> elephant.user.EventLogEntry
 	0,  // 8: elephant.user.EventLogEntry.type:type_name -> elephant.user.EventLogEntryType
 	1,  // 9: elephant.user.EventLogEntry.kind:type_name -> elephant.user.ResourceKind
-	76, // 10: elephant.user.PushMessageRequest.payload:type_name -> elephant.user.PushMessageRequest.PayloadEntry
-	78, // 11: elephant.user.PushInboxMessageRequest.payload:type_name -> newsdoc.Document
-	30, // 12: elephant.user.PollMessagesResponse.messages:type_name -> elephant.user.Message
-	77, // 13: elephant.user.Message.payload:type_name -> elephant.user.Message.PayloadEntry
-	33, // 14: elephant.user.PollInboxMessagesResponse.messages:type_name -> elephant.user.InboxMessage
-	78, // 15: elephant.user.InboxMessage.payload:type_name -> newsdoc.Document
-	33, // 16: elephant.user.ListInboxMessagesResponse.messages:type_name -> elephant.user.InboxMessage
-	2,  // 17: elephant.user.ConfigGenerationSchema.usage:type_name -> elephant.user.SchemaUsage
-	40, // 18: elephant.user.ConfigGeneration.schemas:type_name -> elephant.user.ConfigGenerationSchema
-	40, // 19: elephant.user.RegisterConfigGenerationRequest.schemas:type_name -> elephant.user.ConfigGenerationSchema
-	41, // 20: elephant.user.RegisterConfigGenerationResponse.generation:type_name -> elephant.user.ConfigGeneration
-	41, // 21: elephant.user.ActivateConfigGenerationResponse.generation:type_name -> elephant.user.ConfigGeneration
-	41, // 22: elephant.user.GetActiveConfigGenerationResponse.generation:type_name -> elephant.user.ConfigGeneration
-	41, // 23: elephant.user.ListConfigGenerationsResponse.generations:type_name -> elephant.user.ConfigGeneration
-	2,  // 24: elephant.user.GetSchemaResponse.usage:type_name -> elephant.user.SchemaUsage
-	52, // 25: elephant.user.GetDeprecationsResponse.deprecations:type_name -> elephant.user.Deprecation
-	52, // 26: elephant.user.UpdateDeprecationRequest.deprecation:type_name -> elephant.user.Deprecation
-	58, // 27: elephant.user.CommentThread.comments:type_name -> elephant.user.Comment
-	78, // 28: elephant.user.Comment.payload:type_name -> newsdoc.Document
-	78, // 29: elephant.user.CreateCommentRequest.payload:type_name -> newsdoc.Document
-	58, // 30: elephant.user.CreateCommentResponse.comment:type_name -> elephant.user.Comment
-	57, // 31: elephant.user.CreateCommentResponse.thread:type_name -> elephant.user.CommentThread
-	78, // 32: elephant.user.UpdateCommentRequest.payload:type_name -> newsdoc.Document
-	58, // 33: elephant.user.UpdateCommentResponse.comment:type_name -> elephant.user.Comment
-	57, // 34: elephant.user.GetThreadResponse.thread:type_name -> elephant.user.CommentThread
-	57, // 35: elephant.user.ListThreadsResponse.threads:type_name -> elephant.user.CommentThread
-	57, // 36: elephant.user.ResolveThreadResponse.thread:type_name -> elephant.user.CommentThread
-	57, // 37: elephant.user.ReopenThreadResponse.thread:type_name -> elephant.user.CommentThread
-	73, // 38: elephant.user.ListMentionsResponse.mentions:type_name -> elephant.user.Mention
-	3,  // 39: elephant.user.Settings.GetDocument:input_type -> elephant.user.GetDocumentRequest
-	6,  // 40: elephant.user.Settings.ListDocuments:input_type -> elephant.user.ListDocumentsRequest
-	8,  // 41: elephant.user.Settings.UpdateDocument:input_type -> elephant.user.UpdateDocumentRequest
-	10, // 42: elephant.user.Settings.DeleteDocument:input_type -> elephant.user.DeleteDocumentRequest
-	13, // 43: elephant.user.Settings.GetProperties:input_type -> elephant.user.GetPropertiesRequest
-	16, // 44: elephant.user.Settings.SetProperties:input_type -> elephant.user.SetPropertiesRequest
-	19, // 45: elephant.user.Settings.DeleteProperties:input_type -> elephant.user.DeletePropertiesRequest
-	21, // 46: elephant.user.Settings.PollEventLog:input_type -> elephant.user.PollEventLogRequest
-	24, // 47: elephant.user.Messages.PushMessage:input_type -> elephant.user.PushMessageRequest
-	26, // 48: elephant.user.Messages.PushInboxMessage:input_type -> elephant.user.PushInboxMessageRequest
-	28, // 49: elephant.user.Messages.PollMessages:input_type -> elephant.user.PollMessagesRequest
-	31, // 50: elephant.user.Messages.PollInboxMessages:input_type -> elephant.user.PollInboxMessagesRequest
-	34, // 51: elephant.user.Messages.ListInboxMessages:input_type -> elephant.user.ListInboxMessagesRequest
-	36, // 52: elephant.user.Messages.UpdateInboxMessage:input_type -> elephant.user.UpdateInboxMessageRequest
-	38, // 53: elephant.user.Messages.DeleteInboxMessage:input_type -> elephant.user.DeleteInboxMessageRequest
-	42, // 54: elephant.user.Configuration.RegisterConfigGeneration:input_type -> elephant.user.RegisterConfigGenerationRequest
-	44, // 55: elephant.user.Configuration.ActivateConfigGeneration:input_type -> elephant.user.ActivateConfigGenerationRequest
-	46, // 56: elephant.user.Configuration.GetActiveConfigGeneration:input_type -> elephant.user.GetActiveConfigGenerationRequest
-	48, // 57: elephant.user.Configuration.ListConfigGenerations:input_type -> elephant.user.ListConfigGenerationsRequest
-	50, // 58: elephant.user.Configuration.GetSchema:input_type -> elephant.user.GetSchemaRequest
-	53, // 59: elephant.user.Configuration.GetDeprecations:input_type -> elephant.user.GetDeprecationsRequest
-	55, // 60: elephant.user.Configuration.UpdateDeprecation:input_type -> elephant.user.UpdateDeprecationRequest
-	59, // 61: elephant.user.Comments.CreateComment:input_type -> elephant.user.CreateCommentRequest
-	61, // 62: elephant.user.Comments.UpdateComment:input_type -> elephant.user.UpdateCommentRequest
-	63, // 63: elephant.user.Comments.DeleteComment:input_type -> elephant.user.DeleteCommentRequest
-	65, // 64: elephant.user.Comments.GetThread:input_type -> elephant.user.GetThreadRequest
-	67, // 65: elephant.user.Comments.ListThreads:input_type -> elephant.user.ListThreadsRequest
-	69, // 66: elephant.user.Comments.ResolveThread:input_type -> elephant.user.ResolveThreadRequest
-	71, // 67: elephant.user.Comments.ReopenThread:input_type -> elephant.user.ReopenThreadRequest
-	74, // 68: elephant.user.Comments.ListMentions:input_type -> elephant.user.ListMentionsRequest
-	4,  // 69: elephant.user.Settings.GetDocument:output_type -> elephant.user.GetDocumentResponse
-	7,  // 70: elephant.user.Settings.ListDocuments:output_type -> elephant.user.ListDocumentsResponse
-	9,  // 71: elephant.user.Settings.UpdateDocument:output_type -> elephant.user.UpdateDocumentResponse
-	11, // 72: elephant.user.Settings.DeleteDocument:output_type -> elephant.user.DeleteDocumentResponse
-	14, // 73: elephant.user.Settings.GetProperties:output_type -> elephant.user.GetPropertiesResponse
-	17, // 74: elephant.user.Settings.SetProperties:output_type -> elephant.user.SetPropertiesResponse
-	20, // 75: elephant.user.Settings.DeleteProperties:output_type -> elephant.user.DeletePropertiesResponse
-	22, // 76: elephant.user.Settings.PollEventLog:output_type -> elephant.user.PollEventLogResponse
-	25, // 77: elephant.user.Messages.PushMessage:output_type -> elephant.user.PushMessageResponse
-	27, // 78: elephant.user.Messages.PushInboxMessage:output_type -> elephant.user.PushInboxMessageResponse
-	29, // 79: elephant.user.Messages.PollMessages:output_type -> elephant.user.PollMessagesResponse
-	32, // 80: elephant.user.Messages.PollInboxMessages:output_type -> elephant.user.PollInboxMessagesResponse
-	35, // 81: elephant.user.Messages.ListInboxMessages:output_type -> elephant.user.ListInboxMessagesResponse
-	37, // 82: elephant.user.Messages.UpdateInboxMessage:output_type -> elephant.user.UpdateInboxMessageResponse
-	39, // 83: elephant.user.Messages.DeleteInboxMessage:output_type -> elephant.user.DeleteInboxMessageResponse
-	43, // 84: elephant.user.Configuration.RegisterConfigGeneration:output_type -> elephant.user.RegisterConfigGenerationResponse
-	45, // 85: elephant.user.Configuration.ActivateConfigGeneration:output_type -> elephant.user.ActivateConfigGenerationResponse
-	47, // 86: elephant.user.Configuration.GetActiveConfigGeneration:output_type -> elephant.user.GetActiveConfigGenerationResponse
-	49, // 87: elephant.user.Configuration.ListConfigGenerations:output_type -> elephant.user.ListConfigGenerationsResponse
-	51, // 88: elephant.user.Configuration.GetSchema:output_type -> elephant.user.GetSchemaResponse
-	54, // 89: elephant.user.Configuration.GetDeprecations:output_type -> elephant.user.GetDeprecationsResponse
-	56, // 90: elephant.user.Configuration.UpdateDeprecation:output_type -> elephant.user.UpdateDeprecationResponse
-	60, // 91: elephant.user.Comments.CreateComment:output_type -> elephant.user.CreateCommentResponse
-	62, // 92: elephant.user.Comments.UpdateComment:output_type -> elephant.user.UpdateCommentResponse
-	64, // 93: elephant.user.Comments.DeleteComment:output_type -> elephant.user.DeleteCommentResponse
-	66, // 94: elephant.user.Comments.GetThread:output_type -> elephant.user.GetThreadResponse
-	68, // 95: elephant.user.Comments.ListThreads:output_type -> elephant.user.ListThreadsResponse
-	70, // 96: elephant.user.Comments.ResolveThread:output_type -> elephant.user.ResolveThreadResponse
-	72, // 97: elephant.user.Comments.ReopenThread:output_type -> elephant.user.ReopenThreadResponse
-	75, // 98: elephant.user.Comments.ListMentions:output_type -> elephant.user.ListMentionsResponse
-	69, // [69:99] is the sub-list for method output_type
-	39, // [39:69] is the sub-list for method input_type
-	39, // [39:39] is the sub-list for extension type_name
-	39, // [39:39] is the sub-list for extension extendee
-	0,  // [0:39] is the sub-list for field type_name
+	65, // 10: elephant.user.PushMessageRequest.payload:type_name -> elephant.user.PushMessageRequest.PayloadEntry
+	28, // 11: elephant.user.PollMessagesResponse.messages:type_name -> elephant.user.Message
+	66, // 12: elephant.user.Message.payload:type_name -> elephant.user.Message.PayloadEntry
+	2,  // 13: elephant.user.ConfigGenerationSchema.usage:type_name -> elephant.user.SchemaUsage
+	29, // 14: elephant.user.ConfigGeneration.schemas:type_name -> elephant.user.ConfigGenerationSchema
+	29, // 15: elephant.user.RegisterConfigGenerationRequest.schemas:type_name -> elephant.user.ConfigGenerationSchema
+	30, // 16: elephant.user.RegisterConfigGenerationResponse.generation:type_name -> elephant.user.ConfigGeneration
+	30, // 17: elephant.user.ActivateConfigGenerationResponse.generation:type_name -> elephant.user.ConfigGeneration
+	30, // 18: elephant.user.GetActiveConfigGenerationResponse.generation:type_name -> elephant.user.ConfigGeneration
+	30, // 19: elephant.user.ListConfigGenerationsResponse.generations:type_name -> elephant.user.ConfigGeneration
+	2,  // 20: elephant.user.GetSchemaResponse.usage:type_name -> elephant.user.SchemaUsage
+	41, // 21: elephant.user.GetDeprecationsResponse.deprecations:type_name -> elephant.user.Deprecation
+	41, // 22: elephant.user.UpdateDeprecationRequest.deprecation:type_name -> elephant.user.Deprecation
+	47, // 23: elephant.user.CommentThread.comments:type_name -> elephant.user.Comment
+	67, // 24: elephant.user.Comment.payload:type_name -> newsdoc.Document
+	67, // 25: elephant.user.CreateCommentRequest.payload:type_name -> newsdoc.Document
+	47, // 26: elephant.user.CreateCommentResponse.comment:type_name -> elephant.user.Comment
+	46, // 27: elephant.user.CreateCommentResponse.thread:type_name -> elephant.user.CommentThread
+	67, // 28: elephant.user.UpdateCommentRequest.payload:type_name -> newsdoc.Document
+	47, // 29: elephant.user.UpdateCommentResponse.comment:type_name -> elephant.user.Comment
+	46, // 30: elephant.user.GetThreadResponse.thread:type_name -> elephant.user.CommentThread
+	46, // 31: elephant.user.ListThreadsResponse.threads:type_name -> elephant.user.CommentThread
+	46, // 32: elephant.user.ResolveThreadResponse.thread:type_name -> elephant.user.CommentThread
+	46, // 33: elephant.user.ReopenThreadResponse.thread:type_name -> elephant.user.CommentThread
+	62, // 34: elephant.user.ListMentionsResponse.mentions:type_name -> elephant.user.Mention
+	3,  // 35: elephant.user.Settings.GetDocument:input_type -> elephant.user.GetDocumentRequest
+	6,  // 36: elephant.user.Settings.ListDocuments:input_type -> elephant.user.ListDocumentsRequest
+	8,  // 37: elephant.user.Settings.UpdateDocument:input_type -> elephant.user.UpdateDocumentRequest
+	10, // 38: elephant.user.Settings.DeleteDocument:input_type -> elephant.user.DeleteDocumentRequest
+	13, // 39: elephant.user.Settings.GetProperties:input_type -> elephant.user.GetPropertiesRequest
+	16, // 40: elephant.user.Settings.SetProperties:input_type -> elephant.user.SetPropertiesRequest
+	19, // 41: elephant.user.Settings.DeleteProperties:input_type -> elephant.user.DeletePropertiesRequest
+	21, // 42: elephant.user.Settings.PollEventLog:input_type -> elephant.user.PollEventLogRequest
+	24, // 43: elephant.user.Messages.PushMessage:input_type -> elephant.user.PushMessageRequest
+	26, // 44: elephant.user.Messages.PollMessages:input_type -> elephant.user.PollMessagesRequest
+	31, // 45: elephant.user.Configuration.RegisterConfigGeneration:input_type -> elephant.user.RegisterConfigGenerationRequest
+	33, // 46: elephant.user.Configuration.ActivateConfigGeneration:input_type -> elephant.user.ActivateConfigGenerationRequest
+	35, // 47: elephant.user.Configuration.GetActiveConfigGeneration:input_type -> elephant.user.GetActiveConfigGenerationRequest
+	37, // 48: elephant.user.Configuration.ListConfigGenerations:input_type -> elephant.user.ListConfigGenerationsRequest
+	39, // 49: elephant.user.Configuration.GetSchema:input_type -> elephant.user.GetSchemaRequest
+	42, // 50: elephant.user.Configuration.GetDeprecations:input_type -> elephant.user.GetDeprecationsRequest
+	44, // 51: elephant.user.Configuration.UpdateDeprecation:input_type -> elephant.user.UpdateDeprecationRequest
+	48, // 52: elephant.user.Comments.CreateComment:input_type -> elephant.user.CreateCommentRequest
+	50, // 53: elephant.user.Comments.UpdateComment:input_type -> elephant.user.UpdateCommentRequest
+	52, // 54: elephant.user.Comments.DeleteComment:input_type -> elephant.user.DeleteCommentRequest
+	54, // 55: elephant.user.Comments.GetThread:input_type -> elephant.user.GetThreadRequest
+	56, // 56: elephant.user.Comments.ListThreads:input_type -> elephant.user.ListThreadsRequest
+	58, // 57: elephant.user.Comments.ResolveThread:input_type -> elephant.user.ResolveThreadRequest
+	60, // 58: elephant.user.Comments.ReopenThread:input_type -> elephant.user.ReopenThreadRequest
+	63, // 59: elephant.user.Comments.ListMentions:input_type -> elephant.user.ListMentionsRequest
+	4,  // 60: elephant.user.Settings.GetDocument:output_type -> elephant.user.GetDocumentResponse
+	7,  // 61: elephant.user.Settings.ListDocuments:output_type -> elephant.user.ListDocumentsResponse
+	9,  // 62: elephant.user.Settings.UpdateDocument:output_type -> elephant.user.UpdateDocumentResponse
+	11, // 63: elephant.user.Settings.DeleteDocument:output_type -> elephant.user.DeleteDocumentResponse
+	14, // 64: elephant.user.Settings.GetProperties:output_type -> elephant.user.GetPropertiesResponse
+	17, // 65: elephant.user.Settings.SetProperties:output_type -> elephant.user.SetPropertiesResponse
+	20, // 66: elephant.user.Settings.DeleteProperties:output_type -> elephant.user.DeletePropertiesResponse
+	22, // 67: elephant.user.Settings.PollEventLog:output_type -> elephant.user.PollEventLogResponse
+	25, // 68: elephant.user.Messages.PushMessage:output_type -> elephant.user.PushMessageResponse
+	27, // 69: elephant.user.Messages.PollMessages:output_type -> elephant.user.PollMessagesResponse
+	32, // 70: elephant.user.Configuration.RegisterConfigGeneration:output_type -> elephant.user.RegisterConfigGenerationResponse
+	34, // 71: elephant.user.Configuration.ActivateConfigGeneration:output_type -> elephant.user.ActivateConfigGenerationResponse
+	36, // 72: elephant.user.Configuration.GetActiveConfigGeneration:output_type -> elephant.user.GetActiveConfigGenerationResponse
+	38, // 73: elephant.user.Configuration.ListConfigGenerations:output_type -> elephant.user.ListConfigGenerationsResponse
+	40, // 74: elephant.user.Configuration.GetSchema:output_type -> elephant.user.GetSchemaResponse
+	43, // 75: elephant.user.Configuration.GetDeprecations:output_type -> elephant.user.GetDeprecationsResponse
+	45, // 76: elephant.user.Configuration.UpdateDeprecation:output_type -> elephant.user.UpdateDeprecationResponse
+	49, // 77: elephant.user.Comments.CreateComment:output_type -> elephant.user.CreateCommentResponse
+	51, // 78: elephant.user.Comments.UpdateComment:output_type -> elephant.user.UpdateCommentResponse
+	53, // 79: elephant.user.Comments.DeleteComment:output_type -> elephant.user.DeleteCommentResponse
+	55, // 80: elephant.user.Comments.GetThread:output_type -> elephant.user.GetThreadResponse
+	57, // 81: elephant.user.Comments.ListThreads:output_type -> elephant.user.ListThreadsResponse
+	59, // 82: elephant.user.Comments.ResolveThread:output_type -> elephant.user.ResolveThreadResponse
+	61, // 83: elephant.user.Comments.ReopenThread:output_type -> elephant.user.ReopenThreadResponse
+	64, // 84: elephant.user.Comments.ListMentions:output_type -> elephant.user.ListMentionsResponse
+	60, // [60:85] is the sub-list for method output_type
+	35, // [35:60] is the sub-list for method input_type
+	35, // [35:35] is the sub-list for extension type_name
+	35, // [35:35] is the sub-list for extension extendee
+	0,  // [0:35] is the sub-list for field type_name
 }
 
 func init() { file_user_service_proto_init() }
@@ -5125,7 +4442,7 @@ func file_user_service_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_user_service_proto_rawDesc), len(file_user_service_proto_rawDesc)),
 			NumEnums:      3,
-			NumMessages:   75,
+			NumMessages:   64,
 			NumExtensions: 0,
 			NumServices:   4,
 		},

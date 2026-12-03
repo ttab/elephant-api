@@ -58,23 +58,8 @@ const (
 	SettingsPollEventLogProcedure = "/elephant.user.Settings/PollEventLog"
 	// MessagesPushMessageProcedure is the fully-qualified name of the Messages's PushMessage RPC.
 	MessagesPushMessageProcedure = "/elephant.user.Messages/PushMessage"
-	// MessagesPushInboxMessageProcedure is the fully-qualified name of the Messages's PushInboxMessage
-	// RPC.
-	MessagesPushInboxMessageProcedure = "/elephant.user.Messages/PushInboxMessage"
 	// MessagesPollMessagesProcedure is the fully-qualified name of the Messages's PollMessages RPC.
 	MessagesPollMessagesProcedure = "/elephant.user.Messages/PollMessages"
-	// MessagesPollInboxMessagesProcedure is the fully-qualified name of the Messages's
-	// PollInboxMessages RPC.
-	MessagesPollInboxMessagesProcedure = "/elephant.user.Messages/PollInboxMessages"
-	// MessagesListInboxMessagesProcedure is the fully-qualified name of the Messages's
-	// ListInboxMessages RPC.
-	MessagesListInboxMessagesProcedure = "/elephant.user.Messages/ListInboxMessages"
-	// MessagesUpdateInboxMessageProcedure is the fully-qualified name of the Messages's
-	// UpdateInboxMessage RPC.
-	MessagesUpdateInboxMessageProcedure = "/elephant.user.Messages/UpdateInboxMessage"
-	// MessagesDeleteInboxMessageProcedure is the fully-qualified name of the Messages's
-	// DeleteInboxMessage RPC.
-	MessagesDeleteInboxMessageProcedure = "/elephant.user.Messages/DeleteInboxMessage"
 	// ConfigurationRegisterConfigGenerationProcedure is the fully-qualified name of the Configuration's
 	// RegisterConfigGeneration RPC.
 	ConfigurationRegisterConfigGenerationProcedure = "/elephant.user.Configuration/RegisterConfigGeneration"
@@ -387,27 +372,8 @@ func (UnimplementedSettingsHandler) PollEventLog(context.Context, *connect.Reque
 type MessagesClient interface {
 	// Pushes a new message to a recipient.
 	PushMessage(context.Context, *connect.Request[user.PushMessageRequest]) (*connect.Response[user.PushMessageResponse], error)
-	// Pushes a new inbox message to a recipient: a user, or a unit or org
-	// that the caller is a member of. A repeated push of the same document to
-	// the same recipient stores nothing and answers with the existing message.
-	PushInboxMessage(context.Context, *connect.Request[user.PushInboxMessageRequest]) (*connect.Response[user.PushInboxMessageResponse], error)
 	// Polls for new messages for a recipient.
 	PollMessages(context.Context, *connect.Request[user.PollMessagesRequest]) (*connect.Response[user.PollMessagesResponse], error)
-	// Polls for new inbox messages addressed to the caller, the caller's org
-	// or any of the caller's units, in one id order. Messages the caller has
-	// deleted are not returned.
-	PollInboxMessages(context.Context, *connect.Request[user.PollInboxMessagesRequest]) (*connect.Response[user.PollInboxMessagesResponse], error)
-	// Lists inbox messages addressed to the caller, the caller's org or any of
-	// the caller's units, newest first. Messages the caller has deleted are
-	// not returned.
-	ListInboxMessages(context.Context, *connect.Request[user.ListInboxMessagesRequest]) (*connect.Response[user.ListInboxMessagesResponse], error)
-	// Sets the caller's read state for an inbox message. The message itself
-	// is shared with every other reader it was addressed to and is not
-	// changed.
-	UpdateInboxMessage(context.Context, *connect.Request[user.UpdateInboxMessageRequest]) (*connect.Response[user.UpdateInboxMessageResponse], error)
-	// Deletes an inbox message for the caller: it disappears from the
-	// caller's polls and lists and stays visible to every other reader.
-	DeleteInboxMessage(context.Context, *connect.Request[user.DeleteInboxMessageRequest]) (*connect.Response[user.DeleteInboxMessageResponse], error)
 }
 
 // NewMessagesClient constructs a client for the elephant.user.Messages service. By default, it uses
@@ -427,40 +393,10 @@ func NewMessagesClient(httpClient connect.HTTPClient, baseURL string, opts ...co
 			connect.WithSchema(messagesMethods.ByName("PushMessage")),
 			connect.WithClientOptions(opts...),
 		),
-		pushInboxMessage: connect.NewClient[user.PushInboxMessageRequest, user.PushInboxMessageResponse](
-			httpClient,
-			baseURL+MessagesPushInboxMessageProcedure,
-			connect.WithSchema(messagesMethods.ByName("PushInboxMessage")),
-			connect.WithClientOptions(opts...),
-		),
 		pollMessages: connect.NewClient[user.PollMessagesRequest, user.PollMessagesResponse](
 			httpClient,
 			baseURL+MessagesPollMessagesProcedure,
 			connect.WithSchema(messagesMethods.ByName("PollMessages")),
-			connect.WithClientOptions(opts...),
-		),
-		pollInboxMessages: connect.NewClient[user.PollInboxMessagesRequest, user.PollInboxMessagesResponse](
-			httpClient,
-			baseURL+MessagesPollInboxMessagesProcedure,
-			connect.WithSchema(messagesMethods.ByName("PollInboxMessages")),
-			connect.WithClientOptions(opts...),
-		),
-		listInboxMessages: connect.NewClient[user.ListInboxMessagesRequest, user.ListInboxMessagesResponse](
-			httpClient,
-			baseURL+MessagesListInboxMessagesProcedure,
-			connect.WithSchema(messagesMethods.ByName("ListInboxMessages")),
-			connect.WithClientOptions(opts...),
-		),
-		updateInboxMessage: connect.NewClient[user.UpdateInboxMessageRequest, user.UpdateInboxMessageResponse](
-			httpClient,
-			baseURL+MessagesUpdateInboxMessageProcedure,
-			connect.WithSchema(messagesMethods.ByName("UpdateInboxMessage")),
-			connect.WithClientOptions(opts...),
-		),
-		deleteInboxMessage: connect.NewClient[user.DeleteInboxMessageRequest, user.DeleteInboxMessageResponse](
-			httpClient,
-			baseURL+MessagesDeleteInboxMessageProcedure,
-			connect.WithSchema(messagesMethods.ByName("DeleteInboxMessage")),
 			connect.WithClientOptions(opts...),
 		),
 	}
@@ -468,13 +404,8 @@ func NewMessagesClient(httpClient connect.HTTPClient, baseURL string, opts ...co
 
 // messagesClient implements MessagesClient.
 type messagesClient struct {
-	pushMessage        *connect.Client[user.PushMessageRequest, user.PushMessageResponse]
-	pushInboxMessage   *connect.Client[user.PushInboxMessageRequest, user.PushInboxMessageResponse]
-	pollMessages       *connect.Client[user.PollMessagesRequest, user.PollMessagesResponse]
-	pollInboxMessages  *connect.Client[user.PollInboxMessagesRequest, user.PollInboxMessagesResponse]
-	listInboxMessages  *connect.Client[user.ListInboxMessagesRequest, user.ListInboxMessagesResponse]
-	updateInboxMessage *connect.Client[user.UpdateInboxMessageRequest, user.UpdateInboxMessageResponse]
-	deleteInboxMessage *connect.Client[user.DeleteInboxMessageRequest, user.DeleteInboxMessageResponse]
+	pushMessage  *connect.Client[user.PushMessageRequest, user.PushMessageResponse]
+	pollMessages *connect.Client[user.PollMessagesRequest, user.PollMessagesResponse]
 }
 
 // PushMessage calls elephant.user.Messages.PushMessage.
@@ -482,61 +413,17 @@ func (c *messagesClient) PushMessage(ctx context.Context, req *connect.Request[u
 	return c.pushMessage.CallUnary(ctx, req)
 }
 
-// PushInboxMessage calls elephant.user.Messages.PushInboxMessage.
-func (c *messagesClient) PushInboxMessage(ctx context.Context, req *connect.Request[user.PushInboxMessageRequest]) (*connect.Response[user.PushInboxMessageResponse], error) {
-	return c.pushInboxMessage.CallUnary(ctx, req)
-}
-
 // PollMessages calls elephant.user.Messages.PollMessages.
 func (c *messagesClient) PollMessages(ctx context.Context, req *connect.Request[user.PollMessagesRequest]) (*connect.Response[user.PollMessagesResponse], error) {
 	return c.pollMessages.CallUnary(ctx, req)
-}
-
-// PollInboxMessages calls elephant.user.Messages.PollInboxMessages.
-func (c *messagesClient) PollInboxMessages(ctx context.Context, req *connect.Request[user.PollInboxMessagesRequest]) (*connect.Response[user.PollInboxMessagesResponse], error) {
-	return c.pollInboxMessages.CallUnary(ctx, req)
-}
-
-// ListInboxMessages calls elephant.user.Messages.ListInboxMessages.
-func (c *messagesClient) ListInboxMessages(ctx context.Context, req *connect.Request[user.ListInboxMessagesRequest]) (*connect.Response[user.ListInboxMessagesResponse], error) {
-	return c.listInboxMessages.CallUnary(ctx, req)
-}
-
-// UpdateInboxMessage calls elephant.user.Messages.UpdateInboxMessage.
-func (c *messagesClient) UpdateInboxMessage(ctx context.Context, req *connect.Request[user.UpdateInboxMessageRequest]) (*connect.Response[user.UpdateInboxMessageResponse], error) {
-	return c.updateInboxMessage.CallUnary(ctx, req)
-}
-
-// DeleteInboxMessage calls elephant.user.Messages.DeleteInboxMessage.
-func (c *messagesClient) DeleteInboxMessage(ctx context.Context, req *connect.Request[user.DeleteInboxMessageRequest]) (*connect.Response[user.DeleteInboxMessageResponse], error) {
-	return c.deleteInboxMessage.CallUnary(ctx, req)
 }
 
 // MessagesHandler is an implementation of the elephant.user.Messages service.
 type MessagesHandler interface {
 	// Pushes a new message to a recipient.
 	PushMessage(context.Context, *connect.Request[user.PushMessageRequest]) (*connect.Response[user.PushMessageResponse], error)
-	// Pushes a new inbox message to a recipient: a user, or a unit or org
-	// that the caller is a member of. A repeated push of the same document to
-	// the same recipient stores nothing and answers with the existing message.
-	PushInboxMessage(context.Context, *connect.Request[user.PushInboxMessageRequest]) (*connect.Response[user.PushInboxMessageResponse], error)
 	// Polls for new messages for a recipient.
 	PollMessages(context.Context, *connect.Request[user.PollMessagesRequest]) (*connect.Response[user.PollMessagesResponse], error)
-	// Polls for new inbox messages addressed to the caller, the caller's org
-	// or any of the caller's units, in one id order. Messages the caller has
-	// deleted are not returned.
-	PollInboxMessages(context.Context, *connect.Request[user.PollInboxMessagesRequest]) (*connect.Response[user.PollInboxMessagesResponse], error)
-	// Lists inbox messages addressed to the caller, the caller's org or any of
-	// the caller's units, newest first. Messages the caller has deleted are
-	// not returned.
-	ListInboxMessages(context.Context, *connect.Request[user.ListInboxMessagesRequest]) (*connect.Response[user.ListInboxMessagesResponse], error)
-	// Sets the caller's read state for an inbox message. The message itself
-	// is shared with every other reader it was addressed to and is not
-	// changed.
-	UpdateInboxMessage(context.Context, *connect.Request[user.UpdateInboxMessageRequest]) (*connect.Response[user.UpdateInboxMessageResponse], error)
-	// Deletes an inbox message for the caller: it disappears from the
-	// caller's polls and lists and stays visible to every other reader.
-	DeleteInboxMessage(context.Context, *connect.Request[user.DeleteInboxMessageRequest]) (*connect.Response[user.DeleteInboxMessageResponse], error)
 }
 
 // NewMessagesHandler builds an HTTP handler from the service implementation. It returns the path on
@@ -552,58 +439,18 @@ func NewMessagesHandler(svc MessagesHandler, opts ...connect.HandlerOption) (str
 		connect.WithSchema(messagesMethods.ByName("PushMessage")),
 		connect.WithHandlerOptions(opts...),
 	)
-	messagesPushInboxMessageHandler := connect.NewUnaryHandler(
-		MessagesPushInboxMessageProcedure,
-		svc.PushInboxMessage,
-		connect.WithSchema(messagesMethods.ByName("PushInboxMessage")),
-		connect.WithHandlerOptions(opts...),
-	)
 	messagesPollMessagesHandler := connect.NewUnaryHandler(
 		MessagesPollMessagesProcedure,
 		svc.PollMessages,
 		connect.WithSchema(messagesMethods.ByName("PollMessages")),
 		connect.WithHandlerOptions(opts...),
 	)
-	messagesPollInboxMessagesHandler := connect.NewUnaryHandler(
-		MessagesPollInboxMessagesProcedure,
-		svc.PollInboxMessages,
-		connect.WithSchema(messagesMethods.ByName("PollInboxMessages")),
-		connect.WithHandlerOptions(opts...),
-	)
-	messagesListInboxMessagesHandler := connect.NewUnaryHandler(
-		MessagesListInboxMessagesProcedure,
-		svc.ListInboxMessages,
-		connect.WithSchema(messagesMethods.ByName("ListInboxMessages")),
-		connect.WithHandlerOptions(opts...),
-	)
-	messagesUpdateInboxMessageHandler := connect.NewUnaryHandler(
-		MessagesUpdateInboxMessageProcedure,
-		svc.UpdateInboxMessage,
-		connect.WithSchema(messagesMethods.ByName("UpdateInboxMessage")),
-		connect.WithHandlerOptions(opts...),
-	)
-	messagesDeleteInboxMessageHandler := connect.NewUnaryHandler(
-		MessagesDeleteInboxMessageProcedure,
-		svc.DeleteInboxMessage,
-		connect.WithSchema(messagesMethods.ByName("DeleteInboxMessage")),
-		connect.WithHandlerOptions(opts...),
-	)
 	return "/elephant.user.Messages/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case MessagesPushMessageProcedure:
 			messagesPushMessageHandler.ServeHTTP(w, r)
-		case MessagesPushInboxMessageProcedure:
-			messagesPushInboxMessageHandler.ServeHTTP(w, r)
 		case MessagesPollMessagesProcedure:
 			messagesPollMessagesHandler.ServeHTTP(w, r)
-		case MessagesPollInboxMessagesProcedure:
-			messagesPollInboxMessagesHandler.ServeHTTP(w, r)
-		case MessagesListInboxMessagesProcedure:
-			messagesListInboxMessagesHandler.ServeHTTP(w, r)
-		case MessagesUpdateInboxMessageProcedure:
-			messagesUpdateInboxMessageHandler.ServeHTTP(w, r)
-		case MessagesDeleteInboxMessageProcedure:
-			messagesDeleteInboxMessageHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -617,28 +464,8 @@ func (UnimplementedMessagesHandler) PushMessage(context.Context, *connect.Reques
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("elephant.user.Messages.PushMessage is not implemented"))
 }
 
-func (UnimplementedMessagesHandler) PushInboxMessage(context.Context, *connect.Request[user.PushInboxMessageRequest]) (*connect.Response[user.PushInboxMessageResponse], error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("elephant.user.Messages.PushInboxMessage is not implemented"))
-}
-
 func (UnimplementedMessagesHandler) PollMessages(context.Context, *connect.Request[user.PollMessagesRequest]) (*connect.Response[user.PollMessagesResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("elephant.user.Messages.PollMessages is not implemented"))
-}
-
-func (UnimplementedMessagesHandler) PollInboxMessages(context.Context, *connect.Request[user.PollInboxMessagesRequest]) (*connect.Response[user.PollInboxMessagesResponse], error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("elephant.user.Messages.PollInboxMessages is not implemented"))
-}
-
-func (UnimplementedMessagesHandler) ListInboxMessages(context.Context, *connect.Request[user.ListInboxMessagesRequest]) (*connect.Response[user.ListInboxMessagesResponse], error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("elephant.user.Messages.ListInboxMessages is not implemented"))
-}
-
-func (UnimplementedMessagesHandler) UpdateInboxMessage(context.Context, *connect.Request[user.UpdateInboxMessageRequest]) (*connect.Response[user.UpdateInboxMessageResponse], error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("elephant.user.Messages.UpdateInboxMessage is not implemented"))
-}
-
-func (UnimplementedMessagesHandler) DeleteInboxMessage(context.Context, *connect.Request[user.DeleteInboxMessageRequest]) (*connect.Response[user.DeleteInboxMessageResponse], error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("elephant.user.Messages.DeleteInboxMessage is not implemented"))
 }
 
 // ConfigurationClient is a client for the elephant.user.Configuration service.
