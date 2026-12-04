@@ -30,14 +30,14 @@ for an event with `planning_access` off live at most 15 minutes, whatever
 **Stream, redactions:** an event's owner can hide stretches of it from
 everyone it is shared with. `ControlService` gains `RedactStretch`,
 `LiftRedaction`, `AdjustRedactions` and `ListRedactions`, for the owner and
-`stream_admin` only. Redacting is refused with `failed_precondition` while
-an event is live and once it has ever been shared (`Event.redactable`);
+`stream_admin` only. Redacting is refused with `failed_precondition` until
+an event has ended and once it has ever been shared (`Event.redactable`);
 after sharing, `AdjustRedactions` may only shrink what is redacted. `Event`
 gains `redacted`, `shared_version` and `shared_version_revision`. Everyone
 else gets a shared version under `/v/{event}/`, reported as
-`SHARED_VERSION_STATE_PENDING` on `GetPlaybackURLs`, `GetDownloadURLs`,
-`GetEventFiles` and `Clip` until it is built: clients need a "preparing"
-state. Their `GetDownloadURLs` paths are the shared version's own,
+`SHARED_VERSION_STATE_PENDING` on `GetPlaybackURLs`, `GetDownloadURLs` and
+`GetEventFiles` until it is built, while a clip of it waits with
+`Clip.waiting_for_shared_version`: clients need a "preparing" state. Their `GetDownloadURLs` paths are the shared version's own,
 `full/v{revision}.mp4`, `clips/v{revision}/{start}-{end}.mp4` and
 `preview/v{revision}/…`. Its files carry `FileCut` cut lists, transcript
 reads replace redacted words with a `RedactionPlaceholder` (`redacted`),

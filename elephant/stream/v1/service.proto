@@ -313,17 +313,23 @@ message RedactionRange {
 // /c/{event}/, and is rebuilt when a redaction is lifted or adjusted and
 // when a master replaces the archive. Each build is a new revision, served
 // once it is complete, so a rebuild never makes it pending again.
+//
+// On Event.shared_version it is the same for every caller: where the
+// event's shared version stands. On the shared_version fields of the
+// GetPlaybackURLs, GetDownloadURLs and GetEventFiles responses it also says
+// whether the caller's media comes from it.
 enum SharedVersionState {
-  // No shared version is involved: the event has none, because it has no
-  // redactions or has never been shared, or the caller gets the original,
-  // as the owner, stream_admin and a stream_playback service do. What a
-  // server that predates redactions answers too.
+  // No shared version is involved. On Event.shared_version: the event has
+  // none, because it has no redactions or has never been shared. On a
+  // response's shared_version, also: the caller gets the original, as the
+  // owner, stream_admin and a stream_playback service do. What a server
+  // that predates redactions answers too.
   SHARED_VERSION_STATE_UNSPECIFIED = 0;
-  // The caller gets the shared version, and its first build isn't
-  // complete: there is nothing to play, download or clip yet. A client
-  // shows the media as being prepared, and asks again.
+  // The shared version's first build isn't complete; on a response, the
+  // caller gets it, and there is nothing to play, download or clip yet. A
+  // client shows the media as being prepared, and asks again.
   SHARED_VERSION_STATE_PENDING = 1;
-  // The caller gets the shared version, and it is built.
+  // The shared version is built; on a response, the caller gets it.
   SHARED_VERSION_STATE_READY = 2;
 }
 
