@@ -4,7 +4,7 @@ Everything from v0.25.0 onwards is documented here; earlier releases are not
 reconstructed. The entries are derived from the release tags, and the linked
 pull requests hold the detail.
 
-## [v0.34.0] - Unreleased
+## [v0.34.0] - 2026-12-04
 
 **Breaking (user API):** the inbox leaves `elephant.user.Messages`:
 `PushInboxMessage`, `PollInboxMessages`, `ListInboxMessages`,
