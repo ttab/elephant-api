@@ -37,9 +37,11 @@ gains `redacted`, `shared_version` and `shared_version_revision`. Everyone
 else gets a shared version under `/v/{event}/`, reported as
 `SHARED_VERSION_STATE_PENDING` on `GetPlaybackURLs`, `GetDownloadURLs`,
 `GetEventFiles` and `Clip` until it is built: clients need a "preparing"
-state. Its files carry `FileCut` cut lists, transcript reads replace
-redacted words with a `RedactionPlaceholder` (`redacted`), and the owner's
-reads list `redactions`. For an event with redactions, `GetMasterURLs` is
+state. Their `GetDownloadURLs` paths are the shared version's own,
+`full/v{revision}.mp4`, `clips/v{revision}/{start}-{end}.mp4` and
+`preview/v{revision}/…`. Its files carry `FileCut` cut lists, transcript
+reads replace redacted words with a `RedactionPlaceholder` (`redacted`),
+and the owner's reads list `redactions`. For an event with redactions, `GetMasterURLs` is
 the owner's and `stream_admin`'s only, and so is `StreamAudio` besides
 `stream_audio_read` services.
 

@@ -267,7 +267,12 @@ type GetDownloadURLsRequest struct {
 	// GetEventFiles name them: "clips/g{generation}/{start}-{end}.mp4",
 	// "full/g{generation}.mp4", "full/m-{upload}.mp4" (".m4a" for audio
 	// throughout), and the preview's "preview/g{generation}/sprite-{n}.jpg",
-	// "sprites.vtt" and "index.json". At most 100.
+	// "sprites.vtt" and "index.json". A caller who gets the event's shared
+	// version (see SharedVersionState) names the shared version's files
+	// instead, by its revision: "full/v{revision}.mp4",
+	// "clips/v{revision}/{start}-{end}.mp4" (".m4a" for audio throughout),
+	// and "preview/v{revision}/sprite-{n}.jpg", "sprites.vtt" and
+	// "index.json"; any other path is refused for them. At most 100.
 	Paths []string `protobuf:"bytes,2,rep,name=paths,proto3" json:"paths,omitempty"`
 	// As in GetPlaybackURLsRequest.
 	TtlSeconds int64 `protobuf:"varint,3,opt,name=ttl_seconds,json=ttlSeconds,proto3" json:"ttl_seconds,omitempty"`
