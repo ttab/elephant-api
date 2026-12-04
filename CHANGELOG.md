@@ -4,7 +4,7 @@ Everything from v0.25.0 onwards is documented here; earlier releases are not
 reconstructed. The entries are derived from the release tags, and the linked
 pull requests hold the detail.
 
-## [v0.34.0] - Unreleased
+## [v0.33.2] - Unreleased
 
 **Stream, event access:** an event can be kept private to its creator, or
 shared with chosen colleagues and units, rather than always following its
