@@ -68,6 +68,16 @@ type PlaybackServiceClient interface {
 	// else. Off air, the customer playlist stops growing until the event is
 	// back on air; it ends once the event is finalised. An event that has
 	// never been on air is refused with failed_precondition.
+	//
+	// A caller who gets the event's shared version, see SharedVersionState,
+	// gets its playlists under /m/v/{event}/ and a token for /v/{event}/ and
+	// nothing else. Its playlists leave the redacted stretches out and mark
+	// each gap with a discontinuity, with the program-date-time jumping
+	// across it, so a player passes straight over a redaction and the
+	// wall-clock time stays true on both sides; a client draws the
+	// placeholder of a redaction from Event.redacted. While the shared
+	// version is pending the response carries no URLs and no token, only
+	// shared_version.
 	GetPlaybackURLs(context.Context, *connect.Request[v1.GetPlaybackURLsRequest]) (*connect.Response[v1.GetPlaybackURLsResponse], error)
 	// GetDownloadURLs signs download URLs for exact files of an event: clips
 	// and full-length files. Each URL grants its one file and nothing
@@ -79,15 +89,27 @@ type PlaybackServiceClient interface {
 	// customer prefix: its customers' full-length file, "full/a{revision}.mp4"
 	// (".m4a" for audio), as GetEventFiles names it. Editorial files, clips
 	// among them, are refused it.
+	//
+	// For a caller who gets the event's shared version the paths are under
+	// /v/{event}/, the shared version's files as GetEventFiles and
+	// ClipService name them: "full/v{revision}.mp4",
+	// "clips/v{revision}/{start}-{end}.mp4" (".m4a" for audio throughout),
+	// "preview/v{revision}/sprite-{n}.jpg", "sprites.vtt" and "index.json".
+	// Any other path, a file of the archive or a master among them, is
+	// refused with permission_denied.
 	GetDownloadURLs(context.Context, *connect.Request[v1.GetDownloadURLsRequest]) (*connect.Response[v1.GetDownloadURLsResponse], error)
 	// GetLatestThumbnail returns the latest thumbnail of a video event, for
 	// overview grids of several live events: polled every few seconds, it
 	// stands in for a player per event. Audio events have no thumbnails.
 	// Thumbnails are editorial: a stream_playback service is refused them.
+	// A caller who gets the event's shared version gets its thumbnails, the
+	// ones taken outside the redactions, under /v/{event}/, and none while
+	// it is pending.
 	GetLatestThumbnail(context.Context, *connect.Request[v1.GetLatestThumbnailRequest]) (*connect.Response[v1.GetLatestThumbnailResponse], error)
 	// ListThumbnails lists a video event's thumbnails in time order, for
-	// scrub previews. Refused to a stream_playback service, as
-	// GetLatestThumbnail is.
+	// scrub previews. Refused to a stream_playback service, and limited to
+	// the shared version's for a caller who gets it, as GetLatestThumbnail
+	// is.
 	ListThumbnails(context.Context, *connect.Request[v1.ListThumbnailsRequest]) (*connect.Response[v1.ListThumbnailsResponse], error)
 	// GetEventFiles returns what has been made of an event since it ended,
 	// at its current archive generation: the full-length file, and the
@@ -101,6 +123,16 @@ type PlaybackServiceClient interface {
 	// A stream_playback service gets its customers' full-length file instead,
 	// made from the aired copies once the event is finalised (source "aired"),
 	// and only the job that makes it.
+	//
+	// A caller who gets the event's shared version gets its files instead:
+	// the full-length file made from the shared version once it is built
+	// (source "shared"), and the preview made from it, each named under
+	// /v/{event}/, with the jobs that build the shared version and make its
+	// files. An MP4 has no wall clock, so a file of the shared version closes
+	// each gap rather than holding silence, with a chapter marker at each
+	// cut naming the redacted range; FullLengthFile.cuts maps its offsets to
+	// the program-date-time timeline. While the shared version is pending
+	// there are no files, and shared_version says so.
 	GetEventFiles(context.Context, *connect.Request[v1.GetEventFilesRequest]) (*connect.Response[v1.GetEventFilesResponse], error)
 	// GetMasterURLs returns the phone's complete masters of an
 	// event, each with a short-lived presigned URL straight to the bucket,
@@ -109,6 +141,10 @@ type PlaybackServiceClient interface {
 	// is the only way to one. Allowed only to the callers that may read the
 	// event, see EventAccess: a stream_playback service gets no masters. For
 	// an event with planning_access off the URLs live at most 15 minutes.
+	// A master holds what a redaction covers, so for an event with standing
+	// redactions only the owner and stream_admin get masters, the original
+	// of an uploaded recording among them; anyone else who may read the
+	// event gets permission_denied.
 	GetMasterURLs(context.Context, *connect.Request[v1.GetMasterURLsRequest]) (*connect.Response[v1.GetMasterURLsResponse], error)
 }
 
@@ -217,6 +253,16 @@ type PlaybackServiceHandler interface {
 	// else. Off air, the customer playlist stops growing until the event is
 	// back on air; it ends once the event is finalised. An event that has
 	// never been on air is refused with failed_precondition.
+	//
+	// A caller who gets the event's shared version, see SharedVersionState,
+	// gets its playlists under /m/v/{event}/ and a token for /v/{event}/ and
+	// nothing else. Its playlists leave the redacted stretches out and mark
+	// each gap with a discontinuity, with the program-date-time jumping
+	// across it, so a player passes straight over a redaction and the
+	// wall-clock time stays true on both sides; a client draws the
+	// placeholder of a redaction from Event.redacted. While the shared
+	// version is pending the response carries no URLs and no token, only
+	// shared_version.
 	GetPlaybackURLs(context.Context, *connect.Request[v1.GetPlaybackURLsRequest]) (*connect.Response[v1.GetPlaybackURLsResponse], error)
 	// GetDownloadURLs signs download URLs for exact files of an event: clips
 	// and full-length files. Each URL grants its one file and nothing
@@ -228,15 +274,27 @@ type PlaybackServiceHandler interface {
 	// customer prefix: its customers' full-length file, "full/a{revision}.mp4"
 	// (".m4a" for audio), as GetEventFiles names it. Editorial files, clips
 	// among them, are refused it.
+	//
+	// For a caller who gets the event's shared version the paths are under
+	// /v/{event}/, the shared version's files as GetEventFiles and
+	// ClipService name them: "full/v{revision}.mp4",
+	// "clips/v{revision}/{start}-{end}.mp4" (".m4a" for audio throughout),
+	// "preview/v{revision}/sprite-{n}.jpg", "sprites.vtt" and "index.json".
+	// Any other path, a file of the archive or a master among them, is
+	// refused with permission_denied.
 	GetDownloadURLs(context.Context, *connect.Request[v1.GetDownloadURLsRequest]) (*connect.Response[v1.GetDownloadURLsResponse], error)
 	// GetLatestThumbnail returns the latest thumbnail of a video event, for
 	// overview grids of several live events: polled every few seconds, it
 	// stands in for a player per event. Audio events have no thumbnails.
 	// Thumbnails are editorial: a stream_playback service is refused them.
+	// A caller who gets the event's shared version gets its thumbnails, the
+	// ones taken outside the redactions, under /v/{event}/, and none while
+	// it is pending.
 	GetLatestThumbnail(context.Context, *connect.Request[v1.GetLatestThumbnailRequest]) (*connect.Response[v1.GetLatestThumbnailResponse], error)
 	// ListThumbnails lists a video event's thumbnails in time order, for
-	// scrub previews. Refused to a stream_playback service, as
-	// GetLatestThumbnail is.
+	// scrub previews. Refused to a stream_playback service, and limited to
+	// the shared version's for a caller who gets it, as GetLatestThumbnail
+	// is.
 	ListThumbnails(context.Context, *connect.Request[v1.ListThumbnailsRequest]) (*connect.Response[v1.ListThumbnailsResponse], error)
 	// GetEventFiles returns what has been made of an event since it ended,
 	// at its current archive generation: the full-length file, and the
@@ -250,6 +308,16 @@ type PlaybackServiceHandler interface {
 	// A stream_playback service gets its customers' full-length file instead,
 	// made from the aired copies once the event is finalised (source "aired"),
 	// and only the job that makes it.
+	//
+	// A caller who gets the event's shared version gets its files instead:
+	// the full-length file made from the shared version once it is built
+	// (source "shared"), and the preview made from it, each named under
+	// /v/{event}/, with the jobs that build the shared version and make its
+	// files. An MP4 has no wall clock, so a file of the shared version closes
+	// each gap rather than holding silence, with a chapter marker at each
+	// cut naming the redacted range; FullLengthFile.cuts maps its offsets to
+	// the program-date-time timeline. While the shared version is pending
+	// there are no files, and shared_version says so.
 	GetEventFiles(context.Context, *connect.Request[v1.GetEventFilesRequest]) (*connect.Response[v1.GetEventFilesResponse], error)
 	// GetMasterURLs returns the phone's complete masters of an
 	// event, each with a short-lived presigned URL straight to the bucket,
@@ -258,6 +326,10 @@ type PlaybackServiceHandler interface {
 	// is the only way to one. Allowed only to the callers that may read the
 	// event, see EventAccess: a stream_playback service gets no masters. For
 	// an event with planning_access off the URLs live at most 15 minutes.
+	// A master holds what a redaction covers, so for an event with standing
+	// redactions only the owner and stream_admin get masters, the original
+	// of an uploaded recording among them; anyone else who may read the
+	// event gets permission_denied.
 	GetMasterURLs(context.Context, *connect.Request[v1.GetMasterURLsRequest]) (*connect.Response[v1.GetMasterURLsResponse], error)
 }
 

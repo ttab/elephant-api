@@ -2592,7 +2592,11 @@ type StreamTranscriptResponse struct {
 	// The speakers of words sent earlier without one, as the live
 	// attribution of a call records them, just after the words commit. A
 	// speaker may be sent again; it never changes.
-	Attributions  []*Attribution `protobuf:"bytes,3,rep,name=attributions,proto3" json:"attributions,omitempty"`
+	Attributions []*Attribution `protobuf:"bytes,3,rep,name=attributions,proto3" json:"attributions,omitempty"`
+	// For anyone but the event's owner and stream_admin, the redacted
+	// stretches among the words of this message, each sent once, in the
+	// place of the words they withhold, see Redaction.
+	Redacted      []*RedactionPlaceholder `protobuf:"bytes,4,rep,name=redacted,proto3" json:"redacted,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2648,6 +2652,82 @@ func (x *StreamTranscriptResponse) GetAttributions() []*Attribution {
 	return nil
 }
 
+func (x *StreamTranscriptResponse) GetRedacted() []*RedactionPlaceholder {
+	if x != nil {
+		return x.Redacted
+	}
+	return nil
+}
+
+// RedactionPlaceholder stands in a transcript for words withheld by a
+// redaction, see Redaction: what everyone but the event's owner and
+// stream_admin is told of a redacted stretch.
+type RedactionPlaceholder struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The redacted range, RFC 3339 with microseconds: start is included, end
+	// is not. Overlapping redactions come as one placeholder.
+	Start string `protobuf:"bytes,1,opt,name=start,proto3" json:"start,omitempty"`
+	End   string `protobuf:"bytes,2,opt,name=end,proto3" json:"end,omitempty"`
+	// The ordinal of the last word of the run before it, -1 when there is
+	// none: a reader puts it after the entry covering that ordinal, the
+	// word or corrected stretch, before the next one, and before every word
+	// for -1.
+	AfterOrdinal  int64 `protobuf:"varint,3,opt,name=after_ordinal,json=afterOrdinal,proto3" json:"after_ordinal,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RedactionPlaceholder) Reset() {
+	*x = RedactionPlaceholder{}
+	mi := &file_elephant_stream_v1_transcripts_proto_msgTypes[31]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RedactionPlaceholder) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RedactionPlaceholder) ProtoMessage() {}
+
+func (x *RedactionPlaceholder) ProtoReflect() protoreflect.Message {
+	mi := &file_elephant_stream_v1_transcripts_proto_msgTypes[31]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RedactionPlaceholder.ProtoReflect.Descriptor instead.
+func (*RedactionPlaceholder) Descriptor() ([]byte, []int) {
+	return file_elephant_stream_v1_transcripts_proto_rawDescGZIP(), []int{31}
+}
+
+func (x *RedactionPlaceholder) GetStart() string {
+	if x != nil {
+		return x.Start
+	}
+	return ""
+}
+
+func (x *RedactionPlaceholder) GetEnd() string {
+	if x != nil {
+		return x.End
+	}
+	return ""
+}
+
+func (x *RedactionPlaceholder) GetAfterOrdinal() int64 {
+	if x != nil {
+		return x.AfterOrdinal
+	}
+	return 0
+}
+
 type GetTranscriptRequest struct {
 	state   protoimpl.MessageState `protogen:"open.v1"`
 	EventId string                 `protobuf:"bytes,1,opt,name=event_id,json=eventId,proto3" json:"event_id,omitempty"`
@@ -2672,7 +2752,7 @@ type GetTranscriptRequest struct {
 
 func (x *GetTranscriptRequest) Reset() {
 	*x = GetTranscriptRequest{}
-	mi := &file_elephant_stream_v1_transcripts_proto_msgTypes[31]
+	mi := &file_elephant_stream_v1_transcripts_proto_msgTypes[32]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2684,7 +2764,7 @@ func (x *GetTranscriptRequest) String() string {
 func (*GetTranscriptRequest) ProtoMessage() {}
 
 func (x *GetTranscriptRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_elephant_stream_v1_transcripts_proto_msgTypes[31]
+	mi := &file_elephant_stream_v1_transcripts_proto_msgTypes[32]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2697,7 +2777,7 @@ func (x *GetTranscriptRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetTranscriptRequest.ProtoReflect.Descriptor instead.
 func (*GetTranscriptRequest) Descriptor() ([]byte, []int) {
-	return file_elephant_stream_v1_transcripts_proto_rawDescGZIP(), []int{31}
+	return file_elephant_stream_v1_transcripts_proto_rawDescGZIP(), []int{32}
 }
 
 func (x *GetTranscriptRequest) GetEventId() string {
@@ -2794,13 +2874,22 @@ type GetTranscriptResponse struct {
 	Proofreads []*ProofreadMark `protobuf:"bytes,10,rep,name=proofreads,proto3" json:"proofreads,omitempty"`
 	// The standing inserted segments of the page that are proofread.
 	ProofreadSegments []string `protobuf:"bytes,11,rep,name=proofread_segments,json=proofreadSegments,proto3" json:"proofread_segments,omitempty"`
-	unknownFields     protoimpl.UnknownFields
-	sizeCache         protoimpl.SizeCache
+	// For the event's owner and stream_admin, every standing redaction of the
+	// event, in time order, the same on every page: their words are
+	// returned, for a reader to show collapsed and distinguishable from a
+	// skip. Empty for everyone else.
+	Redactions []*Redaction `protobuf:"bytes,12,rep,name=redactions,proto3" json:"redactions,omitempty"`
+	// For anyone but the event's owner and stream_admin, every redacted
+	// stretch of the run, in time order, the same on every page, each in the
+	// place of the words it withholds. Empty for the owner and stream_admin.
+	Redacted      []*RedactionPlaceholder `protobuf:"bytes,13,rep,name=redacted,proto3" json:"redacted,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *GetTranscriptResponse) Reset() {
 	*x = GetTranscriptResponse{}
-	mi := &file_elephant_stream_v1_transcripts_proto_msgTypes[32]
+	mi := &file_elephant_stream_v1_transcripts_proto_msgTypes[33]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2812,7 +2901,7 @@ func (x *GetTranscriptResponse) String() string {
 func (*GetTranscriptResponse) ProtoMessage() {}
 
 func (x *GetTranscriptResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_elephant_stream_v1_transcripts_proto_msgTypes[32]
+	mi := &file_elephant_stream_v1_transcripts_proto_msgTypes[33]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2825,7 +2914,7 @@ func (x *GetTranscriptResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetTranscriptResponse.ProtoReflect.Descriptor instead.
 func (*GetTranscriptResponse) Descriptor() ([]byte, []int) {
-	return file_elephant_stream_v1_transcripts_proto_rawDescGZIP(), []int{32}
+	return file_elephant_stream_v1_transcripts_proto_rawDescGZIP(), []int{33}
 }
 
 func (x *GetTranscriptResponse) GetRun() *TranscriptRun {
@@ -2905,6 +2994,20 @@ func (x *GetTranscriptResponse) GetProofreadSegments() []string {
 	return nil
 }
 
+func (x *GetTranscriptResponse) GetRedactions() []*Redaction {
+	if x != nil {
+		return x.Redactions
+	}
+	return nil
+}
+
+func (x *GetTranscriptResponse) GetRedacted() []*RedactionPlaceholder {
+	if x != nil {
+		return x.Redacted
+	}
+	return nil
+}
+
 type GetTranscriptStatusRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	EventId       string                 `protobuf:"bytes,1,opt,name=event_id,json=eventId,proto3" json:"event_id,omitempty"`
@@ -2914,7 +3017,7 @@ type GetTranscriptStatusRequest struct {
 
 func (x *GetTranscriptStatusRequest) Reset() {
 	*x = GetTranscriptStatusRequest{}
-	mi := &file_elephant_stream_v1_transcripts_proto_msgTypes[33]
+	mi := &file_elephant_stream_v1_transcripts_proto_msgTypes[34]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2926,7 +3029,7 @@ func (x *GetTranscriptStatusRequest) String() string {
 func (*GetTranscriptStatusRequest) ProtoMessage() {}
 
 func (x *GetTranscriptStatusRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_elephant_stream_v1_transcripts_proto_msgTypes[33]
+	mi := &file_elephant_stream_v1_transcripts_proto_msgTypes[34]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2939,7 +3042,7 @@ func (x *GetTranscriptStatusRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetTranscriptStatusRequest.ProtoReflect.Descriptor instead.
 func (*GetTranscriptStatusRequest) Descriptor() ([]byte, []int) {
-	return file_elephant_stream_v1_transcripts_proto_rawDescGZIP(), []int{33}
+	return file_elephant_stream_v1_transcripts_proto_rawDescGZIP(), []int{34}
 }
 
 func (x *GetTranscriptStatusRequest) GetEventId() string {
@@ -2975,7 +3078,7 @@ type GetTranscriptStatusResponse struct {
 
 func (x *GetTranscriptStatusResponse) Reset() {
 	*x = GetTranscriptStatusResponse{}
-	mi := &file_elephant_stream_v1_transcripts_proto_msgTypes[34]
+	mi := &file_elephant_stream_v1_transcripts_proto_msgTypes[35]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2987,7 +3090,7 @@ func (x *GetTranscriptStatusResponse) String() string {
 func (*GetTranscriptStatusResponse) ProtoMessage() {}
 
 func (x *GetTranscriptStatusResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_elephant_stream_v1_transcripts_proto_msgTypes[34]
+	mi := &file_elephant_stream_v1_transcripts_proto_msgTypes[35]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3000,7 +3103,7 @@ func (x *GetTranscriptStatusResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetTranscriptStatusResponse.ProtoReflect.Descriptor instead.
 func (*GetTranscriptStatusResponse) Descriptor() ([]byte, []int) {
-	return file_elephant_stream_v1_transcripts_proto_rawDescGZIP(), []int{34}
+	return file_elephant_stream_v1_transcripts_proto_rawDescGZIP(), []int{35}
 }
 
 func (x *GetTranscriptStatusResponse) GetStatus() TranscriptStatus {
@@ -3066,7 +3169,7 @@ type CorrectWordsRequest struct {
 
 func (x *CorrectWordsRequest) Reset() {
 	*x = CorrectWordsRequest{}
-	mi := &file_elephant_stream_v1_transcripts_proto_msgTypes[35]
+	mi := &file_elephant_stream_v1_transcripts_proto_msgTypes[36]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3078,7 +3181,7 @@ func (x *CorrectWordsRequest) String() string {
 func (*CorrectWordsRequest) ProtoMessage() {}
 
 func (x *CorrectWordsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_elephant_stream_v1_transcripts_proto_msgTypes[35]
+	mi := &file_elephant_stream_v1_transcripts_proto_msgTypes[36]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3091,7 +3194,7 @@ func (x *CorrectWordsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CorrectWordsRequest.ProtoReflect.Descriptor instead.
 func (*CorrectWordsRequest) Descriptor() ([]byte, []int) {
-	return file_elephant_stream_v1_transcripts_proto_rawDescGZIP(), []int{35}
+	return file_elephant_stream_v1_transcripts_proto_rawDescGZIP(), []int{36}
 }
 
 func (x *CorrectWordsRequest) GetRunId() string {
@@ -3131,7 +3234,7 @@ type CorrectWordsResponse struct {
 
 func (x *CorrectWordsResponse) Reset() {
 	*x = CorrectWordsResponse{}
-	mi := &file_elephant_stream_v1_transcripts_proto_msgTypes[36]
+	mi := &file_elephant_stream_v1_transcripts_proto_msgTypes[37]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3143,7 +3246,7 @@ func (x *CorrectWordsResponse) String() string {
 func (*CorrectWordsResponse) ProtoMessage() {}
 
 func (x *CorrectWordsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_elephant_stream_v1_transcripts_proto_msgTypes[36]
+	mi := &file_elephant_stream_v1_transcripts_proto_msgTypes[37]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3156,7 +3259,7 @@ func (x *CorrectWordsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CorrectWordsResponse.ProtoReflect.Descriptor instead.
 func (*CorrectWordsResponse) Descriptor() ([]byte, []int) {
-	return file_elephant_stream_v1_transcripts_proto_rawDescGZIP(), []int{36}
+	return file_elephant_stream_v1_transcripts_proto_rawDescGZIP(), []int{37}
 }
 
 func (x *CorrectWordsResponse) GetCorrection() *TranscriptCorrection {
@@ -3175,7 +3278,7 @@ type RevertCorrectionRequest struct {
 
 func (x *RevertCorrectionRequest) Reset() {
 	*x = RevertCorrectionRequest{}
-	mi := &file_elephant_stream_v1_transcripts_proto_msgTypes[37]
+	mi := &file_elephant_stream_v1_transcripts_proto_msgTypes[38]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3187,7 +3290,7 @@ func (x *RevertCorrectionRequest) String() string {
 func (*RevertCorrectionRequest) ProtoMessage() {}
 
 func (x *RevertCorrectionRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_elephant_stream_v1_transcripts_proto_msgTypes[37]
+	mi := &file_elephant_stream_v1_transcripts_proto_msgTypes[38]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3200,7 +3303,7 @@ func (x *RevertCorrectionRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RevertCorrectionRequest.ProtoReflect.Descriptor instead.
 func (*RevertCorrectionRequest) Descriptor() ([]byte, []int) {
-	return file_elephant_stream_v1_transcripts_proto_rawDescGZIP(), []int{37}
+	return file_elephant_stream_v1_transcripts_proto_rawDescGZIP(), []int{38}
 }
 
 func (x *RevertCorrectionRequest) GetCorrectionId() string {
@@ -3219,7 +3322,7 @@ type RevertCorrectionResponse struct {
 
 func (x *RevertCorrectionResponse) Reset() {
 	*x = RevertCorrectionResponse{}
-	mi := &file_elephant_stream_v1_transcripts_proto_msgTypes[38]
+	mi := &file_elephant_stream_v1_transcripts_proto_msgTypes[39]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3231,7 +3334,7 @@ func (x *RevertCorrectionResponse) String() string {
 func (*RevertCorrectionResponse) ProtoMessage() {}
 
 func (x *RevertCorrectionResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_elephant_stream_v1_transcripts_proto_msgTypes[38]
+	mi := &file_elephant_stream_v1_transcripts_proto_msgTypes[39]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3244,7 +3347,7 @@ func (x *RevertCorrectionResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RevertCorrectionResponse.ProtoReflect.Descriptor instead.
 func (*RevertCorrectionResponse) Descriptor() ([]byte, []int) {
-	return file_elephant_stream_v1_transcripts_proto_rawDescGZIP(), []int{38}
+	return file_elephant_stream_v1_transcripts_proto_rawDescGZIP(), []int{39}
 }
 
 func (x *RevertCorrectionResponse) GetCorrection() *TranscriptCorrection {
@@ -3272,7 +3375,7 @@ type ReassignSpeakerRequest struct {
 
 func (x *ReassignSpeakerRequest) Reset() {
 	*x = ReassignSpeakerRequest{}
-	mi := &file_elephant_stream_v1_transcripts_proto_msgTypes[39]
+	mi := &file_elephant_stream_v1_transcripts_proto_msgTypes[40]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3284,7 +3387,7 @@ func (x *ReassignSpeakerRequest) String() string {
 func (*ReassignSpeakerRequest) ProtoMessage() {}
 
 func (x *ReassignSpeakerRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_elephant_stream_v1_transcripts_proto_msgTypes[39]
+	mi := &file_elephant_stream_v1_transcripts_proto_msgTypes[40]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3297,7 +3400,7 @@ func (x *ReassignSpeakerRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReassignSpeakerRequest.ProtoReflect.Descriptor instead.
 func (*ReassignSpeakerRequest) Descriptor() ([]byte, []int) {
-	return file_elephant_stream_v1_transcripts_proto_rawDescGZIP(), []int{39}
+	return file_elephant_stream_v1_transcripts_proto_rawDescGZIP(), []int{40}
 }
 
 func (x *ReassignSpeakerRequest) GetRunId() string {
@@ -3344,7 +3447,7 @@ type ReassignSpeakerResponse struct {
 
 func (x *ReassignSpeakerResponse) Reset() {
 	*x = ReassignSpeakerResponse{}
-	mi := &file_elephant_stream_v1_transcripts_proto_msgTypes[40]
+	mi := &file_elephant_stream_v1_transcripts_proto_msgTypes[41]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3356,7 +3459,7 @@ func (x *ReassignSpeakerResponse) String() string {
 func (*ReassignSpeakerResponse) ProtoMessage() {}
 
 func (x *ReassignSpeakerResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_elephant_stream_v1_transcripts_proto_msgTypes[40]
+	mi := &file_elephant_stream_v1_transcripts_proto_msgTypes[41]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3369,7 +3472,7 @@ func (x *ReassignSpeakerResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReassignSpeakerResponse.ProtoReflect.Descriptor instead.
 func (*ReassignSpeakerResponse) Descriptor() ([]byte, []int) {
-	return file_elephant_stream_v1_transcripts_proto_rawDescGZIP(), []int{40}
+	return file_elephant_stream_v1_transcripts_proto_rawDescGZIP(), []int{41}
 }
 
 func (x *ReassignSpeakerResponse) GetReassignment() *SpeakerReassignment {
@@ -3388,7 +3491,7 @@ type RevertSpeakerReassignmentRequest struct {
 
 func (x *RevertSpeakerReassignmentRequest) Reset() {
 	*x = RevertSpeakerReassignmentRequest{}
-	mi := &file_elephant_stream_v1_transcripts_proto_msgTypes[41]
+	mi := &file_elephant_stream_v1_transcripts_proto_msgTypes[42]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3400,7 +3503,7 @@ func (x *RevertSpeakerReassignmentRequest) String() string {
 func (*RevertSpeakerReassignmentRequest) ProtoMessage() {}
 
 func (x *RevertSpeakerReassignmentRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_elephant_stream_v1_transcripts_proto_msgTypes[41]
+	mi := &file_elephant_stream_v1_transcripts_proto_msgTypes[42]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3413,7 +3516,7 @@ func (x *RevertSpeakerReassignmentRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RevertSpeakerReassignmentRequest.ProtoReflect.Descriptor instead.
 func (*RevertSpeakerReassignmentRequest) Descriptor() ([]byte, []int) {
-	return file_elephant_stream_v1_transcripts_proto_rawDescGZIP(), []int{41}
+	return file_elephant_stream_v1_transcripts_proto_rawDescGZIP(), []int{42}
 }
 
 func (x *RevertSpeakerReassignmentRequest) GetReassignmentId() string {
@@ -3432,7 +3535,7 @@ type RevertSpeakerReassignmentResponse struct {
 
 func (x *RevertSpeakerReassignmentResponse) Reset() {
 	*x = RevertSpeakerReassignmentResponse{}
-	mi := &file_elephant_stream_v1_transcripts_proto_msgTypes[42]
+	mi := &file_elephant_stream_v1_transcripts_proto_msgTypes[43]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3444,7 +3547,7 @@ func (x *RevertSpeakerReassignmentResponse) String() string {
 func (*RevertSpeakerReassignmentResponse) ProtoMessage() {}
 
 func (x *RevertSpeakerReassignmentResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_elephant_stream_v1_transcripts_proto_msgTypes[42]
+	mi := &file_elephant_stream_v1_transcripts_proto_msgTypes[43]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3457,7 +3560,7 @@ func (x *RevertSpeakerReassignmentResponse) ProtoReflect() protoreflect.Message 
 
 // Deprecated: Use RevertSpeakerReassignmentResponse.ProtoReflect.Descriptor instead.
 func (*RevertSpeakerReassignmentResponse) Descriptor() ([]byte, []int) {
-	return file_elephant_stream_v1_transcripts_proto_rawDescGZIP(), []int{42}
+	return file_elephant_stream_v1_transcripts_proto_rawDescGZIP(), []int{43}
 }
 
 func (x *RevertSpeakerReassignmentResponse) GetReassignment() *SpeakerReassignment {
@@ -3485,7 +3588,7 @@ type NameSpeakerRequest struct {
 
 func (x *NameSpeakerRequest) Reset() {
 	*x = NameSpeakerRequest{}
-	mi := &file_elephant_stream_v1_transcripts_proto_msgTypes[43]
+	mi := &file_elephant_stream_v1_transcripts_proto_msgTypes[44]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3497,7 +3600,7 @@ func (x *NameSpeakerRequest) String() string {
 func (*NameSpeakerRequest) ProtoMessage() {}
 
 func (x *NameSpeakerRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_elephant_stream_v1_transcripts_proto_msgTypes[43]
+	mi := &file_elephant_stream_v1_transcripts_proto_msgTypes[44]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3510,7 +3613,7 @@ func (x *NameSpeakerRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use NameSpeakerRequest.ProtoReflect.Descriptor instead.
 func (*NameSpeakerRequest) Descriptor() ([]byte, []int) {
-	return file_elephant_stream_v1_transcripts_proto_rawDescGZIP(), []int{43}
+	return file_elephant_stream_v1_transcripts_proto_rawDescGZIP(), []int{44}
 }
 
 func (x *NameSpeakerRequest) GetRunId() string {
@@ -3550,7 +3653,7 @@ type NameSpeakerResponse struct {
 
 func (x *NameSpeakerResponse) Reset() {
 	*x = NameSpeakerResponse{}
-	mi := &file_elephant_stream_v1_transcripts_proto_msgTypes[44]
+	mi := &file_elephant_stream_v1_transcripts_proto_msgTypes[45]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3562,7 +3665,7 @@ func (x *NameSpeakerResponse) String() string {
 func (*NameSpeakerResponse) ProtoMessage() {}
 
 func (x *NameSpeakerResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_elephant_stream_v1_transcripts_proto_msgTypes[44]
+	mi := &file_elephant_stream_v1_transcripts_proto_msgTypes[45]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3575,7 +3678,7 @@ func (x *NameSpeakerResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use NameSpeakerResponse.ProtoReflect.Descriptor instead.
 func (*NameSpeakerResponse) Descriptor() ([]byte, []int) {
-	return file_elephant_stream_v1_transcripts_proto_rawDescGZIP(), []int{44}
+	return file_elephant_stream_v1_transcripts_proto_rawDescGZIP(), []int{45}
 }
 
 func (x *NameSpeakerResponse) GetSpeaker() *TranscriptSpeaker {
@@ -3606,7 +3709,7 @@ type InsertSegmentRequest struct {
 
 func (x *InsertSegmentRequest) Reset() {
 	*x = InsertSegmentRequest{}
-	mi := &file_elephant_stream_v1_transcripts_proto_msgTypes[45]
+	mi := &file_elephant_stream_v1_transcripts_proto_msgTypes[46]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3618,7 +3721,7 @@ func (x *InsertSegmentRequest) String() string {
 func (*InsertSegmentRequest) ProtoMessage() {}
 
 func (x *InsertSegmentRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_elephant_stream_v1_transcripts_proto_msgTypes[45]
+	mi := &file_elephant_stream_v1_transcripts_proto_msgTypes[46]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3631,7 +3734,7 @@ func (x *InsertSegmentRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use InsertSegmentRequest.ProtoReflect.Descriptor instead.
 func (*InsertSegmentRequest) Descriptor() ([]byte, []int) {
-	return file_elephant_stream_v1_transcripts_proto_rawDescGZIP(), []int{45}
+	return file_elephant_stream_v1_transcripts_proto_rawDescGZIP(), []int{46}
 }
 
 func (x *InsertSegmentRequest) GetRunId() string {
@@ -3678,7 +3781,7 @@ type InsertSegmentResponse struct {
 
 func (x *InsertSegmentResponse) Reset() {
 	*x = InsertSegmentResponse{}
-	mi := &file_elephant_stream_v1_transcripts_proto_msgTypes[46]
+	mi := &file_elephant_stream_v1_transcripts_proto_msgTypes[47]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3690,7 +3793,7 @@ func (x *InsertSegmentResponse) String() string {
 func (*InsertSegmentResponse) ProtoMessage() {}
 
 func (x *InsertSegmentResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_elephant_stream_v1_transcripts_proto_msgTypes[46]
+	mi := &file_elephant_stream_v1_transcripts_proto_msgTypes[47]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3703,7 +3806,7 @@ func (x *InsertSegmentResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use InsertSegmentResponse.ProtoReflect.Descriptor instead.
 func (*InsertSegmentResponse) Descriptor() ([]byte, []int) {
-	return file_elephant_stream_v1_transcripts_proto_rawDescGZIP(), []int{46}
+	return file_elephant_stream_v1_transcripts_proto_rawDescGZIP(), []int{47}
 }
 
 func (x *InsertSegmentResponse) GetSegment() *InsertedSegment {
@@ -3722,7 +3825,7 @@ type RevertInsertedSegmentRequest struct {
 
 func (x *RevertInsertedSegmentRequest) Reset() {
 	*x = RevertInsertedSegmentRequest{}
-	mi := &file_elephant_stream_v1_transcripts_proto_msgTypes[47]
+	mi := &file_elephant_stream_v1_transcripts_proto_msgTypes[48]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3734,7 +3837,7 @@ func (x *RevertInsertedSegmentRequest) String() string {
 func (*RevertInsertedSegmentRequest) ProtoMessage() {}
 
 func (x *RevertInsertedSegmentRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_elephant_stream_v1_transcripts_proto_msgTypes[47]
+	mi := &file_elephant_stream_v1_transcripts_proto_msgTypes[48]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3747,7 +3850,7 @@ func (x *RevertInsertedSegmentRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RevertInsertedSegmentRequest.ProtoReflect.Descriptor instead.
 func (*RevertInsertedSegmentRequest) Descriptor() ([]byte, []int) {
-	return file_elephant_stream_v1_transcripts_proto_rawDescGZIP(), []int{47}
+	return file_elephant_stream_v1_transcripts_proto_rawDescGZIP(), []int{48}
 }
 
 func (x *RevertInsertedSegmentRequest) GetSegmentId() string {
@@ -3766,7 +3869,7 @@ type RevertInsertedSegmentResponse struct {
 
 func (x *RevertInsertedSegmentResponse) Reset() {
 	*x = RevertInsertedSegmentResponse{}
-	mi := &file_elephant_stream_v1_transcripts_proto_msgTypes[48]
+	mi := &file_elephant_stream_v1_transcripts_proto_msgTypes[49]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3778,7 +3881,7 @@ func (x *RevertInsertedSegmentResponse) String() string {
 func (*RevertInsertedSegmentResponse) ProtoMessage() {}
 
 func (x *RevertInsertedSegmentResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_elephant_stream_v1_transcripts_proto_msgTypes[48]
+	mi := &file_elephant_stream_v1_transcripts_proto_msgTypes[49]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3791,7 +3894,7 @@ func (x *RevertInsertedSegmentResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RevertInsertedSegmentResponse.ProtoReflect.Descriptor instead.
 func (*RevertInsertedSegmentResponse) Descriptor() ([]byte, []int) {
-	return file_elephant_stream_v1_transcripts_proto_rawDescGZIP(), []int{48}
+	return file_elephant_stream_v1_transcripts_proto_rawDescGZIP(), []int{49}
 }
 
 func (x *RevertInsertedSegmentResponse) GetSegment() *InsertedSegment {
@@ -3814,7 +3917,7 @@ type SkipWordsRequest struct {
 
 func (x *SkipWordsRequest) Reset() {
 	*x = SkipWordsRequest{}
-	mi := &file_elephant_stream_v1_transcripts_proto_msgTypes[49]
+	mi := &file_elephant_stream_v1_transcripts_proto_msgTypes[50]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3826,7 +3929,7 @@ func (x *SkipWordsRequest) String() string {
 func (*SkipWordsRequest) ProtoMessage() {}
 
 func (x *SkipWordsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_elephant_stream_v1_transcripts_proto_msgTypes[49]
+	mi := &file_elephant_stream_v1_transcripts_proto_msgTypes[50]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3839,7 +3942,7 @@ func (x *SkipWordsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SkipWordsRequest.ProtoReflect.Descriptor instead.
 func (*SkipWordsRequest) Descriptor() ([]byte, []int) {
-	return file_elephant_stream_v1_transcripts_proto_rawDescGZIP(), []int{49}
+	return file_elephant_stream_v1_transcripts_proto_rawDescGZIP(), []int{50}
 }
 
 func (x *SkipWordsRequest) GetRunId() string {
@@ -3872,7 +3975,7 @@ type SkipWordsResponse struct {
 
 func (x *SkipWordsResponse) Reset() {
 	*x = SkipWordsResponse{}
-	mi := &file_elephant_stream_v1_transcripts_proto_msgTypes[50]
+	mi := &file_elephant_stream_v1_transcripts_proto_msgTypes[51]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3884,7 +3987,7 @@ func (x *SkipWordsResponse) String() string {
 func (*SkipWordsResponse) ProtoMessage() {}
 
 func (x *SkipWordsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_elephant_stream_v1_transcripts_proto_msgTypes[50]
+	mi := &file_elephant_stream_v1_transcripts_proto_msgTypes[51]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3897,7 +4000,7 @@ func (x *SkipWordsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SkipWordsResponse.ProtoReflect.Descriptor instead.
 func (*SkipWordsResponse) Descriptor() ([]byte, []int) {
-	return file_elephant_stream_v1_transcripts_proto_rawDescGZIP(), []int{50}
+	return file_elephant_stream_v1_transcripts_proto_rawDescGZIP(), []int{51}
 }
 
 func (x *SkipWordsResponse) GetSkip() *TranscriptSkip {
@@ -3916,7 +4019,7 @@ type RevertSkipRequest struct {
 
 func (x *RevertSkipRequest) Reset() {
 	*x = RevertSkipRequest{}
-	mi := &file_elephant_stream_v1_transcripts_proto_msgTypes[51]
+	mi := &file_elephant_stream_v1_transcripts_proto_msgTypes[52]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3928,7 +4031,7 @@ func (x *RevertSkipRequest) String() string {
 func (*RevertSkipRequest) ProtoMessage() {}
 
 func (x *RevertSkipRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_elephant_stream_v1_transcripts_proto_msgTypes[51]
+	mi := &file_elephant_stream_v1_transcripts_proto_msgTypes[52]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3941,7 +4044,7 @@ func (x *RevertSkipRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RevertSkipRequest.ProtoReflect.Descriptor instead.
 func (*RevertSkipRequest) Descriptor() ([]byte, []int) {
-	return file_elephant_stream_v1_transcripts_proto_rawDescGZIP(), []int{51}
+	return file_elephant_stream_v1_transcripts_proto_rawDescGZIP(), []int{52}
 }
 
 func (x *RevertSkipRequest) GetSkipId() string {
@@ -3960,7 +4063,7 @@ type RevertSkipResponse struct {
 
 func (x *RevertSkipResponse) Reset() {
 	*x = RevertSkipResponse{}
-	mi := &file_elephant_stream_v1_transcripts_proto_msgTypes[52]
+	mi := &file_elephant_stream_v1_transcripts_proto_msgTypes[53]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3972,7 +4075,7 @@ func (x *RevertSkipResponse) String() string {
 func (*RevertSkipResponse) ProtoMessage() {}
 
 func (x *RevertSkipResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_elephant_stream_v1_transcripts_proto_msgTypes[52]
+	mi := &file_elephant_stream_v1_transcripts_proto_msgTypes[53]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3985,7 +4088,7 @@ func (x *RevertSkipResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RevertSkipResponse.ProtoReflect.Descriptor instead.
 func (*RevertSkipResponse) Descriptor() ([]byte, []int) {
-	return file_elephant_stream_v1_transcripts_proto_rawDescGZIP(), []int{52}
+	return file_elephant_stream_v1_transcripts_proto_rawDescGZIP(), []int{53}
 }
 
 func (x *RevertSkipResponse) GetSkip() *TranscriptSkip {
@@ -4018,7 +4121,7 @@ type ParagraphEdit struct {
 
 func (x *ParagraphEdit) Reset() {
 	*x = ParagraphEdit{}
-	mi := &file_elephant_stream_v1_transcripts_proto_msgTypes[53]
+	mi := &file_elephant_stream_v1_transcripts_proto_msgTypes[54]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4030,7 +4133,7 @@ func (x *ParagraphEdit) String() string {
 func (*ParagraphEdit) ProtoMessage() {}
 
 func (x *ParagraphEdit) ProtoReflect() protoreflect.Message {
-	mi := &file_elephant_stream_v1_transcripts_proto_msgTypes[53]
+	mi := &file_elephant_stream_v1_transcripts_proto_msgTypes[54]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4043,7 +4146,7 @@ func (x *ParagraphEdit) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ParagraphEdit.ProtoReflect.Descriptor instead.
 func (*ParagraphEdit) Descriptor() ([]byte, []int) {
-	return file_elephant_stream_v1_transcripts_proto_rawDescGZIP(), []int{53}
+	return file_elephant_stream_v1_transcripts_proto_rawDescGZIP(), []int{54}
 }
 
 func (x *ParagraphEdit) GetId() string {
@@ -4136,7 +4239,7 @@ type ProofreadMark struct {
 
 func (x *ProofreadMark) Reset() {
 	*x = ProofreadMark{}
-	mi := &file_elephant_stream_v1_transcripts_proto_msgTypes[54]
+	mi := &file_elephant_stream_v1_transcripts_proto_msgTypes[55]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4148,7 +4251,7 @@ func (x *ProofreadMark) String() string {
 func (*ProofreadMark) ProtoMessage() {}
 
 func (x *ProofreadMark) ProtoReflect() protoreflect.Message {
-	mi := &file_elephant_stream_v1_transcripts_proto_msgTypes[54]
+	mi := &file_elephant_stream_v1_transcripts_proto_msgTypes[55]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4161,7 +4264,7 @@ func (x *ProofreadMark) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ProofreadMark.ProtoReflect.Descriptor instead.
 func (*ProofreadMark) Descriptor() ([]byte, []int) {
-	return file_elephant_stream_v1_transcripts_proto_rawDescGZIP(), []int{54}
+	return file_elephant_stream_v1_transcripts_proto_rawDescGZIP(), []int{55}
 }
 
 func (x *ProofreadMark) GetId() string {
@@ -4254,7 +4357,7 @@ type SplitParagraphRequest struct {
 
 func (x *SplitParagraphRequest) Reset() {
 	*x = SplitParagraphRequest{}
-	mi := &file_elephant_stream_v1_transcripts_proto_msgTypes[55]
+	mi := &file_elephant_stream_v1_transcripts_proto_msgTypes[56]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4266,7 +4369,7 @@ func (x *SplitParagraphRequest) String() string {
 func (*SplitParagraphRequest) ProtoMessage() {}
 
 func (x *SplitParagraphRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_elephant_stream_v1_transcripts_proto_msgTypes[55]
+	mi := &file_elephant_stream_v1_transcripts_proto_msgTypes[56]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4279,7 +4382,7 @@ func (x *SplitParagraphRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SplitParagraphRequest.ProtoReflect.Descriptor instead.
 func (*SplitParagraphRequest) Descriptor() ([]byte, []int) {
-	return file_elephant_stream_v1_transcripts_proto_rawDescGZIP(), []int{55}
+	return file_elephant_stream_v1_transcripts_proto_rawDescGZIP(), []int{56}
 }
 
 func (x *SplitParagraphRequest) GetRunId() string {
@@ -4312,7 +4415,7 @@ type SplitParagraphResponse struct {
 
 func (x *SplitParagraphResponse) Reset() {
 	*x = SplitParagraphResponse{}
-	mi := &file_elephant_stream_v1_transcripts_proto_msgTypes[56]
+	mi := &file_elephant_stream_v1_transcripts_proto_msgTypes[57]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4324,7 +4427,7 @@ func (x *SplitParagraphResponse) String() string {
 func (*SplitParagraphResponse) ProtoMessage() {}
 
 func (x *SplitParagraphResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_elephant_stream_v1_transcripts_proto_msgTypes[56]
+	mi := &file_elephant_stream_v1_transcripts_proto_msgTypes[57]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4337,7 +4440,7 @@ func (x *SplitParagraphResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SplitParagraphResponse.ProtoReflect.Descriptor instead.
 func (*SplitParagraphResponse) Descriptor() ([]byte, []int) {
-	return file_elephant_stream_v1_transcripts_proto_rawDescGZIP(), []int{56}
+	return file_elephant_stream_v1_transcripts_proto_rawDescGZIP(), []int{57}
 }
 
 func (x *SplitParagraphResponse) GetEdit() *ParagraphEdit {
@@ -4361,7 +4464,7 @@ type MergeParagraphsRequest struct {
 
 func (x *MergeParagraphsRequest) Reset() {
 	*x = MergeParagraphsRequest{}
-	mi := &file_elephant_stream_v1_transcripts_proto_msgTypes[57]
+	mi := &file_elephant_stream_v1_transcripts_proto_msgTypes[58]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4373,7 +4476,7 @@ func (x *MergeParagraphsRequest) String() string {
 func (*MergeParagraphsRequest) ProtoMessage() {}
 
 func (x *MergeParagraphsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_elephant_stream_v1_transcripts_proto_msgTypes[57]
+	mi := &file_elephant_stream_v1_transcripts_proto_msgTypes[58]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4386,7 +4489,7 @@ func (x *MergeParagraphsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MergeParagraphsRequest.ProtoReflect.Descriptor instead.
 func (*MergeParagraphsRequest) Descriptor() ([]byte, []int) {
-	return file_elephant_stream_v1_transcripts_proto_rawDescGZIP(), []int{57}
+	return file_elephant_stream_v1_transcripts_proto_rawDescGZIP(), []int{58}
 }
 
 func (x *MergeParagraphsRequest) GetRunId() string {
@@ -4419,7 +4522,7 @@ type MergeParagraphsResponse struct {
 
 func (x *MergeParagraphsResponse) Reset() {
 	*x = MergeParagraphsResponse{}
-	mi := &file_elephant_stream_v1_transcripts_proto_msgTypes[58]
+	mi := &file_elephant_stream_v1_transcripts_proto_msgTypes[59]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4431,7 +4534,7 @@ func (x *MergeParagraphsResponse) String() string {
 func (*MergeParagraphsResponse) ProtoMessage() {}
 
 func (x *MergeParagraphsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_elephant_stream_v1_transcripts_proto_msgTypes[58]
+	mi := &file_elephant_stream_v1_transcripts_proto_msgTypes[59]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4444,7 +4547,7 @@ func (x *MergeParagraphsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MergeParagraphsResponse.ProtoReflect.Descriptor instead.
 func (*MergeParagraphsResponse) Descriptor() ([]byte, []int) {
-	return file_elephant_stream_v1_transcripts_proto_rawDescGZIP(), []int{58}
+	return file_elephant_stream_v1_transcripts_proto_rawDescGZIP(), []int{59}
 }
 
 func (x *MergeParagraphsResponse) GetEdit() *ParagraphEdit {
@@ -4463,7 +4566,7 @@ type RevertParagraphEditRequest struct {
 
 func (x *RevertParagraphEditRequest) Reset() {
 	*x = RevertParagraphEditRequest{}
-	mi := &file_elephant_stream_v1_transcripts_proto_msgTypes[59]
+	mi := &file_elephant_stream_v1_transcripts_proto_msgTypes[60]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4475,7 +4578,7 @@ func (x *RevertParagraphEditRequest) String() string {
 func (*RevertParagraphEditRequest) ProtoMessage() {}
 
 func (x *RevertParagraphEditRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_elephant_stream_v1_transcripts_proto_msgTypes[59]
+	mi := &file_elephant_stream_v1_transcripts_proto_msgTypes[60]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4488,7 +4591,7 @@ func (x *RevertParagraphEditRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RevertParagraphEditRequest.ProtoReflect.Descriptor instead.
 func (*RevertParagraphEditRequest) Descriptor() ([]byte, []int) {
-	return file_elephant_stream_v1_transcripts_proto_rawDescGZIP(), []int{59}
+	return file_elephant_stream_v1_transcripts_proto_rawDescGZIP(), []int{60}
 }
 
 func (x *RevertParagraphEditRequest) GetEditId() string {
@@ -4507,7 +4610,7 @@ type RevertParagraphEditResponse struct {
 
 func (x *RevertParagraphEditResponse) Reset() {
 	*x = RevertParagraphEditResponse{}
-	mi := &file_elephant_stream_v1_transcripts_proto_msgTypes[60]
+	mi := &file_elephant_stream_v1_transcripts_proto_msgTypes[61]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4519,7 +4622,7 @@ func (x *RevertParagraphEditResponse) String() string {
 func (*RevertParagraphEditResponse) ProtoMessage() {}
 
 func (x *RevertParagraphEditResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_elephant_stream_v1_transcripts_proto_msgTypes[60]
+	mi := &file_elephant_stream_v1_transcripts_proto_msgTypes[61]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4532,7 +4635,7 @@ func (x *RevertParagraphEditResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RevertParagraphEditResponse.ProtoReflect.Descriptor instead.
 func (*RevertParagraphEditResponse) Descriptor() ([]byte, []int) {
-	return file_elephant_stream_v1_transcripts_proto_rawDescGZIP(), []int{60}
+	return file_elephant_stream_v1_transcripts_proto_rawDescGZIP(), []int{61}
 }
 
 func (x *RevertParagraphEditResponse) GetEdit() *ParagraphEdit {
@@ -4560,7 +4663,7 @@ type MarkProofreadRequest struct {
 
 func (x *MarkProofreadRequest) Reset() {
 	*x = MarkProofreadRequest{}
-	mi := &file_elephant_stream_v1_transcripts_proto_msgTypes[61]
+	mi := &file_elephant_stream_v1_transcripts_proto_msgTypes[62]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4572,7 +4675,7 @@ func (x *MarkProofreadRequest) String() string {
 func (*MarkProofreadRequest) ProtoMessage() {}
 
 func (x *MarkProofreadRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_elephant_stream_v1_transcripts_proto_msgTypes[61]
+	mi := &file_elephant_stream_v1_transcripts_proto_msgTypes[62]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4585,7 +4688,7 @@ func (x *MarkProofreadRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MarkProofreadRequest.ProtoReflect.Descriptor instead.
 func (*MarkProofreadRequest) Descriptor() ([]byte, []int) {
-	return file_elephant_stream_v1_transcripts_proto_rawDescGZIP(), []int{61}
+	return file_elephant_stream_v1_transcripts_proto_rawDescGZIP(), []int{62}
 }
 
 func (x *MarkProofreadRequest) GetRunId() string {
@@ -4632,7 +4735,7 @@ type MarkProofreadResponse struct {
 
 func (x *MarkProofreadResponse) Reset() {
 	*x = MarkProofreadResponse{}
-	mi := &file_elephant_stream_v1_transcripts_proto_msgTypes[62]
+	mi := &file_elephant_stream_v1_transcripts_proto_msgTypes[63]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4644,7 +4747,7 @@ func (x *MarkProofreadResponse) String() string {
 func (*MarkProofreadResponse) ProtoMessage() {}
 
 func (x *MarkProofreadResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_elephant_stream_v1_transcripts_proto_msgTypes[62]
+	mi := &file_elephant_stream_v1_transcripts_proto_msgTypes[63]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4657,7 +4760,7 @@ func (x *MarkProofreadResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MarkProofreadResponse.ProtoReflect.Descriptor instead.
 func (*MarkProofreadResponse) Descriptor() ([]byte, []int) {
-	return file_elephant_stream_v1_transcripts_proto_rawDescGZIP(), []int{62}
+	return file_elephant_stream_v1_transcripts_proto_rawDescGZIP(), []int{63}
 }
 
 func (x *MarkProofreadResponse) GetMark() *ProofreadMark {
@@ -4676,7 +4779,7 @@ type RevertProofreadRequest struct {
 
 func (x *RevertProofreadRequest) Reset() {
 	*x = RevertProofreadRequest{}
-	mi := &file_elephant_stream_v1_transcripts_proto_msgTypes[63]
+	mi := &file_elephant_stream_v1_transcripts_proto_msgTypes[64]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4688,7 +4791,7 @@ func (x *RevertProofreadRequest) String() string {
 func (*RevertProofreadRequest) ProtoMessage() {}
 
 func (x *RevertProofreadRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_elephant_stream_v1_transcripts_proto_msgTypes[63]
+	mi := &file_elephant_stream_v1_transcripts_proto_msgTypes[64]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4701,7 +4804,7 @@ func (x *RevertProofreadRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RevertProofreadRequest.ProtoReflect.Descriptor instead.
 func (*RevertProofreadRequest) Descriptor() ([]byte, []int) {
-	return file_elephant_stream_v1_transcripts_proto_rawDescGZIP(), []int{63}
+	return file_elephant_stream_v1_transcripts_proto_rawDescGZIP(), []int{64}
 }
 
 func (x *RevertProofreadRequest) GetMarkId() string {
@@ -4720,7 +4823,7 @@ type RevertProofreadResponse struct {
 
 func (x *RevertProofreadResponse) Reset() {
 	*x = RevertProofreadResponse{}
-	mi := &file_elephant_stream_v1_transcripts_proto_msgTypes[64]
+	mi := &file_elephant_stream_v1_transcripts_proto_msgTypes[65]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4732,7 +4835,7 @@ func (x *RevertProofreadResponse) String() string {
 func (*RevertProofreadResponse) ProtoMessage() {}
 
 func (x *RevertProofreadResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_elephant_stream_v1_transcripts_proto_msgTypes[64]
+	mi := &file_elephant_stream_v1_transcripts_proto_msgTypes[65]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4745,7 +4848,7 @@ func (x *RevertProofreadResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RevertProofreadResponse.ProtoReflect.Descriptor instead.
 func (*RevertProofreadResponse) Descriptor() ([]byte, []int) {
-	return file_elephant_stream_v1_transcripts_proto_rawDescGZIP(), []int{64}
+	return file_elephant_stream_v1_transcripts_proto_rawDescGZIP(), []int{65}
 }
 
 func (x *RevertProofreadResponse) GetMark() *ProofreadMark {
@@ -4768,7 +4871,7 @@ type SetSpeakerInterviewerRequest struct {
 
 func (x *SetSpeakerInterviewerRequest) Reset() {
 	*x = SetSpeakerInterviewerRequest{}
-	mi := &file_elephant_stream_v1_transcripts_proto_msgTypes[65]
+	mi := &file_elephant_stream_v1_transcripts_proto_msgTypes[66]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4780,7 +4883,7 @@ func (x *SetSpeakerInterviewerRequest) String() string {
 func (*SetSpeakerInterviewerRequest) ProtoMessage() {}
 
 func (x *SetSpeakerInterviewerRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_elephant_stream_v1_transcripts_proto_msgTypes[65]
+	mi := &file_elephant_stream_v1_transcripts_proto_msgTypes[66]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4793,7 +4896,7 @@ func (x *SetSpeakerInterviewerRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetSpeakerInterviewerRequest.ProtoReflect.Descriptor instead.
 func (*SetSpeakerInterviewerRequest) Descriptor() ([]byte, []int) {
-	return file_elephant_stream_v1_transcripts_proto_rawDescGZIP(), []int{65}
+	return file_elephant_stream_v1_transcripts_proto_rawDescGZIP(), []int{66}
 }
 
 func (x *SetSpeakerInterviewerRequest) GetRunId() string {
@@ -4826,7 +4929,7 @@ type SetSpeakerInterviewerResponse struct {
 
 func (x *SetSpeakerInterviewerResponse) Reset() {
 	*x = SetSpeakerInterviewerResponse{}
-	mi := &file_elephant_stream_v1_transcripts_proto_msgTypes[66]
+	mi := &file_elephant_stream_v1_transcripts_proto_msgTypes[67]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4838,7 +4941,7 @@ func (x *SetSpeakerInterviewerResponse) String() string {
 func (*SetSpeakerInterviewerResponse) ProtoMessage() {}
 
 func (x *SetSpeakerInterviewerResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_elephant_stream_v1_transcripts_proto_msgTypes[66]
+	mi := &file_elephant_stream_v1_transcripts_proto_msgTypes[67]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4851,7 +4954,7 @@ func (x *SetSpeakerInterviewerResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetSpeakerInterviewerResponse.ProtoReflect.Descriptor instead.
 func (*SetSpeakerInterviewerResponse) Descriptor() ([]byte, []int) {
-	return file_elephant_stream_v1_transcripts_proto_rawDescGZIP(), []int{66}
+	return file_elephant_stream_v1_transcripts_proto_rawDescGZIP(), []int{67}
 }
 
 func (x *SetSpeakerInterviewerResponse) GetSpeaker() *TranscriptSpeaker {
@@ -4885,7 +4988,7 @@ type TranscriptBookmark struct {
 
 func (x *TranscriptBookmark) Reset() {
 	*x = TranscriptBookmark{}
-	mi := &file_elephant_stream_v1_transcripts_proto_msgTypes[67]
+	mi := &file_elephant_stream_v1_transcripts_proto_msgTypes[68]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4897,7 +5000,7 @@ func (x *TranscriptBookmark) String() string {
 func (*TranscriptBookmark) ProtoMessage() {}
 
 func (x *TranscriptBookmark) ProtoReflect() protoreflect.Message {
-	mi := &file_elephant_stream_v1_transcripts_proto_msgTypes[67]
+	mi := &file_elephant_stream_v1_transcripts_proto_msgTypes[68]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4910,7 +5013,7 @@ func (x *TranscriptBookmark) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TranscriptBookmark.ProtoReflect.Descriptor instead.
 func (*TranscriptBookmark) Descriptor() ([]byte, []int) {
-	return file_elephant_stream_v1_transcripts_proto_rawDescGZIP(), []int{67}
+	return file_elephant_stream_v1_transcripts_proto_rawDescGZIP(), []int{68}
 }
 
 func (x *TranscriptBookmark) GetId() string {
@@ -4991,7 +5094,7 @@ type AddBookmarkRequest struct {
 
 func (x *AddBookmarkRequest) Reset() {
 	*x = AddBookmarkRequest{}
-	mi := &file_elephant_stream_v1_transcripts_proto_msgTypes[68]
+	mi := &file_elephant_stream_v1_transcripts_proto_msgTypes[69]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5003,7 +5106,7 @@ func (x *AddBookmarkRequest) String() string {
 func (*AddBookmarkRequest) ProtoMessage() {}
 
 func (x *AddBookmarkRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_elephant_stream_v1_transcripts_proto_msgTypes[68]
+	mi := &file_elephant_stream_v1_transcripts_proto_msgTypes[69]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5016,7 +5119,7 @@ func (x *AddBookmarkRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AddBookmarkRequest.ProtoReflect.Descriptor instead.
 func (*AddBookmarkRequest) Descriptor() ([]byte, []int) {
-	return file_elephant_stream_v1_transcripts_proto_rawDescGZIP(), []int{68}
+	return file_elephant_stream_v1_transcripts_proto_rawDescGZIP(), []int{69}
 }
 
 func (x *AddBookmarkRequest) GetEventId() string {
@@ -5056,7 +5159,7 @@ type AddBookmarkResponse struct {
 
 func (x *AddBookmarkResponse) Reset() {
 	*x = AddBookmarkResponse{}
-	mi := &file_elephant_stream_v1_transcripts_proto_msgTypes[69]
+	mi := &file_elephant_stream_v1_transcripts_proto_msgTypes[70]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5068,7 +5171,7 @@ func (x *AddBookmarkResponse) String() string {
 func (*AddBookmarkResponse) ProtoMessage() {}
 
 func (x *AddBookmarkResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_elephant_stream_v1_transcripts_proto_msgTypes[69]
+	mi := &file_elephant_stream_v1_transcripts_proto_msgTypes[70]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5081,7 +5184,7 @@ func (x *AddBookmarkResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AddBookmarkResponse.ProtoReflect.Descriptor instead.
 func (*AddBookmarkResponse) Descriptor() ([]byte, []int) {
-	return file_elephant_stream_v1_transcripts_proto_rawDescGZIP(), []int{69}
+	return file_elephant_stream_v1_transcripts_proto_rawDescGZIP(), []int{70}
 }
 
 func (x *AddBookmarkResponse) GetBookmark() *TranscriptBookmark {
@@ -5100,7 +5203,7 @@ type ListBookmarksRequest struct {
 
 func (x *ListBookmarksRequest) Reset() {
 	*x = ListBookmarksRequest{}
-	mi := &file_elephant_stream_v1_transcripts_proto_msgTypes[70]
+	mi := &file_elephant_stream_v1_transcripts_proto_msgTypes[71]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5112,7 +5215,7 @@ func (x *ListBookmarksRequest) String() string {
 func (*ListBookmarksRequest) ProtoMessage() {}
 
 func (x *ListBookmarksRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_elephant_stream_v1_transcripts_proto_msgTypes[70]
+	mi := &file_elephant_stream_v1_transcripts_proto_msgTypes[71]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5125,7 +5228,7 @@ func (x *ListBookmarksRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListBookmarksRequest.ProtoReflect.Descriptor instead.
 func (*ListBookmarksRequest) Descriptor() ([]byte, []int) {
-	return file_elephant_stream_v1_transcripts_proto_rawDescGZIP(), []int{70}
+	return file_elephant_stream_v1_transcripts_proto_rawDescGZIP(), []int{71}
 }
 
 func (x *ListBookmarksRequest) GetEventId() string {
@@ -5144,7 +5247,7 @@ type ListBookmarksResponse struct {
 
 func (x *ListBookmarksResponse) Reset() {
 	*x = ListBookmarksResponse{}
-	mi := &file_elephant_stream_v1_transcripts_proto_msgTypes[71]
+	mi := &file_elephant_stream_v1_transcripts_proto_msgTypes[72]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5156,7 +5259,7 @@ func (x *ListBookmarksResponse) String() string {
 func (*ListBookmarksResponse) ProtoMessage() {}
 
 func (x *ListBookmarksResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_elephant_stream_v1_transcripts_proto_msgTypes[71]
+	mi := &file_elephant_stream_v1_transcripts_proto_msgTypes[72]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5169,7 +5272,7 @@ func (x *ListBookmarksResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListBookmarksResponse.ProtoReflect.Descriptor instead.
 func (*ListBookmarksResponse) Descriptor() ([]byte, []int) {
-	return file_elephant_stream_v1_transcripts_proto_rawDescGZIP(), []int{71}
+	return file_elephant_stream_v1_transcripts_proto_rawDescGZIP(), []int{72}
 }
 
 func (x *ListBookmarksResponse) GetBookmarks() []*TranscriptBookmark {
@@ -5188,7 +5291,7 @@ type RemoveBookmarkRequest struct {
 
 func (x *RemoveBookmarkRequest) Reset() {
 	*x = RemoveBookmarkRequest{}
-	mi := &file_elephant_stream_v1_transcripts_proto_msgTypes[72]
+	mi := &file_elephant_stream_v1_transcripts_proto_msgTypes[73]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5200,7 +5303,7 @@ func (x *RemoveBookmarkRequest) String() string {
 func (*RemoveBookmarkRequest) ProtoMessage() {}
 
 func (x *RemoveBookmarkRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_elephant_stream_v1_transcripts_proto_msgTypes[72]
+	mi := &file_elephant_stream_v1_transcripts_proto_msgTypes[73]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5213,7 +5316,7 @@ func (x *RemoveBookmarkRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RemoveBookmarkRequest.ProtoReflect.Descriptor instead.
 func (*RemoveBookmarkRequest) Descriptor() ([]byte, []int) {
-	return file_elephant_stream_v1_transcripts_proto_rawDescGZIP(), []int{72}
+	return file_elephant_stream_v1_transcripts_proto_rawDescGZIP(), []int{73}
 }
 
 func (x *RemoveBookmarkRequest) GetBookmarkId() string {
@@ -5232,7 +5335,7 @@ type RemoveBookmarkResponse struct {
 
 func (x *RemoveBookmarkResponse) Reset() {
 	*x = RemoveBookmarkResponse{}
-	mi := &file_elephant_stream_v1_transcripts_proto_msgTypes[73]
+	mi := &file_elephant_stream_v1_transcripts_proto_msgTypes[74]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5244,7 +5347,7 @@ func (x *RemoveBookmarkResponse) String() string {
 func (*RemoveBookmarkResponse) ProtoMessage() {}
 
 func (x *RemoveBookmarkResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_elephant_stream_v1_transcripts_proto_msgTypes[73]
+	mi := &file_elephant_stream_v1_transcripts_proto_msgTypes[74]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5257,7 +5360,7 @@ func (x *RemoveBookmarkResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RemoveBookmarkResponse.ProtoReflect.Descriptor instead.
 func (*RemoveBookmarkResponse) Descriptor() ([]byte, []int) {
-	return file_elephant_stream_v1_transcripts_proto_rawDescGZIP(), []int{73}
+	return file_elephant_stream_v1_transcripts_proto_rawDescGZIP(), []int{74}
 }
 
 func (x *RemoveBookmarkResponse) GetBookmark() *TranscriptBookmark {
@@ -5454,11 +5557,16 @@ const file_elephant_stream_v1_transcripts_proto_rawDesc = "" +
 	" \x01(\bR\tproofread\"W\n" +
 	"\x17StreamTranscriptRequest\x12\x19\n" +
 	"\bevent_id\x18\x01 \x01(\tR\aeventId\x12!\n" +
-	"\ffrom_ordinal\x18\x02 \x01(\x03R\vfromOrdinal\"\xb0\x01\n" +
+	"\ffrom_ordinal\x18\x02 \x01(\x03R\vfromOrdinal\"\xf6\x01\n" +
 	"\x18StreamTranscriptResponse\x12\x15\n" +
 	"\x06run_id\x18\x01 \x01(\tR\x05runId\x128\n" +
 	"\x05words\x18\x02 \x03(\v2\".elephant.stream.v1.TranscriptWordR\x05words\x12C\n" +
-	"\fattributions\x18\x03 \x03(\v2\x1f.elephant.stream.v1.AttributionR\fattributions\"\x89\x02\n" +
+	"\fattributions\x18\x03 \x03(\v2\x1f.elephant.stream.v1.AttributionR\fattributions\x12D\n" +
+	"\bredacted\x18\x04 \x03(\v2(.elephant.stream.v1.RedactionPlaceholderR\bredacted\"c\n" +
+	"\x14RedactionPlaceholder\x12\x14\n" +
+	"\x05start\x18\x01 \x01(\tR\x05start\x12\x10\n" +
+	"\x03end\x18\x02 \x01(\tR\x03end\x12#\n" +
+	"\rafter_ordinal\x18\x03 \x01(\x03R\fafterOrdinal\"\x89\x02\n" +
 	"\x14GetTranscriptRequest\x12\x19\n" +
 	"\bevent_id\x18\x01 \x01(\tR\aeventId\x129\n" +
 	"\x05layer\x18\x02 \x01(\x0e2#.elephant.stream.v1.TranscriptLayerR\x05layer\x12\x15\n" +
@@ -5467,7 +5575,7 @@ const file_elephant_stream_v1_transcripts_proto_rawDesc = "" +
 	"\ffrom_ordinal\x18\x05 \x01(\x03R\vfromOrdinal\x12\x1b\n" +
 	"\tpage_size\x18\x06 \x01(\x05R\bpageSize\x12\x12\n" +
 	"\x04from\x18\a \x01(\tR\x04from\x12\x0e\n" +
-	"\x02to\x18\b \x01(\tR\x02to\"\xbe\x06\n" +
+	"\x02to\x18\b \x01(\tR\x02to\"\xc3\a\n" +
 	"\x15GetTranscriptResponse\x123\n" +
 	"\x03run\x18\x01 \x01(\v2!.elephant.stream.v1.TranscriptRunR\x03run\x128\n" +
 	"\x05words\x18\x02 \x03(\v2\".elephant.stream.v1.TranscriptWordR\x05words\x12!\n" +
@@ -5482,7 +5590,11 @@ const file_elephant_stream_v1_transcripts_proto_rawDesc = "" +
 	"proofreads\x18\n" +
 	" \x03(\v2!.elephant.stream.v1.ProofreadMarkR\n" +
 	"proofreads\x12-\n" +
-	"\x12proofread_segments\x18\v \x03(\tR\x11proofreadSegments\x1af\n" +
+	"\x12proofread_segments\x18\v \x03(\tR\x11proofreadSegments\x12=\n" +
+	"\n" +
+	"redactions\x18\f \x03(\v2\x1d.elephant.stream.v1.RedactionR\n" +
+	"redactions\x12D\n" +
+	"\bredacted\x18\r \x03(\v2(.elephant.stream.v1.RedactionPlaceholderR\bredacted\x1af\n" +
 	"\x11SpeakerNamesEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12;\n" +
 	"\x05value\x18\x02 \x01(\v2%.elephant.stream.v1.TranscriptSpeakerR\x05value:\x028\x01\"7\n" +
@@ -5722,7 +5834,7 @@ func file_elephant_stream_v1_transcripts_proto_rawDescGZIP() []byte {
 }
 
 var file_elephant_stream_v1_transcripts_proto_enumTypes = make([]protoimpl.EnumInfo, 6)
-var file_elephant_stream_v1_transcripts_proto_msgTypes = make([]protoimpl.MessageInfo, 75)
+var file_elephant_stream_v1_transcripts_proto_msgTypes = make([]protoimpl.MessageInfo, 76)
 var file_elephant_stream_v1_transcripts_proto_goTypes = []any{
 	(TranscriptJobKind)(0),                    // 0: elephant.stream.v1.TranscriptJobKind
 	(ReleaseOutcome)(0),                       // 1: elephant.stream.v1.ReleaseOutcome
@@ -5761,55 +5873,57 @@ var file_elephant_stream_v1_transcripts_proto_goTypes = []any{
 	(*TranscriptWord)(nil),                    // 34: elephant.stream.v1.TranscriptWord
 	(*StreamTranscriptRequest)(nil),           // 35: elephant.stream.v1.StreamTranscriptRequest
 	(*StreamTranscriptResponse)(nil),          // 36: elephant.stream.v1.StreamTranscriptResponse
-	(*GetTranscriptRequest)(nil),              // 37: elephant.stream.v1.GetTranscriptRequest
-	(*GetTranscriptResponse)(nil),             // 38: elephant.stream.v1.GetTranscriptResponse
-	(*GetTranscriptStatusRequest)(nil),        // 39: elephant.stream.v1.GetTranscriptStatusRequest
-	(*GetTranscriptStatusResponse)(nil),       // 40: elephant.stream.v1.GetTranscriptStatusResponse
-	(*CorrectWordsRequest)(nil),               // 41: elephant.stream.v1.CorrectWordsRequest
-	(*CorrectWordsResponse)(nil),              // 42: elephant.stream.v1.CorrectWordsResponse
-	(*RevertCorrectionRequest)(nil),           // 43: elephant.stream.v1.RevertCorrectionRequest
-	(*RevertCorrectionResponse)(nil),          // 44: elephant.stream.v1.RevertCorrectionResponse
-	(*ReassignSpeakerRequest)(nil),            // 45: elephant.stream.v1.ReassignSpeakerRequest
-	(*ReassignSpeakerResponse)(nil),           // 46: elephant.stream.v1.ReassignSpeakerResponse
-	(*RevertSpeakerReassignmentRequest)(nil),  // 47: elephant.stream.v1.RevertSpeakerReassignmentRequest
-	(*RevertSpeakerReassignmentResponse)(nil), // 48: elephant.stream.v1.RevertSpeakerReassignmentResponse
-	(*NameSpeakerRequest)(nil),                // 49: elephant.stream.v1.NameSpeakerRequest
-	(*NameSpeakerResponse)(nil),               // 50: elephant.stream.v1.NameSpeakerResponse
-	(*InsertSegmentRequest)(nil),              // 51: elephant.stream.v1.InsertSegmentRequest
-	(*InsertSegmentResponse)(nil),             // 52: elephant.stream.v1.InsertSegmentResponse
-	(*RevertInsertedSegmentRequest)(nil),      // 53: elephant.stream.v1.RevertInsertedSegmentRequest
-	(*RevertInsertedSegmentResponse)(nil),     // 54: elephant.stream.v1.RevertInsertedSegmentResponse
-	(*SkipWordsRequest)(nil),                  // 55: elephant.stream.v1.SkipWordsRequest
-	(*SkipWordsResponse)(nil),                 // 56: elephant.stream.v1.SkipWordsResponse
-	(*RevertSkipRequest)(nil),                 // 57: elephant.stream.v1.RevertSkipRequest
-	(*RevertSkipResponse)(nil),                // 58: elephant.stream.v1.RevertSkipResponse
-	(*ParagraphEdit)(nil),                     // 59: elephant.stream.v1.ParagraphEdit
-	(*ProofreadMark)(nil),                     // 60: elephant.stream.v1.ProofreadMark
-	(*SplitParagraphRequest)(nil),             // 61: elephant.stream.v1.SplitParagraphRequest
-	(*SplitParagraphResponse)(nil),            // 62: elephant.stream.v1.SplitParagraphResponse
-	(*MergeParagraphsRequest)(nil),            // 63: elephant.stream.v1.MergeParagraphsRequest
-	(*MergeParagraphsResponse)(nil),           // 64: elephant.stream.v1.MergeParagraphsResponse
-	(*RevertParagraphEditRequest)(nil),        // 65: elephant.stream.v1.RevertParagraphEditRequest
-	(*RevertParagraphEditResponse)(nil),       // 66: elephant.stream.v1.RevertParagraphEditResponse
-	(*MarkProofreadRequest)(nil),              // 67: elephant.stream.v1.MarkProofreadRequest
-	(*MarkProofreadResponse)(nil),             // 68: elephant.stream.v1.MarkProofreadResponse
-	(*RevertProofreadRequest)(nil),            // 69: elephant.stream.v1.RevertProofreadRequest
-	(*RevertProofreadResponse)(nil),           // 70: elephant.stream.v1.RevertProofreadResponse
-	(*SetSpeakerInterviewerRequest)(nil),      // 71: elephant.stream.v1.SetSpeakerInterviewerRequest
-	(*SetSpeakerInterviewerResponse)(nil),     // 72: elephant.stream.v1.SetSpeakerInterviewerResponse
-	(*TranscriptBookmark)(nil),                // 73: elephant.stream.v1.TranscriptBookmark
-	(*AddBookmarkRequest)(nil),                // 74: elephant.stream.v1.AddBookmarkRequest
-	(*AddBookmarkResponse)(nil),               // 75: elephant.stream.v1.AddBookmarkResponse
-	(*ListBookmarksRequest)(nil),              // 76: elephant.stream.v1.ListBookmarksRequest
-	(*ListBookmarksResponse)(nil),             // 77: elephant.stream.v1.ListBookmarksResponse
-	(*RemoveBookmarkRequest)(nil),             // 78: elephant.stream.v1.RemoveBookmarkRequest
-	(*RemoveBookmarkResponse)(nil),            // 79: elephant.stream.v1.RemoveBookmarkResponse
-	nil,                                       // 80: elephant.stream.v1.GetTranscriptResponse.SpeakerNamesEntry
-	(AudioLayout)(0),                          // 81: elephant.stream.v1.AudioLayout
+	(*RedactionPlaceholder)(nil),              // 37: elephant.stream.v1.RedactionPlaceholder
+	(*GetTranscriptRequest)(nil),              // 38: elephant.stream.v1.GetTranscriptRequest
+	(*GetTranscriptResponse)(nil),             // 39: elephant.stream.v1.GetTranscriptResponse
+	(*GetTranscriptStatusRequest)(nil),        // 40: elephant.stream.v1.GetTranscriptStatusRequest
+	(*GetTranscriptStatusResponse)(nil),       // 41: elephant.stream.v1.GetTranscriptStatusResponse
+	(*CorrectWordsRequest)(nil),               // 42: elephant.stream.v1.CorrectWordsRequest
+	(*CorrectWordsResponse)(nil),              // 43: elephant.stream.v1.CorrectWordsResponse
+	(*RevertCorrectionRequest)(nil),           // 44: elephant.stream.v1.RevertCorrectionRequest
+	(*RevertCorrectionResponse)(nil),          // 45: elephant.stream.v1.RevertCorrectionResponse
+	(*ReassignSpeakerRequest)(nil),            // 46: elephant.stream.v1.ReassignSpeakerRequest
+	(*ReassignSpeakerResponse)(nil),           // 47: elephant.stream.v1.ReassignSpeakerResponse
+	(*RevertSpeakerReassignmentRequest)(nil),  // 48: elephant.stream.v1.RevertSpeakerReassignmentRequest
+	(*RevertSpeakerReassignmentResponse)(nil), // 49: elephant.stream.v1.RevertSpeakerReassignmentResponse
+	(*NameSpeakerRequest)(nil),                // 50: elephant.stream.v1.NameSpeakerRequest
+	(*NameSpeakerResponse)(nil),               // 51: elephant.stream.v1.NameSpeakerResponse
+	(*InsertSegmentRequest)(nil),              // 52: elephant.stream.v1.InsertSegmentRequest
+	(*InsertSegmentResponse)(nil),             // 53: elephant.stream.v1.InsertSegmentResponse
+	(*RevertInsertedSegmentRequest)(nil),      // 54: elephant.stream.v1.RevertInsertedSegmentRequest
+	(*RevertInsertedSegmentResponse)(nil),     // 55: elephant.stream.v1.RevertInsertedSegmentResponse
+	(*SkipWordsRequest)(nil),                  // 56: elephant.stream.v1.SkipWordsRequest
+	(*SkipWordsResponse)(nil),                 // 57: elephant.stream.v1.SkipWordsResponse
+	(*RevertSkipRequest)(nil),                 // 58: elephant.stream.v1.RevertSkipRequest
+	(*RevertSkipResponse)(nil),                // 59: elephant.stream.v1.RevertSkipResponse
+	(*ParagraphEdit)(nil),                     // 60: elephant.stream.v1.ParagraphEdit
+	(*ProofreadMark)(nil),                     // 61: elephant.stream.v1.ProofreadMark
+	(*SplitParagraphRequest)(nil),             // 62: elephant.stream.v1.SplitParagraphRequest
+	(*SplitParagraphResponse)(nil),            // 63: elephant.stream.v1.SplitParagraphResponse
+	(*MergeParagraphsRequest)(nil),            // 64: elephant.stream.v1.MergeParagraphsRequest
+	(*MergeParagraphsResponse)(nil),           // 65: elephant.stream.v1.MergeParagraphsResponse
+	(*RevertParagraphEditRequest)(nil),        // 66: elephant.stream.v1.RevertParagraphEditRequest
+	(*RevertParagraphEditResponse)(nil),       // 67: elephant.stream.v1.RevertParagraphEditResponse
+	(*MarkProofreadRequest)(nil),              // 68: elephant.stream.v1.MarkProofreadRequest
+	(*MarkProofreadResponse)(nil),             // 69: elephant.stream.v1.MarkProofreadResponse
+	(*RevertProofreadRequest)(nil),            // 70: elephant.stream.v1.RevertProofreadRequest
+	(*RevertProofreadResponse)(nil),           // 71: elephant.stream.v1.RevertProofreadResponse
+	(*SetSpeakerInterviewerRequest)(nil),      // 72: elephant.stream.v1.SetSpeakerInterviewerRequest
+	(*SetSpeakerInterviewerResponse)(nil),     // 73: elephant.stream.v1.SetSpeakerInterviewerResponse
+	(*TranscriptBookmark)(nil),                // 74: elephant.stream.v1.TranscriptBookmark
+	(*AddBookmarkRequest)(nil),                // 75: elephant.stream.v1.AddBookmarkRequest
+	(*AddBookmarkResponse)(nil),               // 76: elephant.stream.v1.AddBookmarkResponse
+	(*ListBookmarksRequest)(nil),              // 77: elephant.stream.v1.ListBookmarksRequest
+	(*ListBookmarksResponse)(nil),             // 78: elephant.stream.v1.ListBookmarksResponse
+	(*RemoveBookmarkRequest)(nil),             // 79: elephant.stream.v1.RemoveBookmarkRequest
+	(*RemoveBookmarkResponse)(nil),            // 80: elephant.stream.v1.RemoveBookmarkResponse
+	nil,                                       // 81: elephant.stream.v1.GetTranscriptResponse.SpeakerNamesEntry
+	(AudioLayout)(0),                          // 82: elephant.stream.v1.AudioLayout
+	(*Redaction)(nil),                         // 83: elephant.stream.v1.Redaction
 }
 var file_elephant_stream_v1_transcripts_proto_depIdxs = []int32{
 	0,  // 0: elephant.stream.v1.TranscriptJob.kind:type_name -> elephant.stream.v1.TranscriptJobKind
-	81, // 1: elephant.stream.v1.TranscriptJob.audio_layout:type_name -> elephant.stream.v1.AudioLayout
+	82, // 1: elephant.stream.v1.TranscriptJob.audio_layout:type_name -> elephant.stream.v1.AudioLayout
 	0,  // 2: elephant.stream.v1.ClaimJobRequest.kinds:type_name -> elephant.stream.v1.TranscriptJobKind
 	6,  // 3: elephant.stream.v1.ClaimJobResponse.job:type_name -> elephant.stream.v1.TranscriptJob
 	1,  // 4: elephant.stream.v1.ReleaseJobRequest.outcome:type_name -> elephant.stream.v1.ReleaseOutcome
@@ -5823,105 +5937,108 @@ var file_elephant_stream_v1_transcripts_proto_depIdxs = []int32{
 	30, // 12: elephant.stream.v1.TranscriptWord.reassignment:type_name -> elephant.stream.v1.SpeakerReassignment
 	34, // 13: elephant.stream.v1.StreamTranscriptResponse.words:type_name -> elephant.stream.v1.TranscriptWord
 	23, // 14: elephant.stream.v1.StreamTranscriptResponse.attributions:type_name -> elephant.stream.v1.Attribution
-	3,  // 15: elephant.stream.v1.GetTranscriptRequest.layer:type_name -> elephant.stream.v1.TranscriptLayer
-	28, // 16: elephant.stream.v1.GetTranscriptResponse.run:type_name -> elephant.stream.v1.TranscriptRun
-	34, // 17: elephant.stream.v1.GetTranscriptResponse.words:type_name -> elephant.stream.v1.TranscriptWord
-	4,  // 18: elephant.stream.v1.GetTranscriptResponse.status:type_name -> elephant.stream.v1.TranscriptStatus
-	80, // 19: elephant.stream.v1.GetTranscriptResponse.speaker_names:type_name -> elephant.stream.v1.GetTranscriptResponse.SpeakerNamesEntry
-	33, // 20: elephant.stream.v1.GetTranscriptResponse.speakers:type_name -> elephant.stream.v1.TranscriptSpeaker
-	31, // 21: elephant.stream.v1.GetTranscriptResponse.inserted_segments:type_name -> elephant.stream.v1.InsertedSegment
-	32, // 22: elephant.stream.v1.GetTranscriptResponse.skips:type_name -> elephant.stream.v1.TranscriptSkip
-	59, // 23: elephant.stream.v1.GetTranscriptResponse.paragraph_edits:type_name -> elephant.stream.v1.ParagraphEdit
-	60, // 24: elephant.stream.v1.GetTranscriptResponse.proofreads:type_name -> elephant.stream.v1.ProofreadMark
-	4,  // 25: elephant.stream.v1.GetTranscriptStatusResponse.status:type_name -> elephant.stream.v1.TranscriptStatus
-	28, // 26: elephant.stream.v1.GetTranscriptStatusResponse.live_run:type_name -> elephant.stream.v1.TranscriptRun
-	28, // 27: elephant.stream.v1.GetTranscriptStatusResponse.final_run:type_name -> elephant.stream.v1.TranscriptRun
-	28, // 28: elephant.stream.v1.GetTranscriptStatusResponse.corrected_run:type_name -> elephant.stream.v1.TranscriptRun
-	29, // 29: elephant.stream.v1.CorrectWordsResponse.correction:type_name -> elephant.stream.v1.TranscriptCorrection
-	29, // 30: elephant.stream.v1.RevertCorrectionResponse.correction:type_name -> elephant.stream.v1.TranscriptCorrection
-	30, // 31: elephant.stream.v1.ReassignSpeakerResponse.reassignment:type_name -> elephant.stream.v1.SpeakerReassignment
-	30, // 32: elephant.stream.v1.RevertSpeakerReassignmentResponse.reassignment:type_name -> elephant.stream.v1.SpeakerReassignment
-	33, // 33: elephant.stream.v1.NameSpeakerResponse.speaker:type_name -> elephant.stream.v1.TranscriptSpeaker
-	31, // 34: elephant.stream.v1.InsertSegmentResponse.segment:type_name -> elephant.stream.v1.InsertedSegment
-	31, // 35: elephant.stream.v1.RevertInsertedSegmentResponse.segment:type_name -> elephant.stream.v1.InsertedSegment
-	32, // 36: elephant.stream.v1.SkipWordsResponse.skip:type_name -> elephant.stream.v1.TranscriptSkip
-	32, // 37: elephant.stream.v1.RevertSkipResponse.skip:type_name -> elephant.stream.v1.TranscriptSkip
-	5,  // 38: elephant.stream.v1.ParagraphEdit.kind:type_name -> elephant.stream.v1.ParagraphEditKind
-	59, // 39: elephant.stream.v1.SplitParagraphResponse.edit:type_name -> elephant.stream.v1.ParagraphEdit
-	59, // 40: elephant.stream.v1.MergeParagraphsResponse.edit:type_name -> elephant.stream.v1.ParagraphEdit
-	59, // 41: elephant.stream.v1.RevertParagraphEditResponse.edit:type_name -> elephant.stream.v1.ParagraphEdit
-	60, // 42: elephant.stream.v1.MarkProofreadResponse.mark:type_name -> elephant.stream.v1.ProofreadMark
-	60, // 43: elephant.stream.v1.RevertProofreadResponse.mark:type_name -> elephant.stream.v1.ProofreadMark
-	33, // 44: elephant.stream.v1.SetSpeakerInterviewerResponse.speaker:type_name -> elephant.stream.v1.TranscriptSpeaker
-	73, // 45: elephant.stream.v1.AddBookmarkResponse.bookmark:type_name -> elephant.stream.v1.TranscriptBookmark
-	73, // 46: elephant.stream.v1.ListBookmarksResponse.bookmarks:type_name -> elephant.stream.v1.TranscriptBookmark
-	73, // 47: elephant.stream.v1.RemoveBookmarkResponse.bookmark:type_name -> elephant.stream.v1.TranscriptBookmark
-	33, // 48: elephant.stream.v1.GetTranscriptResponse.SpeakerNamesEntry.value:type_name -> elephant.stream.v1.TranscriptSpeaker
-	7,  // 49: elephant.stream.v1.TranscriptService.ClaimJob:input_type -> elephant.stream.v1.ClaimJobRequest
-	9,  // 50: elephant.stream.v1.TranscriptService.RenewLease:input_type -> elephant.stream.v1.RenewLeaseRequest
-	11, // 51: elephant.stream.v1.TranscriptService.ReleaseJob:input_type -> elephant.stream.v1.ReleaseJobRequest
-	13, // 52: elephant.stream.v1.TranscriptService.StartRun:input_type -> elephant.stream.v1.StartRunRequest
-	15, // 53: elephant.stream.v1.TranscriptService.GetRunProgress:input_type -> elephant.stream.v1.GetRunProgressRequest
-	18, // 54: elephant.stream.v1.TranscriptService.CommitWords:input_type -> elephant.stream.v1.CommitWordsRequest
-	21, // 55: elephant.stream.v1.TranscriptService.PutSpeakerSpans:input_type -> elephant.stream.v1.PutSpeakerSpansRequest
-	24, // 56: elephant.stream.v1.TranscriptService.PutAttributions:input_type -> elephant.stream.v1.PutAttributionsRequest
-	26, // 57: elephant.stream.v1.TranscriptService.CompleteRun:input_type -> elephant.stream.v1.CompleteRunRequest
-	35, // 58: elephant.stream.v1.TranscriptService.StreamTranscript:input_type -> elephant.stream.v1.StreamTranscriptRequest
-	37, // 59: elephant.stream.v1.TranscriptService.GetTranscript:input_type -> elephant.stream.v1.GetTranscriptRequest
-	39, // 60: elephant.stream.v1.TranscriptService.GetTranscriptStatus:input_type -> elephant.stream.v1.GetTranscriptStatusRequest
-	41, // 61: elephant.stream.v1.TranscriptService.CorrectWords:input_type -> elephant.stream.v1.CorrectWordsRequest
-	43, // 62: elephant.stream.v1.TranscriptService.RevertCorrection:input_type -> elephant.stream.v1.RevertCorrectionRequest
-	45, // 63: elephant.stream.v1.TranscriptService.ReassignSpeaker:input_type -> elephant.stream.v1.ReassignSpeakerRequest
-	47, // 64: elephant.stream.v1.TranscriptService.RevertSpeakerReassignment:input_type -> elephant.stream.v1.RevertSpeakerReassignmentRequest
-	49, // 65: elephant.stream.v1.TranscriptService.NameSpeaker:input_type -> elephant.stream.v1.NameSpeakerRequest
-	51, // 66: elephant.stream.v1.TranscriptService.InsertSegment:input_type -> elephant.stream.v1.InsertSegmentRequest
-	53, // 67: elephant.stream.v1.TranscriptService.RevertInsertedSegment:input_type -> elephant.stream.v1.RevertInsertedSegmentRequest
-	55, // 68: elephant.stream.v1.TranscriptService.SkipWords:input_type -> elephant.stream.v1.SkipWordsRequest
-	57, // 69: elephant.stream.v1.TranscriptService.RevertSkip:input_type -> elephant.stream.v1.RevertSkipRequest
-	61, // 70: elephant.stream.v1.TranscriptService.SplitParagraph:input_type -> elephant.stream.v1.SplitParagraphRequest
-	63, // 71: elephant.stream.v1.TranscriptService.MergeParagraphs:input_type -> elephant.stream.v1.MergeParagraphsRequest
-	65, // 72: elephant.stream.v1.TranscriptService.RevertParagraphEdit:input_type -> elephant.stream.v1.RevertParagraphEditRequest
-	67, // 73: elephant.stream.v1.TranscriptService.MarkProofread:input_type -> elephant.stream.v1.MarkProofreadRequest
-	69, // 74: elephant.stream.v1.TranscriptService.RevertProofread:input_type -> elephant.stream.v1.RevertProofreadRequest
-	71, // 75: elephant.stream.v1.TranscriptService.SetSpeakerInterviewer:input_type -> elephant.stream.v1.SetSpeakerInterviewerRequest
-	74, // 76: elephant.stream.v1.TranscriptService.AddBookmark:input_type -> elephant.stream.v1.AddBookmarkRequest
-	76, // 77: elephant.stream.v1.TranscriptService.ListBookmarks:input_type -> elephant.stream.v1.ListBookmarksRequest
-	78, // 78: elephant.stream.v1.TranscriptService.RemoveBookmark:input_type -> elephant.stream.v1.RemoveBookmarkRequest
-	8,  // 79: elephant.stream.v1.TranscriptService.ClaimJob:output_type -> elephant.stream.v1.ClaimJobResponse
-	10, // 80: elephant.stream.v1.TranscriptService.RenewLease:output_type -> elephant.stream.v1.RenewLeaseResponse
-	12, // 81: elephant.stream.v1.TranscriptService.ReleaseJob:output_type -> elephant.stream.v1.ReleaseJobResponse
-	14, // 82: elephant.stream.v1.TranscriptService.StartRun:output_type -> elephant.stream.v1.StartRunResponse
-	16, // 83: elephant.stream.v1.TranscriptService.GetRunProgress:output_type -> elephant.stream.v1.GetRunProgressResponse
-	19, // 84: elephant.stream.v1.TranscriptService.CommitWords:output_type -> elephant.stream.v1.CommitWordsResponse
-	22, // 85: elephant.stream.v1.TranscriptService.PutSpeakerSpans:output_type -> elephant.stream.v1.PutSpeakerSpansResponse
-	25, // 86: elephant.stream.v1.TranscriptService.PutAttributions:output_type -> elephant.stream.v1.PutAttributionsResponse
-	27, // 87: elephant.stream.v1.TranscriptService.CompleteRun:output_type -> elephant.stream.v1.CompleteRunResponse
-	36, // 88: elephant.stream.v1.TranscriptService.StreamTranscript:output_type -> elephant.stream.v1.StreamTranscriptResponse
-	38, // 89: elephant.stream.v1.TranscriptService.GetTranscript:output_type -> elephant.stream.v1.GetTranscriptResponse
-	40, // 90: elephant.stream.v1.TranscriptService.GetTranscriptStatus:output_type -> elephant.stream.v1.GetTranscriptStatusResponse
-	42, // 91: elephant.stream.v1.TranscriptService.CorrectWords:output_type -> elephant.stream.v1.CorrectWordsResponse
-	44, // 92: elephant.stream.v1.TranscriptService.RevertCorrection:output_type -> elephant.stream.v1.RevertCorrectionResponse
-	46, // 93: elephant.stream.v1.TranscriptService.ReassignSpeaker:output_type -> elephant.stream.v1.ReassignSpeakerResponse
-	48, // 94: elephant.stream.v1.TranscriptService.RevertSpeakerReassignment:output_type -> elephant.stream.v1.RevertSpeakerReassignmentResponse
-	50, // 95: elephant.stream.v1.TranscriptService.NameSpeaker:output_type -> elephant.stream.v1.NameSpeakerResponse
-	52, // 96: elephant.stream.v1.TranscriptService.InsertSegment:output_type -> elephant.stream.v1.InsertSegmentResponse
-	54, // 97: elephant.stream.v1.TranscriptService.RevertInsertedSegment:output_type -> elephant.stream.v1.RevertInsertedSegmentResponse
-	56, // 98: elephant.stream.v1.TranscriptService.SkipWords:output_type -> elephant.stream.v1.SkipWordsResponse
-	58, // 99: elephant.stream.v1.TranscriptService.RevertSkip:output_type -> elephant.stream.v1.RevertSkipResponse
-	62, // 100: elephant.stream.v1.TranscriptService.SplitParagraph:output_type -> elephant.stream.v1.SplitParagraphResponse
-	64, // 101: elephant.stream.v1.TranscriptService.MergeParagraphs:output_type -> elephant.stream.v1.MergeParagraphsResponse
-	66, // 102: elephant.stream.v1.TranscriptService.RevertParagraphEdit:output_type -> elephant.stream.v1.RevertParagraphEditResponse
-	68, // 103: elephant.stream.v1.TranscriptService.MarkProofread:output_type -> elephant.stream.v1.MarkProofreadResponse
-	70, // 104: elephant.stream.v1.TranscriptService.RevertProofread:output_type -> elephant.stream.v1.RevertProofreadResponse
-	72, // 105: elephant.stream.v1.TranscriptService.SetSpeakerInterviewer:output_type -> elephant.stream.v1.SetSpeakerInterviewerResponse
-	75, // 106: elephant.stream.v1.TranscriptService.AddBookmark:output_type -> elephant.stream.v1.AddBookmarkResponse
-	77, // 107: elephant.stream.v1.TranscriptService.ListBookmarks:output_type -> elephant.stream.v1.ListBookmarksResponse
-	79, // 108: elephant.stream.v1.TranscriptService.RemoveBookmark:output_type -> elephant.stream.v1.RemoveBookmarkResponse
-	79, // [79:109] is the sub-list for method output_type
-	49, // [49:79] is the sub-list for method input_type
-	49, // [49:49] is the sub-list for extension type_name
-	49, // [49:49] is the sub-list for extension extendee
-	0,  // [0:49] is the sub-list for field type_name
+	37, // 15: elephant.stream.v1.StreamTranscriptResponse.redacted:type_name -> elephant.stream.v1.RedactionPlaceholder
+	3,  // 16: elephant.stream.v1.GetTranscriptRequest.layer:type_name -> elephant.stream.v1.TranscriptLayer
+	28, // 17: elephant.stream.v1.GetTranscriptResponse.run:type_name -> elephant.stream.v1.TranscriptRun
+	34, // 18: elephant.stream.v1.GetTranscriptResponse.words:type_name -> elephant.stream.v1.TranscriptWord
+	4,  // 19: elephant.stream.v1.GetTranscriptResponse.status:type_name -> elephant.stream.v1.TranscriptStatus
+	81, // 20: elephant.stream.v1.GetTranscriptResponse.speaker_names:type_name -> elephant.stream.v1.GetTranscriptResponse.SpeakerNamesEntry
+	33, // 21: elephant.stream.v1.GetTranscriptResponse.speakers:type_name -> elephant.stream.v1.TranscriptSpeaker
+	31, // 22: elephant.stream.v1.GetTranscriptResponse.inserted_segments:type_name -> elephant.stream.v1.InsertedSegment
+	32, // 23: elephant.stream.v1.GetTranscriptResponse.skips:type_name -> elephant.stream.v1.TranscriptSkip
+	60, // 24: elephant.stream.v1.GetTranscriptResponse.paragraph_edits:type_name -> elephant.stream.v1.ParagraphEdit
+	61, // 25: elephant.stream.v1.GetTranscriptResponse.proofreads:type_name -> elephant.stream.v1.ProofreadMark
+	83, // 26: elephant.stream.v1.GetTranscriptResponse.redactions:type_name -> elephant.stream.v1.Redaction
+	37, // 27: elephant.stream.v1.GetTranscriptResponse.redacted:type_name -> elephant.stream.v1.RedactionPlaceholder
+	4,  // 28: elephant.stream.v1.GetTranscriptStatusResponse.status:type_name -> elephant.stream.v1.TranscriptStatus
+	28, // 29: elephant.stream.v1.GetTranscriptStatusResponse.live_run:type_name -> elephant.stream.v1.TranscriptRun
+	28, // 30: elephant.stream.v1.GetTranscriptStatusResponse.final_run:type_name -> elephant.stream.v1.TranscriptRun
+	28, // 31: elephant.stream.v1.GetTranscriptStatusResponse.corrected_run:type_name -> elephant.stream.v1.TranscriptRun
+	29, // 32: elephant.stream.v1.CorrectWordsResponse.correction:type_name -> elephant.stream.v1.TranscriptCorrection
+	29, // 33: elephant.stream.v1.RevertCorrectionResponse.correction:type_name -> elephant.stream.v1.TranscriptCorrection
+	30, // 34: elephant.stream.v1.ReassignSpeakerResponse.reassignment:type_name -> elephant.stream.v1.SpeakerReassignment
+	30, // 35: elephant.stream.v1.RevertSpeakerReassignmentResponse.reassignment:type_name -> elephant.stream.v1.SpeakerReassignment
+	33, // 36: elephant.stream.v1.NameSpeakerResponse.speaker:type_name -> elephant.stream.v1.TranscriptSpeaker
+	31, // 37: elephant.stream.v1.InsertSegmentResponse.segment:type_name -> elephant.stream.v1.InsertedSegment
+	31, // 38: elephant.stream.v1.RevertInsertedSegmentResponse.segment:type_name -> elephant.stream.v1.InsertedSegment
+	32, // 39: elephant.stream.v1.SkipWordsResponse.skip:type_name -> elephant.stream.v1.TranscriptSkip
+	32, // 40: elephant.stream.v1.RevertSkipResponse.skip:type_name -> elephant.stream.v1.TranscriptSkip
+	5,  // 41: elephant.stream.v1.ParagraphEdit.kind:type_name -> elephant.stream.v1.ParagraphEditKind
+	60, // 42: elephant.stream.v1.SplitParagraphResponse.edit:type_name -> elephant.stream.v1.ParagraphEdit
+	60, // 43: elephant.stream.v1.MergeParagraphsResponse.edit:type_name -> elephant.stream.v1.ParagraphEdit
+	60, // 44: elephant.stream.v1.RevertParagraphEditResponse.edit:type_name -> elephant.stream.v1.ParagraphEdit
+	61, // 45: elephant.stream.v1.MarkProofreadResponse.mark:type_name -> elephant.stream.v1.ProofreadMark
+	61, // 46: elephant.stream.v1.RevertProofreadResponse.mark:type_name -> elephant.stream.v1.ProofreadMark
+	33, // 47: elephant.stream.v1.SetSpeakerInterviewerResponse.speaker:type_name -> elephant.stream.v1.TranscriptSpeaker
+	74, // 48: elephant.stream.v1.AddBookmarkResponse.bookmark:type_name -> elephant.stream.v1.TranscriptBookmark
+	74, // 49: elephant.stream.v1.ListBookmarksResponse.bookmarks:type_name -> elephant.stream.v1.TranscriptBookmark
+	74, // 50: elephant.stream.v1.RemoveBookmarkResponse.bookmark:type_name -> elephant.stream.v1.TranscriptBookmark
+	33, // 51: elephant.stream.v1.GetTranscriptResponse.SpeakerNamesEntry.value:type_name -> elephant.stream.v1.TranscriptSpeaker
+	7,  // 52: elephant.stream.v1.TranscriptService.ClaimJob:input_type -> elephant.stream.v1.ClaimJobRequest
+	9,  // 53: elephant.stream.v1.TranscriptService.RenewLease:input_type -> elephant.stream.v1.RenewLeaseRequest
+	11, // 54: elephant.stream.v1.TranscriptService.ReleaseJob:input_type -> elephant.stream.v1.ReleaseJobRequest
+	13, // 55: elephant.stream.v1.TranscriptService.StartRun:input_type -> elephant.stream.v1.StartRunRequest
+	15, // 56: elephant.stream.v1.TranscriptService.GetRunProgress:input_type -> elephant.stream.v1.GetRunProgressRequest
+	18, // 57: elephant.stream.v1.TranscriptService.CommitWords:input_type -> elephant.stream.v1.CommitWordsRequest
+	21, // 58: elephant.stream.v1.TranscriptService.PutSpeakerSpans:input_type -> elephant.stream.v1.PutSpeakerSpansRequest
+	24, // 59: elephant.stream.v1.TranscriptService.PutAttributions:input_type -> elephant.stream.v1.PutAttributionsRequest
+	26, // 60: elephant.stream.v1.TranscriptService.CompleteRun:input_type -> elephant.stream.v1.CompleteRunRequest
+	35, // 61: elephant.stream.v1.TranscriptService.StreamTranscript:input_type -> elephant.stream.v1.StreamTranscriptRequest
+	38, // 62: elephant.stream.v1.TranscriptService.GetTranscript:input_type -> elephant.stream.v1.GetTranscriptRequest
+	40, // 63: elephant.stream.v1.TranscriptService.GetTranscriptStatus:input_type -> elephant.stream.v1.GetTranscriptStatusRequest
+	42, // 64: elephant.stream.v1.TranscriptService.CorrectWords:input_type -> elephant.stream.v1.CorrectWordsRequest
+	44, // 65: elephant.stream.v1.TranscriptService.RevertCorrection:input_type -> elephant.stream.v1.RevertCorrectionRequest
+	46, // 66: elephant.stream.v1.TranscriptService.ReassignSpeaker:input_type -> elephant.stream.v1.ReassignSpeakerRequest
+	48, // 67: elephant.stream.v1.TranscriptService.RevertSpeakerReassignment:input_type -> elephant.stream.v1.RevertSpeakerReassignmentRequest
+	50, // 68: elephant.stream.v1.TranscriptService.NameSpeaker:input_type -> elephant.stream.v1.NameSpeakerRequest
+	52, // 69: elephant.stream.v1.TranscriptService.InsertSegment:input_type -> elephant.stream.v1.InsertSegmentRequest
+	54, // 70: elephant.stream.v1.TranscriptService.RevertInsertedSegment:input_type -> elephant.stream.v1.RevertInsertedSegmentRequest
+	56, // 71: elephant.stream.v1.TranscriptService.SkipWords:input_type -> elephant.stream.v1.SkipWordsRequest
+	58, // 72: elephant.stream.v1.TranscriptService.RevertSkip:input_type -> elephant.stream.v1.RevertSkipRequest
+	62, // 73: elephant.stream.v1.TranscriptService.SplitParagraph:input_type -> elephant.stream.v1.SplitParagraphRequest
+	64, // 74: elephant.stream.v1.TranscriptService.MergeParagraphs:input_type -> elephant.stream.v1.MergeParagraphsRequest
+	66, // 75: elephant.stream.v1.TranscriptService.RevertParagraphEdit:input_type -> elephant.stream.v1.RevertParagraphEditRequest
+	68, // 76: elephant.stream.v1.TranscriptService.MarkProofread:input_type -> elephant.stream.v1.MarkProofreadRequest
+	70, // 77: elephant.stream.v1.TranscriptService.RevertProofread:input_type -> elephant.stream.v1.RevertProofreadRequest
+	72, // 78: elephant.stream.v1.TranscriptService.SetSpeakerInterviewer:input_type -> elephant.stream.v1.SetSpeakerInterviewerRequest
+	75, // 79: elephant.stream.v1.TranscriptService.AddBookmark:input_type -> elephant.stream.v1.AddBookmarkRequest
+	77, // 80: elephant.stream.v1.TranscriptService.ListBookmarks:input_type -> elephant.stream.v1.ListBookmarksRequest
+	79, // 81: elephant.stream.v1.TranscriptService.RemoveBookmark:input_type -> elephant.stream.v1.RemoveBookmarkRequest
+	8,  // 82: elephant.stream.v1.TranscriptService.ClaimJob:output_type -> elephant.stream.v1.ClaimJobResponse
+	10, // 83: elephant.stream.v1.TranscriptService.RenewLease:output_type -> elephant.stream.v1.RenewLeaseResponse
+	12, // 84: elephant.stream.v1.TranscriptService.ReleaseJob:output_type -> elephant.stream.v1.ReleaseJobResponse
+	14, // 85: elephant.stream.v1.TranscriptService.StartRun:output_type -> elephant.stream.v1.StartRunResponse
+	16, // 86: elephant.stream.v1.TranscriptService.GetRunProgress:output_type -> elephant.stream.v1.GetRunProgressResponse
+	19, // 87: elephant.stream.v1.TranscriptService.CommitWords:output_type -> elephant.stream.v1.CommitWordsResponse
+	22, // 88: elephant.stream.v1.TranscriptService.PutSpeakerSpans:output_type -> elephant.stream.v1.PutSpeakerSpansResponse
+	25, // 89: elephant.stream.v1.TranscriptService.PutAttributions:output_type -> elephant.stream.v1.PutAttributionsResponse
+	27, // 90: elephant.stream.v1.TranscriptService.CompleteRun:output_type -> elephant.stream.v1.CompleteRunResponse
+	36, // 91: elephant.stream.v1.TranscriptService.StreamTranscript:output_type -> elephant.stream.v1.StreamTranscriptResponse
+	39, // 92: elephant.stream.v1.TranscriptService.GetTranscript:output_type -> elephant.stream.v1.GetTranscriptResponse
+	41, // 93: elephant.stream.v1.TranscriptService.GetTranscriptStatus:output_type -> elephant.stream.v1.GetTranscriptStatusResponse
+	43, // 94: elephant.stream.v1.TranscriptService.CorrectWords:output_type -> elephant.stream.v1.CorrectWordsResponse
+	45, // 95: elephant.stream.v1.TranscriptService.RevertCorrection:output_type -> elephant.stream.v1.RevertCorrectionResponse
+	47, // 96: elephant.stream.v1.TranscriptService.ReassignSpeaker:output_type -> elephant.stream.v1.ReassignSpeakerResponse
+	49, // 97: elephant.stream.v1.TranscriptService.RevertSpeakerReassignment:output_type -> elephant.stream.v1.RevertSpeakerReassignmentResponse
+	51, // 98: elephant.stream.v1.TranscriptService.NameSpeaker:output_type -> elephant.stream.v1.NameSpeakerResponse
+	53, // 99: elephant.stream.v1.TranscriptService.InsertSegment:output_type -> elephant.stream.v1.InsertSegmentResponse
+	55, // 100: elephant.stream.v1.TranscriptService.RevertInsertedSegment:output_type -> elephant.stream.v1.RevertInsertedSegmentResponse
+	57, // 101: elephant.stream.v1.TranscriptService.SkipWords:output_type -> elephant.stream.v1.SkipWordsResponse
+	59, // 102: elephant.stream.v1.TranscriptService.RevertSkip:output_type -> elephant.stream.v1.RevertSkipResponse
+	63, // 103: elephant.stream.v1.TranscriptService.SplitParagraph:output_type -> elephant.stream.v1.SplitParagraphResponse
+	65, // 104: elephant.stream.v1.TranscriptService.MergeParagraphs:output_type -> elephant.stream.v1.MergeParagraphsResponse
+	67, // 105: elephant.stream.v1.TranscriptService.RevertParagraphEdit:output_type -> elephant.stream.v1.RevertParagraphEditResponse
+	69, // 106: elephant.stream.v1.TranscriptService.MarkProofread:output_type -> elephant.stream.v1.MarkProofreadResponse
+	71, // 107: elephant.stream.v1.TranscriptService.RevertProofread:output_type -> elephant.stream.v1.RevertProofreadResponse
+	73, // 108: elephant.stream.v1.TranscriptService.SetSpeakerInterviewer:output_type -> elephant.stream.v1.SetSpeakerInterviewerResponse
+	76, // 109: elephant.stream.v1.TranscriptService.AddBookmark:output_type -> elephant.stream.v1.AddBookmarkResponse
+	78, // 110: elephant.stream.v1.TranscriptService.ListBookmarks:output_type -> elephant.stream.v1.ListBookmarksResponse
+	80, // 111: elephant.stream.v1.TranscriptService.RemoveBookmark:output_type -> elephant.stream.v1.RemoveBookmarkResponse
+	82, // [82:112] is the sub-list for method output_type
+	52, // [52:82] is the sub-list for method input_type
+	52, // [52:52] is the sub-list for extension type_name
+	52, // [52:52] is the sub-list for extension extendee
+	0,  // [0:52] is the sub-list for field type_name
 }
 
 func init() { file_elephant_stream_v1_transcripts_proto_init() }
@@ -5936,7 +6053,7 @@ func file_elephant_stream_v1_transcripts_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_elephant_stream_v1_transcripts_proto_rawDesc), len(file_elephant_stream_v1_transcripts_proto_rawDesc)),
 			NumEnums:      6,
-			NumMessages:   75,
+			NumMessages:   76,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

@@ -13,6 +13,12 @@ option go_package = "github.com/ttab/elephant-api/elephant/stream/v1;streamv1";
 // a processing service with the stream_audio_read scope, for any event,
 // private events included. Every StreamAudio call is logged
 // with the caller's subject and client.
+//
+// The audio track is the original, with nothing redacted cut out, see
+// Redaction: for an event with standing redactions, of the callers that
+// may read the event only the owner and stream_admin may stream it, and
+// anyone else gets permission_denied. A processing service with
+// stream_audio_read gets it whatever the event's redactions.
 service AudioService {
   // StreamAudio streams the event's audio track segment by segment, in
   // order, starting at from. While the event is live it follows the live

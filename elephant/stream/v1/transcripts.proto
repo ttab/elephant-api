@@ -42,6 +42,31 @@ option go_package = "github.com/ttab/elephant-api/elephant/stream/v1;streamv1";
 // The bookmarks (AddBookmark, ListBookmarks) are allowed to the people who
 // may see the event, never to a service; RemoveBookmark to the one who set
 // the bookmark and the callers that may finish the event.
+//
+// Redactions, see Redaction, are enforced on every read for everyone but
+// the event's owner and stream_admin: StreamTranscript, and GetTranscript
+// on every layer and run, of earlier generations too, with and without
+// uncorrected, withhold what overlaps a redaction at all. That is the
+// words, the corrected stretches and speaker reassignments that touch it,
+// the inserted segments next to a withheld word, the skips, paragraph
+// edits and proofread marks that touch it, and the speakers, with their
+// names, who speak only there; ListBookmarks withholds the bookmarks that
+// overlap one. Each redacted stretch comes as a RedactionPlaceholder with
+// its time range in its place, which reveals that something was cut and
+// how long it was, and the gap in the word ordinals how many words, but
+// not what. The owner and stream_admin read everything, with the standing
+// redactions listed beside the words so that a reader shows them
+// collapsed; stream_admin's reads of redacted stretches are written to the
+// audit table. A transcription service writing runs is not affected.
+//
+// Nobody but the owner and stream_admin can have worked inside a
+// redaction, so new work by anyone else that overlaps one, the
+// corrections, speaker changes, inserted segments next to a withheld word,
+// skips, paragraph edits, proofread marks and bookmarks, and NameSpeaker
+// and SetSpeakerInterviewer for a speaker who speaks only inside
+// redactions, is refused with failed_precondition, as is reverting or
+// removing such work. The owner's own work inside a redaction stays
+// hidden with the words.
 service TranscriptService {
   // ClaimJob leases the job of the kinds asked for that has waited
   // longest, live jobs before final ones, waiting for one when there is
@@ -84,13 +109,19 @@ service TranscriptService {
   // live job ends without completing it. It waits for the live run to
   // start, and ends at once for an event that will have none: an uploaded
   // recording, one that has ended without a live job to make it, or one
-  // whose live job was released as unsupported or failed.
+  // whose live job was released as unsupported or failed. For anyone but
+  // the event's owner and stream_admin, words inside a redaction are
+  // withheld and a placeholder sent in their place, see Redaction.
   rpc StreamTranscript(StreamTranscriptRequest) returns (stream StreamTranscriptResponse);
   // GetTranscript returns the words of an event from the layer asked for,
   // each attributed to a speaker when an attribution of that run exists.
   // By default it is the completed final layer of the event's current
   // archive generation with its corrections applied, and the live run
-  // until there is one.
+  // until there is one. For anyone but the event's owner and stream_admin,
+  // what overlaps a redaction is withheld from every layer and run, and a
+  // placeholder put in its place, see Redaction. Paragraphs are computed
+  // on the whole run before anything is withheld, and the first word after
+  // a placeholder starts one.
   rpc GetTranscript(GetTranscriptRequest) returns (GetTranscriptResponse);
   // GetTranscriptStatus says where an event's transcription stands, for
   // the media center.
@@ -182,7 +213,8 @@ service TranscriptService {
   // layer of a transcript can be bookmarked, while the event is live too.
   rpc AddBookmark(AddBookmarkRequest) returns (AddBookmarkResponse);
   // ListBookmarks returns an event's standing bookmarks, everyone's, in the
-  // order they come in the recording.
+  // order they come in the recording, without those overlapping a redaction
+  // for anyone but the event's owner and stream_admin.
   rpc ListBookmarks(ListBookmarksRequest) returns (ListBookmarksResponse);
   // RemoveBookmark withdraws a bookmark. Removing a removed bookmark
   // changes nothing.
@@ -595,6 +627,25 @@ message StreamTranscriptResponse {
   // attribution of a call records them, just after the words commit. A
   // speaker may be sent again; it never changes.
   repeated Attribution attributions = 3;
+  // For anyone but the event's owner and stream_admin, the redacted
+  // stretches among the words of this message, each sent once, in the
+  // place of the words they withhold, see Redaction.
+  repeated RedactionPlaceholder redacted = 4;
+}
+
+// RedactionPlaceholder stands in a transcript for words withheld by a
+// redaction, see Redaction: what everyone but the event's owner and
+// stream_admin is told of a redacted stretch.
+message RedactionPlaceholder {
+  // The redacted range, RFC 3339 with microseconds: start is included, end
+  // is not. Overlapping redactions come as one placeholder.
+  string start = 1;
+  string end = 2;
+  // The ordinal of the last word of the run before it, -1 when there is
+  // none: a reader puts it after the entry covering that ordinal, the
+  // word or corrected stretch, before the next one, and before every word
+  // for -1.
+  int64 after_ordinal = 3;
 }
 
 message GetTranscriptRequest {
@@ -653,6 +704,15 @@ message GetTranscriptResponse {
   repeated ProofreadMark proofreads = 10;
   // The standing inserted segments of the page that are proofread.
   repeated string proofread_segments = 11;
+  // For the event's owner and stream_admin, every standing redaction of the
+  // event, in time order, the same on every page: their words are
+  // returned, for a reader to show collapsed and distinguishable from a
+  // skip. Empty for everyone else.
+  repeated Redaction redactions = 12;
+  // For anyone but the event's owner and stream_admin, every redacted
+  // stretch of the run, in time order, the same on every page, each in the
+  // place of the words it withholds. Empty for the owner and stream_admin.
+  repeated RedactionPlaceholder redacted = 13;
 }
 
 message GetTranscriptStatusRequest {
