@@ -92,7 +92,7 @@ type ControlServiceClient interface {
 	// invalid_argument for an access whose acl is invalid (see EventAccess),
 	// for a predecessor_id together with access, and for a predecessor that
 	// isn't an event of the same planning document and assignment created by
-	// the same subject. Refused with failed_precondition when on_air is set
+	// the same subject, or that is deleted. Refused with failed_precondition when on_air is set
 	// and the event's access, sent or inherited, has planning_access off.
 	CreateEvent(context.Context, *connect.Request[v1.CreateEventRequest]) (*connect.Response[v1.CreateEventResponse], error)
 	// GetEvent returns an event's current state. Allowed to the callers that
@@ -412,7 +412,7 @@ type ControlServiceHandler interface {
 	// invalid_argument for an access whose acl is invalid (see EventAccess),
 	// for a predecessor_id together with access, and for a predecessor that
 	// isn't an event of the same planning document and assignment created by
-	// the same subject. Refused with failed_precondition when on_air is set
+	// the same subject, or that is deleted. Refused with failed_precondition when on_air is set
 	// and the event's access, sent or inherited, has planning_access off.
 	CreateEvent(context.Context, *connect.Request[v1.CreateEventRequest]) (*connect.Response[v1.CreateEventResponse], error)
 	// GetEvent returns an event's current state. Allowed to the callers that

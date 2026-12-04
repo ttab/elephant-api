@@ -149,7 +149,8 @@ type CreateUploadRequest struct {
 	// For a master, the event it was recorded for, which must belong to the
 	// planning document and assignment and have ended. For a recording, the
 	// event CreateRecording made for it, which must belong to the planning
-	// document and assignment and not have been finished.
+	// document and assignment and not have been finished. Either needs write
+	// on the event, see EventAccess.
 	EventId string `protobuf:"bytes,5,opt,name=event_id,json=eventId,proto3" json:"event_id,omitempty"`
 	// The file's size in bytes.
 	Size int64 `protobuf:"varint,6,opt,name=size,proto3" json:"size,omitempty"`

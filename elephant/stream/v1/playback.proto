@@ -8,14 +8,11 @@ option go_package = "github.com/ttab/elephant-api/elephant/stream/v1;streamv1";
 // leave elephant-stream: any other service that needs a playback or download
 // URL asks here.
 //
-// Both methods are allowed to the callers that may see the event with
-// ControlService.GetEvent: a token bound to its planning document (and to
-// its assignment when the token names one), its creator, stream_admin, and
-// anyone the repository lets read the planning document. Besides them, a
-// customer-facing service with the stream_playback scope may get URLs for
-// any event; which of its viewers may see an event is decided by that
-// service before it asks. Every URL set issued is logged with the caller's
-// subject and client.
+// Its methods are allowed to the callers that may read the event, see
+// EventAccess. Besides them, a customer-facing service with the
+// stream_playback scope may get URLs for any event; which of its viewers
+// may see an event is decided by that service before it asks. Every URL
+// set issued is logged with the caller's subject and client.
 //
 // A stream_playback service gets the customers' view of an event: only what
 // was recorded while the event was on air (see ControlService.SetOnAir),
@@ -79,16 +76,18 @@ service PlaybackService {
   // event, each with a short-lived presigned URL straight to the bucket,
   // for an editorial download of the original. Masters are never served
   // through the CDN and no playback or download token reaches them, so this
-  // is the only way to one. Allowed only to the callers that may see the
-  // event with ControlService.GetEvent: a stream_playback service gets no
-  // masters.
+  // is the only way to one. Allowed only to the callers that may read the
+  // event, see EventAccess: a stream_playback service gets no masters. For
+  // an event with planning_access off the URLs live at most 15 minutes.
   rpc GetMasterURLs(GetMasterURLsRequest) returns (GetMasterURLsResponse);
 }
 
 message GetPlaybackURLsRequest {
   string event_id = 1;
   // How long the token is good for, in seconds. Zero takes the service
-  // default; more than the service's maximum is refused.
+  // default; more than the service's maximum is refused. For an event with
+  // planning_access off, see EventAccess, the token lives at most 15
+  // minutes whatever is asked for: read the returned expiry.
   int64 ttl_seconds = 2;
   // Who the URLs are for, carried in the token and logged: lowercase
   // letters, digits and dashes. Only a stream_playback caller may set it,

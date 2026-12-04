@@ -106,9 +106,9 @@ type PlaybackServiceClient interface {
 	// event, each with a short-lived presigned URL straight to the bucket,
 	// for an editorial download of the original. Masters are never served
 	// through the CDN and no playback or download token reaches them, so this
-	// is the only way to one. Allowed only to the callers that may see the
-	// event with ControlService.GetEvent: a stream_playback service gets no
-	// masters.
+	// is the only way to one. Allowed only to the callers that may read the
+	// event, see EventAccess: a stream_playback service gets no masters. For
+	// an event with planning_access off the URLs live at most 15 minutes.
 	GetMasterURLs(context.Context, *connect.Request[v1.GetMasterURLsRequest]) (*connect.Response[v1.GetMasterURLsResponse], error)
 }
 
@@ -255,9 +255,9 @@ type PlaybackServiceHandler interface {
 	// event, each with a short-lived presigned URL straight to the bucket,
 	// for an editorial download of the original. Masters are never served
 	// through the CDN and no playback or download token reaches them, so this
-	// is the only way to one. Allowed only to the callers that may see the
-	// event with ControlService.GetEvent: a stream_playback service gets no
-	// masters.
+	// is the only way to one. Allowed only to the callers that may read the
+	// event, see EventAccess: a stream_playback service gets no masters. For
+	// an event with planning_access off the URLs live at most 15 minutes.
 	GetMasterURLs(context.Context, *connect.Request[v1.GetMasterURLsRequest]) (*connect.Response[v1.GetMasterURLsResponse], error)
 }
 

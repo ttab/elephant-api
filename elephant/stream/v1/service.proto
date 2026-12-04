@@ -28,7 +28,7 @@ service ControlService {
   // invalid_argument for an access whose acl is invalid (see EventAccess),
   // for a predecessor_id together with access, and for a predecessor that
   // isn't an event of the same planning document and assignment created by
-  // the same subject. Refused with failed_precondition when on_air is set
+  // the same subject, or that is deleted. Refused with failed_precondition when on_air is set
   // and the event's access, sent or inherited, has planning_access off.
   rpc CreateEvent(CreateEventRequest) returns (CreateEventResponse);
 
@@ -194,10 +194,11 @@ service ControlService {
 // document, or outside its assignment when it names one, whatever the
 // access says.
 //
-// An event with planning_access off and no acl entries is a private event,
-// seen only by its creator; one with planning_access on is a shared event,
-// which is what an event gets when it is created without access. A private
-// event shared with one colleague is the private shape with that
+// An event with planning_access off is a private event, seen only by its
+// creator, the grantees in its acl and stream_admin; with no acl entries it
+// is private to its creator alone. One with planning_access on is a shared
+// event, which is what an event gets when it is created without access. A
+// private event shared with one colleague is the private shape with that
 // colleague's user entry. Read-only access for a desk is an "r" entry for
 // its unit.
 //
@@ -423,7 +424,8 @@ message CreateEventRequest {
   // as it stands when the new event is created, so a private stream stays
   // private however its access was changed since. The predecessor must be
   // an event of the same planning document and assignment, created by the
-  // same subject. Refused with invalid_argument together with access; a
+  // same subject, and not deleted. Refused with invalid_argument together
+  // with access; a
   // client that wants a successor with other access calls SetEventACL
   // afterwards.
   string predecessor_id = 12;

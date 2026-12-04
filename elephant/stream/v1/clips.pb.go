@@ -92,7 +92,9 @@ type CreateClipRequest struct {
 	End   string `protobuf:"bytes,3,opt,name=end,proto3" json:"end,omitempty"`
 	// How long the download URL of a ready clip is good for, in seconds.
 	// Zero takes the service default; more than the service's maximum is
-	// refused.
+	// refused. For an event with planning_access off, see EventAccess, the
+	// URL lives at most 15 minutes whatever is asked for: read the returned
+	// expiry.
 	TtlSeconds    int64 `protobuf:"varint,4,opt,name=ttl_seconds,json=ttlSeconds,proto3" json:"ttl_seconds,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache

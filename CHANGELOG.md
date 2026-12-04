@@ -21,8 +21,11 @@ creator (also from a bound token) and `stream_admin`. A private event never
 goes on air, and `SetEventACL` refuses to make an event private while it is
 on air or has aired copies. A client must read the access back from the
 returned `Event` before showing an event as private. The access rules of
-`GetEvent`, `ListEvents`, `FinishEvent`, `SetOnAir`, `PullAiredStretch` and
-`SetPublishing` are now documented in terms of the event's access.
+`ControlService`, `PlaybackService`, `ClipService` and `AudioService` are
+now documented in terms of the event's access; a master or recording upload
+also needs write on its event; and playback, download, clip and master URLs
+for an event with `planning_access` off live at most 15 minutes, whatever
+`ttl_seconds` asks for.
 
 ## [v0.33.1] - 2026-12-02
 

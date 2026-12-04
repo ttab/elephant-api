@@ -87,7 +87,9 @@ type GetPlaybackURLsRequest struct {
 	state   protoimpl.MessageState `protogen:"open.v1"`
 	EventId string                 `protobuf:"bytes,1,opt,name=event_id,json=eventId,proto3" json:"event_id,omitempty"`
 	// How long the token is good for, in seconds. Zero takes the service
-	// default; more than the service's maximum is refused.
+	// default; more than the service's maximum is refused. For an event with
+	// planning_access off, see EventAccess, the token lives at most 15
+	// minutes whatever is asked for: read the returned expiry.
 	TtlSeconds int64 `protobuf:"varint,2,opt,name=ttl_seconds,json=ttlSeconds,proto3" json:"ttl_seconds,omitempty"`
 	// Who the URLs are for, carried in the token and logged: lowercase
 	// letters, digits and dashes. Only a stream_playback caller may set it,

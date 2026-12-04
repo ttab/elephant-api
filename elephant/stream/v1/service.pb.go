@@ -367,10 +367,11 @@ func (EventState) EnumDescriptor() ([]byte, []int) {
 // document, or outside its assignment when it names one, whatever the
 // access says.
 //
-// An event with planning_access off and no acl entries is a private event,
-// seen only by its creator; one with planning_access on is a shared event,
-// which is what an event gets when it is created without access. A private
-// event shared with one colleague is the private shape with that
+// An event with planning_access off is a private event, seen only by its
+// creator, the grantees in its acl and stream_admin; with no acl entries it
+// is private to its creator alone. One with planning_access on is a shared
+// event, which is what an event gets when it is created without access. A
+// private event shared with one colleague is the private shape with that
 // colleague's user entry. Read-only access for a desk is an "r" entry for
 // its unit.
 //
@@ -1041,7 +1042,8 @@ type CreateEventRequest struct {
 	// as it stands when the new event is created, so a private stream stays
 	// private however its access was changed since. The predecessor must be
 	// an event of the same planning document and assignment, created by the
-	// same subject. Refused with invalid_argument together with access; a
+	// same subject, and not deleted. Refused with invalid_argument together
+	// with access; a
 	// client that wants a successor with other access calls SetEventACL
 	// afterwards.
 	PredecessorId string `protobuf:"bytes,12,opt,name=predecessor_id,json=predecessorId,proto3" json:"predecessor_id,omitempty"`

@@ -19,11 +19,8 @@ option go_package = "github.com/ttab/elephant-api/elephant/stream/v1;streamv1";
 // is ready. Asking for the same stretch again returns the same clip, and a
 // ready clip is reused until a replacement changes the archive.
 //
-// Allowed to the callers that may see the event with ControlService.GetEvent:
-// a token bound to its planning document (and to its assignment when the
-// token names one), its creator, stream_admin, and anyone the repository
-// lets read the planning document. Every download URL issued is logged with
-// the caller's subject and client.
+// Allowed to the callers that may read the event, see EventAccess. Every
+// download URL issued is logged with the caller's subject and client.
 //
 // A customer-facing service with stream_playback alone can't create or
 // poll clips, which would make the service cut video on its behalf; it
@@ -49,7 +46,9 @@ message CreateClipRequest {
   string end = 3;
   // How long the download URL of a ready clip is good for, in seconds.
   // Zero takes the service default; more than the service's maximum is
-  // refused.
+  // refused. For an event with planning_access off, see EventAccess, the
+  // URL lives at most 15 minutes whatever is asked for: read the returned
+  // expiry.
   int64 ttl_seconds = 4;
 }
 
