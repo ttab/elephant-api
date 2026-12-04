@@ -741,6 +741,13 @@ message FrozenState {
   string frozen_by = 2;
   string version_id = 3;
   string session_id = 4;
+  // The names of the statuses the freezing publish set on the frozen
+  // version, such as "usable" or "withheld". Empty for an
+  // auto-freeze, and for a freeze recorded before they were kept.
+  repeated string statuses = 5;
+  // The workflow state that made the service freeze the document, on
+  // an auto-freeze (frozen_by "system:auto-freeze-on-subscribe") only.
+  string workflow_state = 6;
 }
 
 // SoftStopState is the wire form of a pending_publish row.
@@ -1799,6 +1806,23 @@ message SessionEnded {
   string session_id = 1;
   // As CollaborativeSession.close_reason.
   string close_reason = 2;
+  // Who froze the document and why, when close_reason is "frozen".
+  // Unset for every other reason, and when the freeze is no longer
+  // recorded, as after an unfreeze.
+  SessionFreeze freeze = 3;
+}
+
+// SessionFreeze is the freeze that ended a session.
+message SessionFreeze {
+  // The repository version the freeze published.
+  int64 version = 1;
+  // The subject whose publish froze the document.
+  string frozen_by = 2;
+  // The names of the statuses the publish set on the frozen version,
+  // in the order it gave them, such as "usable" or "withheld": what
+  // the publish was. Empty for a publish that set none, and for a
+  // freeze recorded before they were kept.
+  repeated string statuses = 3;
 }
 
 message PresenceJoined {

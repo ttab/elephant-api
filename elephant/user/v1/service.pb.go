@@ -7,6 +7,7 @@
 package userv1
 
 import (
+	newsdoc "github.com/ttab/elephant-api/newsdoc"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	reflect "reflect"
@@ -409,15 +410,23 @@ func (x *Keepalive) GetServerTime() string {
 	return ""
 }
 
+// ListNotificationsRequest pages through rows ordered by created, key and
+// id, newest first. For the next page, pass the created, key and id of the
+// last returned row in before, before_key and before_id: the page is the
+// rows that sort strictly before them. before alone lists rows created
+// strictly before that time.
 type ListNotificationsRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// RFC3339 timestamp; lists rows created before this time. Empty lists
-	// from the newest. Pass the created timestamp of the last returned row
-	// for the next page.
+	// from the newest.
 	Before string `protobuf:"bytes,1,opt,name=before,proto3" json:"before,omitempty"`
 	// Number of rows to return. Defaults to 50; a value over 200 is treated
 	// as 200.
-	Limit         int32 `protobuf:"varint,2,opt,name=limit,proto3" json:"limit,omitempty"`
+	Limit int32 `protobuf:"varint,2,opt,name=limit,proto3" json:"limit,omitempty"`
+	// The key of the last row of the previous page.
+	BeforeKey string `protobuf:"bytes,3,opt,name=before_key,json=beforeKey,proto3" json:"before_key,omitempty"`
+	// The id of the last row of the previous page.
+	BeforeId      int64 `protobuf:"varint,4,opt,name=before_id,json=beforeId,proto3" json:"before_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -466,9 +475,23 @@ func (x *ListNotificationsRequest) GetLimit() int32 {
 	return 0
 }
 
+func (x *ListNotificationsRequest) GetBeforeKey() string {
+	if x != nil {
+		return x.BeforeKey
+	}
+	return ""
+}
+
+func (x *ListNotificationsRequest) GetBeforeId() int64 {
+	if x != nil {
+		return x.BeforeId
+	}
+	return 0
+}
+
 type ListNotificationsResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// Rows sorted by their created timestamp, newest first.
+	// Rows sorted by created, key and id, newest first.
 	Notifications []*Notification `protobuf:"bytes,1,rep,name=notifications,proto3" json:"notifications,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -1270,11 +1293,586 @@ func (*IngestResponse) Descriptor() ([]byte, []int) {
 	return file_elephant_user_v1_service_proto_rawDescGZIP(), []int{17}
 }
 
+// InboxMessage is a message as the caller reads it.
+type InboxMessage struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The recipient the message was addressed to: a user, unit or org uri. A
+	// unit or org message is one message shared by every member; is_read is
+	// the caller's own. A reader in two recipients of the same document has
+	// two entries, each with its own read state; a client that shows one
+	// collapses on the payload uuid.
+	Recipient string `protobuf:"bytes,1,opt,name=recipient,proto3" json:"recipient,omitempty"`
+	// Identifies the message: the handle of GetMessage, SetReadState and
+	// HideMessage, and the page key of ListMessages. Commit-ordered across all
+	// recipients.
+	Id int64 `protobuf:"varint,2,opt,name=id,proto3" json:"id,omitempty"`
+	// RFC3339 timestamp for when the message was sent.
+	Created string `protobuf:"bytes,3,opt,name=created,proto3" json:"created,omitempty"`
+	// Who sent it: the sub of the sender's token.
+	CreatedBy string `protobuf:"bytes,4,opt,name=created_by,json=createdBy,proto3" json:"created_by,omitempty"`
+	// Whether the caller has read the message.
+	IsRead bool `protobuf:"varint,5,opt,name=is_read,json=isRead,proto3" json:"is_read,omitempty"`
+	// A core/inbox-message document; its uuid identifies the message.
+	Payload       *newsdoc.Document `protobuf:"bytes,6,opt,name=payload,proto3" json:"payload,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *InboxMessage) Reset() {
+	*x = InboxMessage{}
+	mi := &file_elephant_user_v1_service_proto_msgTypes[18]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *InboxMessage) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*InboxMessage) ProtoMessage() {}
+
+func (x *InboxMessage) ProtoReflect() protoreflect.Message {
+	mi := &file_elephant_user_v1_service_proto_msgTypes[18]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use InboxMessage.ProtoReflect.Descriptor instead.
+func (*InboxMessage) Descriptor() ([]byte, []int) {
+	return file_elephant_user_v1_service_proto_rawDescGZIP(), []int{18}
+}
+
+func (x *InboxMessage) GetRecipient() string {
+	if x != nil {
+		return x.Recipient
+	}
+	return ""
+}
+
+func (x *InboxMessage) GetId() int64 {
+	if x != nil {
+		return x.Id
+	}
+	return 0
+}
+
+func (x *InboxMessage) GetCreated() string {
+	if x != nil {
+		return x.Created
+	}
+	return ""
+}
+
+func (x *InboxMessage) GetCreatedBy() string {
+	if x != nil {
+		return x.CreatedBy
+	}
+	return ""
+}
+
+func (x *InboxMessage) GetIsRead() bool {
+	if x != nil {
+		return x.IsRead
+	}
+	return false
+}
+
+func (x *InboxMessage) GetPayload() *newsdoc.Document {
+	if x != nil {
+		return x.Payload
+	}
+	return nil
+}
+
+type SendMessageRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// A user uri, or a unit (core://unit/<id>) or org (core://org/<id>) uri.
+	// A unit or org recipient needs the `doc_admin` scope and that the caller
+	// is a member of it.
+	Recipient string `protobuf:"bytes,1,opt,name=recipient,proto3" json:"recipient,omitempty"`
+	// A core/inbox-message document. Its uuid identifies the message per
+	// recipient: sending the same uuid to the same recipient again stores
+	// nothing and answers the existing message; the same uuid with a
+	// different payload is refused with already_exists.
+	Payload       *newsdoc.Document `protobuf:"bytes,2,opt,name=payload,proto3" json:"payload,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SendMessageRequest) Reset() {
+	*x = SendMessageRequest{}
+	mi := &file_elephant_user_v1_service_proto_msgTypes[19]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SendMessageRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SendMessageRequest) ProtoMessage() {}
+
+func (x *SendMessageRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_elephant_user_v1_service_proto_msgTypes[19]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SendMessageRequest.ProtoReflect.Descriptor instead.
+func (*SendMessageRequest) Descriptor() ([]byte, []int) {
+	return file_elephant_user_v1_service_proto_rawDescGZIP(), []int{19}
+}
+
+func (x *SendMessageRequest) GetRecipient() string {
+	if x != nil {
+		return x.Recipient
+	}
+	return ""
+}
+
+func (x *SendMessageRequest) GetPayload() *newsdoc.Document {
+	if x != nil {
+		return x.Payload
+	}
+	return nil
+}
+
+type SendMessageResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// UUID of the message.
+	Uuid string `protobuf:"bytes,1,opt,name=uuid,proto3" json:"uuid,omitempty"`
+	// ID of the stored message, or of the one already stored.
+	Id            int64 `protobuf:"varint,2,opt,name=id,proto3" json:"id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SendMessageResponse) Reset() {
+	*x = SendMessageResponse{}
+	mi := &file_elephant_user_v1_service_proto_msgTypes[20]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SendMessageResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SendMessageResponse) ProtoMessage() {}
+
+func (x *SendMessageResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_elephant_user_v1_service_proto_msgTypes[20]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SendMessageResponse.ProtoReflect.Descriptor instead.
+func (*SendMessageResponse) Descriptor() ([]byte, []int) {
+	return file_elephant_user_v1_service_proto_rawDescGZIP(), []int{20}
+}
+
+func (x *SendMessageResponse) GetUuid() string {
+	if x != nil {
+		return x.Uuid
+	}
+	return ""
+}
+
+func (x *SendMessageResponse) GetId() int64 {
+	if x != nil {
+		return x.Id
+	}
+	return 0
+}
+
+type GetMessageRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// ID of the message, as listed or as carried in the feed row's meta.
+	// Answers not_found unless the message is addressed to the caller, the
+	// caller's org or one of the caller's units, and the caller has not hidden
+	// it.
+	Id            int64 `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetMessageRequest) Reset() {
+	*x = GetMessageRequest{}
+	mi := &file_elephant_user_v1_service_proto_msgTypes[21]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetMessageRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetMessageRequest) ProtoMessage() {}
+
+func (x *GetMessageRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_elephant_user_v1_service_proto_msgTypes[21]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetMessageRequest.ProtoReflect.Descriptor instead.
+func (*GetMessageRequest) Descriptor() ([]byte, []int) {
+	return file_elephant_user_v1_service_proto_rawDescGZIP(), []int{21}
+}
+
+func (x *GetMessageRequest) GetId() int64 {
+	if x != nil {
+		return x.Id
+	}
+	return 0
+}
+
+type GetMessageResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Message       *InboxMessage          `protobuf:"bytes,1,opt,name=message,proto3" json:"message,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetMessageResponse) Reset() {
+	*x = GetMessageResponse{}
+	mi := &file_elephant_user_v1_service_proto_msgTypes[22]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetMessageResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetMessageResponse) ProtoMessage() {}
+
+func (x *GetMessageResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_elephant_user_v1_service_proto_msgTypes[22]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetMessageResponse.ProtoReflect.Descriptor instead.
+func (*GetMessageResponse) Descriptor() ([]byte, []int) {
+	return file_elephant_user_v1_service_proto_rawDescGZIP(), []int{22}
+}
+
+func (x *GetMessageResponse) GetMessage() *InboxMessage {
+	if x != nil {
+		return x.Message
+	}
+	return nil
+}
+
+type ListMessagesRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Lists messages before this id; zero lists from the newest. A page key
+	// taken from the previous page, nothing else.
+	BeforeId int64 `protobuf:"varint,1,opt,name=before_id,json=beforeId,proto3" json:"before_id,omitempty"`
+	// Number of messages to return. Defaults to 10; a value over 100 is
+	// treated as 100.
+	Size          int64 `protobuf:"varint,2,opt,name=size,proto3" json:"size,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListMessagesRequest) Reset() {
+	*x = ListMessagesRequest{}
+	mi := &file_elephant_user_v1_service_proto_msgTypes[23]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListMessagesRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListMessagesRequest) ProtoMessage() {}
+
+func (x *ListMessagesRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_elephant_user_v1_service_proto_msgTypes[23]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListMessagesRequest.ProtoReflect.Descriptor instead.
+func (*ListMessagesRequest) Descriptor() ([]byte, []int) {
+	return file_elephant_user_v1_service_proto_rawDescGZIP(), []int{23}
+}
+
+func (x *ListMessagesRequest) GetBeforeId() int64 {
+	if x != nil {
+		return x.BeforeId
+	}
+	return 0
+}
+
+func (x *ListMessagesRequest) GetSize() int64 {
+	if x != nil {
+		return x.Size
+	}
+	return 0
+}
+
+type ListMessagesResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Messages sorted by id, newest first.
+	Messages      []*InboxMessage `protobuf:"bytes,1,rep,name=messages,proto3" json:"messages,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListMessagesResponse) Reset() {
+	*x = ListMessagesResponse{}
+	mi := &file_elephant_user_v1_service_proto_msgTypes[24]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListMessagesResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListMessagesResponse) ProtoMessage() {}
+
+func (x *ListMessagesResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_elephant_user_v1_service_proto_msgTypes[24]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListMessagesResponse.ProtoReflect.Descriptor instead.
+func (*ListMessagesResponse) Descriptor() ([]byte, []int) {
+	return file_elephant_user_v1_service_proto_rawDescGZIP(), []int{24}
+}
+
+func (x *ListMessagesResponse) GetMessages() []*InboxMessage {
+	if x != nil {
+		return x.Messages
+	}
+	return nil
+}
+
+type SetReadStateRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// ID of the message; not_found as for GetMessage.
+	Id int64 `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
+	// The caller's read state for the message.
+	IsRead        bool `protobuf:"varint,2,opt,name=is_read,json=isRead,proto3" json:"is_read,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SetReadStateRequest) Reset() {
+	*x = SetReadStateRequest{}
+	mi := &file_elephant_user_v1_service_proto_msgTypes[25]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SetReadStateRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SetReadStateRequest) ProtoMessage() {}
+
+func (x *SetReadStateRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_elephant_user_v1_service_proto_msgTypes[25]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SetReadStateRequest.ProtoReflect.Descriptor instead.
+func (*SetReadStateRequest) Descriptor() ([]byte, []int) {
+	return file_elephant_user_v1_service_proto_rawDescGZIP(), []int{25}
+}
+
+func (x *SetReadStateRequest) GetId() int64 {
+	if x != nil {
+		return x.Id
+	}
+	return 0
+}
+
+func (x *SetReadStateRequest) GetIsRead() bool {
+	if x != nil {
+		return x.IsRead
+	}
+	return false
+}
+
+type SetReadStateResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SetReadStateResponse) Reset() {
+	*x = SetReadStateResponse{}
+	mi := &file_elephant_user_v1_service_proto_msgTypes[26]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SetReadStateResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SetReadStateResponse) ProtoMessage() {}
+
+func (x *SetReadStateResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_elephant_user_v1_service_proto_msgTypes[26]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SetReadStateResponse.ProtoReflect.Descriptor instead.
+func (*SetReadStateResponse) Descriptor() ([]byte, []int) {
+	return file_elephant_user_v1_service_proto_rawDescGZIP(), []int{26}
+}
+
+type HideMessageRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// ID of the message. Hiding a message the caller already hid changes
+	// nothing; not_found as for GetMessage.
+	Id            int64 `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *HideMessageRequest) Reset() {
+	*x = HideMessageRequest{}
+	mi := &file_elephant_user_v1_service_proto_msgTypes[27]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *HideMessageRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*HideMessageRequest) ProtoMessage() {}
+
+func (x *HideMessageRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_elephant_user_v1_service_proto_msgTypes[27]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use HideMessageRequest.ProtoReflect.Descriptor instead.
+func (*HideMessageRequest) Descriptor() ([]byte, []int) {
+	return file_elephant_user_v1_service_proto_rawDescGZIP(), []int{27}
+}
+
+func (x *HideMessageRequest) GetId() int64 {
+	if x != nil {
+		return x.Id
+	}
+	return 0
+}
+
+type HideMessageResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *HideMessageResponse) Reset() {
+	*x = HideMessageResponse{}
+	mi := &file_elephant_user_v1_service_proto_msgTypes[28]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *HideMessageResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*HideMessageResponse) ProtoMessage() {}
+
+func (x *HideMessageResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_elephant_user_v1_service_proto_msgTypes[28]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use HideMessageResponse.ProtoReflect.Descriptor instead.
+func (*HideMessageResponse) Descriptor() ([]byte, []int) {
+	return file_elephant_user_v1_service_proto_rawDescGZIP(), []int{28}
+}
+
 var File_elephant_user_v1_service_proto protoreflect.FileDescriptor
 
 const file_elephant_user_v1_service_proto_rawDesc = "" +
 	"\n" +
-	"\x1eelephant/user/v1/service.proto\x12\x10elephant.user.v1\"\x85\x03\n" +
+	"\x1eelephant/user/v1/service.proto\x12\x10elephant.user.v1\x1a\x15newsdoc/newsdoc.proto\"\x85\x03\n" +
 	"\fNotification\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x0e\n" +
 	"\x02id\x18\x02 \x01(\x03R\x02id\x12\x12\n" +
@@ -1304,10 +1902,13 @@ const file_elephant_user_v1_service_proto_rawDesc = "" +
 	"\apayload\",\n" +
 	"\tKeepalive\x12\x1f\n" +
 	"\vserver_time\x18\x01 \x01(\tR\n" +
-	"serverTime\"H\n" +
+	"serverTime\"\x84\x01\n" +
 	"\x18ListNotificationsRequest\x12\x16\n" +
 	"\x06before\x18\x01 \x01(\tR\x06before\x12\x14\n" +
-	"\x05limit\x18\x02 \x01(\x05R\x05limit\"a\n" +
+	"\x05limit\x18\x02 \x01(\x05R\x05limit\x12\x1d\n" +
+	"\n" +
+	"before_key\x18\x03 \x01(\tR\tbeforeKey\x12\x1b\n" +
+	"\tbefore_id\x18\x04 \x01(\x03R\bbeforeId\"a\n" +
 	"\x19ListNotificationsResponse\x12D\n" +
 	"\rnotifications\x18\x01 \x03(\v2\x1e.elephant.user.v1.NotificationR\rnotifications\"`\n" +
 	"\x10SubscribeRequest\x12\x12\n" +
@@ -1363,14 +1964,51 @@ const file_elephant_user_v1_service_proto_rawDesc = "" +
 	"\tMetaEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
 	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"\x10\n" +
-	"\x0eIngestResponse2\xc0\x04\n" +
+	"\x0eIngestResponse\"\xbb\x01\n" +
+	"\fInboxMessage\x12\x1c\n" +
+	"\trecipient\x18\x01 \x01(\tR\trecipient\x12\x0e\n" +
+	"\x02id\x18\x02 \x01(\x03R\x02id\x12\x18\n" +
+	"\acreated\x18\x03 \x01(\tR\acreated\x12\x1d\n" +
+	"\n" +
+	"created_by\x18\x04 \x01(\tR\tcreatedBy\x12\x17\n" +
+	"\ais_read\x18\x05 \x01(\bR\x06isRead\x12+\n" +
+	"\apayload\x18\x06 \x01(\v2\x11.newsdoc.DocumentR\apayload\"_\n" +
+	"\x12SendMessageRequest\x12\x1c\n" +
+	"\trecipient\x18\x01 \x01(\tR\trecipient\x12+\n" +
+	"\apayload\x18\x02 \x01(\v2\x11.newsdoc.DocumentR\apayload\"9\n" +
+	"\x13SendMessageResponse\x12\x12\n" +
+	"\x04uuid\x18\x01 \x01(\tR\x04uuid\x12\x0e\n" +
+	"\x02id\x18\x02 \x01(\x03R\x02id\"#\n" +
+	"\x11GetMessageRequest\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\x03R\x02id\"N\n" +
+	"\x12GetMessageResponse\x128\n" +
+	"\amessage\x18\x01 \x01(\v2\x1e.elephant.user.v1.InboxMessageR\amessage\"F\n" +
+	"\x13ListMessagesRequest\x12\x1b\n" +
+	"\tbefore_id\x18\x01 \x01(\x03R\bbeforeId\x12\x12\n" +
+	"\x04size\x18\x02 \x01(\x03R\x04size\"R\n" +
+	"\x14ListMessagesResponse\x12:\n" +
+	"\bmessages\x18\x01 \x03(\v2\x1e.elephant.user.v1.InboxMessageR\bmessages\">\n" +
+	"\x13SetReadStateRequest\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x17\n" +
+	"\ais_read\x18\x02 \x01(\bR\x06isRead\"\x16\n" +
+	"\x14SetReadStateResponse\"$\n" +
+	"\x12HideMessageRequest\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\x03R\x02id\"\x15\n" +
+	"\x13HideMessageResponse2\xc0\x04\n" +
 	"\x14NotificationsService\x12M\n" +
 	"\x06Stream\x12\x1f.elephant.user.v1.StreamRequest\x1a .elephant.user.v1.StreamResponse0\x01\x12l\n" +
 	"\x11ListNotifications\x12*.elephant.user.v1.ListNotificationsRequest\x1a+.elephant.user.v1.ListNotificationsResponse\x12T\n" +
 	"\tSubscribe\x12\".elephant.user.v1.SubscribeRequest\x1a#.elephant.user.v1.SubscribeResponse\x12Z\n" +
 	"\vUnsubscribe\x12$.elephant.user.v1.UnsubscribeRequest\x1a%.elephant.user.v1.UnsubscribeResponse\x12l\n" +
 	"\x11ListSubscriptions\x12*.elephant.user.v1.ListSubscriptionsRequest\x1a+.elephant.user.v1.ListSubscriptionsResponse\x12K\n" +
-	"\x06Ingest\x12\x1f.elephant.user.v1.IngestRequest\x1a .elephant.user.v1.IngestResponseB6Z4github.com/ttab/elephant-api/elephant/user/v1;userv1b\x06proto3"
+	"\x06Ingest\x12\x1f.elephant.user.v1.IngestRequest\x1a .elephant.user.v1.IngestResponse2\xdd\x03\n" +
+	"\fInboxService\x12Z\n" +
+	"\vSendMessage\x12$.elephant.user.v1.SendMessageRequest\x1a%.elephant.user.v1.SendMessageResponse\x12W\n" +
+	"\n" +
+	"GetMessage\x12#.elephant.user.v1.GetMessageRequest\x1a$.elephant.user.v1.GetMessageResponse\x12]\n" +
+	"\fListMessages\x12%.elephant.user.v1.ListMessagesRequest\x1a&.elephant.user.v1.ListMessagesResponse\x12]\n" +
+	"\fSetReadState\x12%.elephant.user.v1.SetReadStateRequest\x1a&.elephant.user.v1.SetReadStateResponse\x12Z\n" +
+	"\vHideMessage\x12$.elephant.user.v1.HideMessageRequest\x1a%.elephant.user.v1.HideMessageResponseB6Z4github.com/ttab/elephant-api/elephant/user/v1;userv1b\x06proto3"
 
 var (
 	file_elephant_user_v1_service_proto_rawDescOnce sync.Once
@@ -1384,7 +2022,7 @@ func file_elephant_user_v1_service_proto_rawDescGZIP() []byte {
 	return file_elephant_user_v1_service_proto_rawDescData
 }
 
-var file_elephant_user_v1_service_proto_msgTypes = make([]protoimpl.MessageInfo, 20)
+var file_elephant_user_v1_service_proto_msgTypes = make([]protoimpl.MessageInfo, 31)
 var file_elephant_user_v1_service_proto_goTypes = []any{
 	(*Notification)(nil),              // 0: elephant.user.v1.Notification
 	(*Reference)(nil),                 // 1: elephant.user.v1.Reference
@@ -1404,12 +2042,24 @@ var file_elephant_user_v1_service_proto_goTypes = []any{
 	(*ListSubscriptionsResponse)(nil), // 15: elephant.user.v1.ListSubscriptionsResponse
 	(*IngestRequest)(nil),             // 16: elephant.user.v1.IngestRequest
 	(*IngestResponse)(nil),            // 17: elephant.user.v1.IngestResponse
-	nil,                               // 18: elephant.user.v1.Notification.MetaEntry
-	nil,                               // 19: elephant.user.v1.IngestRequest.MetaEntry
+	(*InboxMessage)(nil),              // 18: elephant.user.v1.InboxMessage
+	(*SendMessageRequest)(nil),        // 19: elephant.user.v1.SendMessageRequest
+	(*SendMessageResponse)(nil),       // 20: elephant.user.v1.SendMessageResponse
+	(*GetMessageRequest)(nil),         // 21: elephant.user.v1.GetMessageRequest
+	(*GetMessageResponse)(nil),        // 22: elephant.user.v1.GetMessageResponse
+	(*ListMessagesRequest)(nil),       // 23: elephant.user.v1.ListMessagesRequest
+	(*ListMessagesResponse)(nil),      // 24: elephant.user.v1.ListMessagesResponse
+	(*SetReadStateRequest)(nil),       // 25: elephant.user.v1.SetReadStateRequest
+	(*SetReadStateResponse)(nil),      // 26: elephant.user.v1.SetReadStateResponse
+	(*HideMessageRequest)(nil),        // 27: elephant.user.v1.HideMessageRequest
+	(*HideMessageResponse)(nil),       // 28: elephant.user.v1.HideMessageResponse
+	nil,                               // 29: elephant.user.v1.Notification.MetaEntry
+	nil,                               // 30: elephant.user.v1.IngestRequest.MetaEntry
+	(*newsdoc.Document)(nil),          // 31: newsdoc.Document
 }
 var file_elephant_user_v1_service_proto_depIdxs = []int32{
 	1,  // 0: elephant.user.v1.Notification.refs:type_name -> elephant.user.v1.Reference
-	18, // 1: elephant.user.v1.Notification.meta:type_name -> elephant.user.v1.Notification.MetaEntry
+	29, // 1: elephant.user.v1.Notification.meta:type_name -> elephant.user.v1.Notification.MetaEntry
 	0,  // 2: elephant.user.v1.StreamResponse.notification:type_name -> elephant.user.v1.Notification
 	4,  // 3: elephant.user.v1.StreamResponse.keepalive:type_name -> elephant.user.v1.Keepalive
 	0,  // 4: elephant.user.v1.ListNotificationsResponse.notifications:type_name -> elephant.user.v1.Notification
@@ -1418,24 +2068,38 @@ var file_elephant_user_v1_service_proto_depIdxs = []int32{
 	12, // 7: elephant.user.v1.UnsubscribeRequest.items:type_name -> elephant.user.v1.SubscriptionSelector
 	10, // 8: elephant.user.v1.ListSubscriptionsResponse.subscriptions:type_name -> elephant.user.v1.Subscription
 	1,  // 9: elephant.user.v1.IngestRequest.refs:type_name -> elephant.user.v1.Reference
-	19, // 10: elephant.user.v1.IngestRequest.meta:type_name -> elephant.user.v1.IngestRequest.MetaEntry
-	2,  // 11: elephant.user.v1.NotificationsService.Stream:input_type -> elephant.user.v1.StreamRequest
-	5,  // 12: elephant.user.v1.NotificationsService.ListNotifications:input_type -> elephant.user.v1.ListNotificationsRequest
-	7,  // 13: elephant.user.v1.NotificationsService.Subscribe:input_type -> elephant.user.v1.SubscribeRequest
-	11, // 14: elephant.user.v1.NotificationsService.Unsubscribe:input_type -> elephant.user.v1.UnsubscribeRequest
-	14, // 15: elephant.user.v1.NotificationsService.ListSubscriptions:input_type -> elephant.user.v1.ListSubscriptionsRequest
-	16, // 16: elephant.user.v1.NotificationsService.Ingest:input_type -> elephant.user.v1.IngestRequest
-	3,  // 17: elephant.user.v1.NotificationsService.Stream:output_type -> elephant.user.v1.StreamResponse
-	6,  // 18: elephant.user.v1.NotificationsService.ListNotifications:output_type -> elephant.user.v1.ListNotificationsResponse
-	9,  // 19: elephant.user.v1.NotificationsService.Subscribe:output_type -> elephant.user.v1.SubscribeResponse
-	13, // 20: elephant.user.v1.NotificationsService.Unsubscribe:output_type -> elephant.user.v1.UnsubscribeResponse
-	15, // 21: elephant.user.v1.NotificationsService.ListSubscriptions:output_type -> elephant.user.v1.ListSubscriptionsResponse
-	17, // 22: elephant.user.v1.NotificationsService.Ingest:output_type -> elephant.user.v1.IngestResponse
-	17, // [17:23] is the sub-list for method output_type
-	11, // [11:17] is the sub-list for method input_type
-	11, // [11:11] is the sub-list for extension type_name
-	11, // [11:11] is the sub-list for extension extendee
-	0,  // [0:11] is the sub-list for field type_name
+	30, // 10: elephant.user.v1.IngestRequest.meta:type_name -> elephant.user.v1.IngestRequest.MetaEntry
+	31, // 11: elephant.user.v1.InboxMessage.payload:type_name -> newsdoc.Document
+	31, // 12: elephant.user.v1.SendMessageRequest.payload:type_name -> newsdoc.Document
+	18, // 13: elephant.user.v1.GetMessageResponse.message:type_name -> elephant.user.v1.InboxMessage
+	18, // 14: elephant.user.v1.ListMessagesResponse.messages:type_name -> elephant.user.v1.InboxMessage
+	2,  // 15: elephant.user.v1.NotificationsService.Stream:input_type -> elephant.user.v1.StreamRequest
+	5,  // 16: elephant.user.v1.NotificationsService.ListNotifications:input_type -> elephant.user.v1.ListNotificationsRequest
+	7,  // 17: elephant.user.v1.NotificationsService.Subscribe:input_type -> elephant.user.v1.SubscribeRequest
+	11, // 18: elephant.user.v1.NotificationsService.Unsubscribe:input_type -> elephant.user.v1.UnsubscribeRequest
+	14, // 19: elephant.user.v1.NotificationsService.ListSubscriptions:input_type -> elephant.user.v1.ListSubscriptionsRequest
+	16, // 20: elephant.user.v1.NotificationsService.Ingest:input_type -> elephant.user.v1.IngestRequest
+	19, // 21: elephant.user.v1.InboxService.SendMessage:input_type -> elephant.user.v1.SendMessageRequest
+	21, // 22: elephant.user.v1.InboxService.GetMessage:input_type -> elephant.user.v1.GetMessageRequest
+	23, // 23: elephant.user.v1.InboxService.ListMessages:input_type -> elephant.user.v1.ListMessagesRequest
+	25, // 24: elephant.user.v1.InboxService.SetReadState:input_type -> elephant.user.v1.SetReadStateRequest
+	27, // 25: elephant.user.v1.InboxService.HideMessage:input_type -> elephant.user.v1.HideMessageRequest
+	3,  // 26: elephant.user.v1.NotificationsService.Stream:output_type -> elephant.user.v1.StreamResponse
+	6,  // 27: elephant.user.v1.NotificationsService.ListNotifications:output_type -> elephant.user.v1.ListNotificationsResponse
+	9,  // 28: elephant.user.v1.NotificationsService.Subscribe:output_type -> elephant.user.v1.SubscribeResponse
+	13, // 29: elephant.user.v1.NotificationsService.Unsubscribe:output_type -> elephant.user.v1.UnsubscribeResponse
+	15, // 30: elephant.user.v1.NotificationsService.ListSubscriptions:output_type -> elephant.user.v1.ListSubscriptionsResponse
+	17, // 31: elephant.user.v1.NotificationsService.Ingest:output_type -> elephant.user.v1.IngestResponse
+	20, // 32: elephant.user.v1.InboxService.SendMessage:output_type -> elephant.user.v1.SendMessageResponse
+	22, // 33: elephant.user.v1.InboxService.GetMessage:output_type -> elephant.user.v1.GetMessageResponse
+	24, // 34: elephant.user.v1.InboxService.ListMessages:output_type -> elephant.user.v1.ListMessagesResponse
+	26, // 35: elephant.user.v1.InboxService.SetReadState:output_type -> elephant.user.v1.SetReadStateResponse
+	28, // 36: elephant.user.v1.InboxService.HideMessage:output_type -> elephant.user.v1.HideMessageResponse
+	26, // [26:37] is the sub-list for method output_type
+	15, // [15:26] is the sub-list for method input_type
+	15, // [15:15] is the sub-list for extension type_name
+	15, // [15:15] is the sub-list for extension extendee
+	0,  // [0:15] is the sub-list for field type_name
 }
 
 func init() { file_elephant_user_v1_service_proto_init() }
@@ -1458,9 +2122,9 @@ func file_elephant_user_v1_service_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_elephant_user_v1_service_proto_rawDesc), len(file_elephant_user_v1_service_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   20,
+			NumMessages:   31,
 			NumExtensions: 0,
-			NumServices:   1,
+			NumServices:   2,
 		},
 		GoTypes:           file_elephant_user_v1_service_proto_goTypes,
 		DependencyIndexes: file_elephant_user_v1_service_proto_depIdxs,

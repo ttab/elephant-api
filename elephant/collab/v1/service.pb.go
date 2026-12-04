@@ -1861,11 +1861,18 @@ func (x *GetCollaborativeStateSnapshotRequest) GetDocId() string {
 
 // FrozenState is the wire form of a frozen_docs row.
 type FrozenState struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	FrozenAt      string                 `protobuf:"bytes,1,opt,name=frozen_at,json=frozenAt,proto3" json:"frozen_at,omitempty"` // RFC3339
-	FrozenBy      string                 `protobuf:"bytes,2,opt,name=frozen_by,json=frozenBy,proto3" json:"frozen_by,omitempty"`
-	VersionId     string                 `protobuf:"bytes,3,opt,name=version_id,json=versionId,proto3" json:"version_id,omitempty"`
-	SessionId     string                 `protobuf:"bytes,4,opt,name=session_id,json=sessionId,proto3" json:"session_id,omitempty"`
+	state     protoimpl.MessageState `protogen:"open.v1"`
+	FrozenAt  string                 `protobuf:"bytes,1,opt,name=frozen_at,json=frozenAt,proto3" json:"frozen_at,omitempty"` // RFC3339
+	FrozenBy  string                 `protobuf:"bytes,2,opt,name=frozen_by,json=frozenBy,proto3" json:"frozen_by,omitempty"`
+	VersionId string                 `protobuf:"bytes,3,opt,name=version_id,json=versionId,proto3" json:"version_id,omitempty"`
+	SessionId string                 `protobuf:"bytes,4,opt,name=session_id,json=sessionId,proto3" json:"session_id,omitempty"`
+	// The names of the statuses the freezing publish set on the frozen
+	// version, such as "usable" or "withheld". Empty for an
+	// auto-freeze, and for a freeze recorded before they were kept.
+	Statuses []string `protobuf:"bytes,5,rep,name=statuses,proto3" json:"statuses,omitempty"`
+	// The workflow state that made the service freeze the document, on
+	// an auto-freeze (frozen_by "system:auto-freeze-on-subscribe") only.
+	WorkflowState string `protobuf:"bytes,6,opt,name=workflow_state,json=workflowState,proto3" json:"workflow_state,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1924,6 +1931,20 @@ func (x *FrozenState) GetVersionId() string {
 func (x *FrozenState) GetSessionId() string {
 	if x != nil {
 		return x.SessionId
+	}
+	return ""
+}
+
+func (x *FrozenState) GetStatuses() []string {
+	if x != nil {
+		return x.Statuses
+	}
+	return nil
+}
+
+func (x *FrozenState) GetWorkflowState() string {
+	if x != nil {
+		return x.WorkflowState
 	}
 	return ""
 }
@@ -7769,7 +7790,11 @@ type SessionEnded struct {
 	state     protoimpl.MessageState `protogen:"open.v1"`
 	SessionId string                 `protobuf:"bytes,1,opt,name=session_id,json=sessionId,proto3" json:"session_id,omitempty"`
 	// As CollaborativeSession.close_reason.
-	CloseReason   string `protobuf:"bytes,2,opt,name=close_reason,json=closeReason,proto3" json:"close_reason,omitempty"`
+	CloseReason string `protobuf:"bytes,2,opt,name=close_reason,json=closeReason,proto3" json:"close_reason,omitempty"`
+	// Who froze the document and why, when close_reason is "frozen".
+	// Unset for every other reason, and when the freeze is no longer
+	// recorded, as after an unfreeze.
+	Freeze        *SessionFreeze `protobuf:"bytes,3,opt,name=freeze,proto3" json:"freeze,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -7818,6 +7843,80 @@ func (x *SessionEnded) GetCloseReason() string {
 	return ""
 }
 
+func (x *SessionEnded) GetFreeze() *SessionFreeze {
+	if x != nil {
+		return x.Freeze
+	}
+	return nil
+}
+
+// SessionFreeze is the freeze that ended a session.
+type SessionFreeze struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The repository version the freeze published.
+	Version int64 `protobuf:"varint,1,opt,name=version,proto3" json:"version,omitempty"`
+	// The subject whose publish froze the document.
+	FrozenBy string `protobuf:"bytes,2,opt,name=frozen_by,json=frozenBy,proto3" json:"frozen_by,omitempty"`
+	// The names of the statuses the publish set on the frozen version,
+	// in the order it gave them, such as "usable" or "withheld": what
+	// the publish was. Empty for a publish that set none, and for a
+	// freeze recorded before they were kept.
+	Statuses      []string `protobuf:"bytes,3,rep,name=statuses,proto3" json:"statuses,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SessionFreeze) Reset() {
+	*x = SessionFreeze{}
+	mi := &file_elephant_collab_v1_service_proto_msgTypes[112]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SessionFreeze) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SessionFreeze) ProtoMessage() {}
+
+func (x *SessionFreeze) ProtoReflect() protoreflect.Message {
+	mi := &file_elephant_collab_v1_service_proto_msgTypes[112]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SessionFreeze.ProtoReflect.Descriptor instead.
+func (*SessionFreeze) Descriptor() ([]byte, []int) {
+	return file_elephant_collab_v1_service_proto_rawDescGZIP(), []int{112}
+}
+
+func (x *SessionFreeze) GetVersion() int64 {
+	if x != nil {
+		return x.Version
+	}
+	return 0
+}
+
+func (x *SessionFreeze) GetFrozenBy() string {
+	if x != nil {
+		return x.FrozenBy
+	}
+	return ""
+}
+
+func (x *SessionFreeze) GetStatuses() []string {
+	if x != nil {
+		return x.Statuses
+	}
+	return nil
+}
+
 type PresenceJoined struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The connection's id: presence counts connections, not
@@ -7833,7 +7932,7 @@ type PresenceJoined struct {
 
 func (x *PresenceJoined) Reset() {
 	*x = PresenceJoined{}
-	mi := &file_elephant_collab_v1_service_proto_msgTypes[112]
+	mi := &file_elephant_collab_v1_service_proto_msgTypes[113]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7845,7 +7944,7 @@ func (x *PresenceJoined) String() string {
 func (*PresenceJoined) ProtoMessage() {}
 
 func (x *PresenceJoined) ProtoReflect() protoreflect.Message {
-	mi := &file_elephant_collab_v1_service_proto_msgTypes[112]
+	mi := &file_elephant_collab_v1_service_proto_msgTypes[113]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7858,7 +7957,7 @@ func (x *PresenceJoined) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PresenceJoined.ProtoReflect.Descriptor instead.
 func (*PresenceJoined) Descriptor() ([]byte, []int) {
-	return file_elephant_collab_v1_service_proto_rawDescGZIP(), []int{112}
+	return file_elephant_collab_v1_service_proto_rawDescGZIP(), []int{113}
 }
 
 func (x *PresenceJoined) GetParticipantId() string {
@@ -7899,7 +7998,7 @@ type PresenceLeft struct {
 
 func (x *PresenceLeft) Reset() {
 	*x = PresenceLeft{}
-	mi := &file_elephant_collab_v1_service_proto_msgTypes[113]
+	mi := &file_elephant_collab_v1_service_proto_msgTypes[114]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7911,7 +8010,7 @@ func (x *PresenceLeft) String() string {
 func (*PresenceLeft) ProtoMessage() {}
 
 func (x *PresenceLeft) ProtoReflect() protoreflect.Message {
-	mi := &file_elephant_collab_v1_service_proto_msgTypes[113]
+	mi := &file_elephant_collab_v1_service_proto_msgTypes[114]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7924,7 +8023,7 @@ func (x *PresenceLeft) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PresenceLeft.ProtoReflect.Descriptor instead.
 func (*PresenceLeft) Descriptor() ([]byte, []int) {
-	return file_elephant_collab_v1_service_proto_rawDescGZIP(), []int{113}
+	return file_elephant_collab_v1_service_proto_rawDescGZIP(), []int{114}
 }
 
 func (x *PresenceLeft) GetParticipantIds() []string {
@@ -7943,7 +8042,7 @@ type WatchRefused struct {
 
 func (x *WatchRefused) Reset() {
 	*x = WatchRefused{}
-	mi := &file_elephant_collab_v1_service_proto_msgTypes[114]
+	mi := &file_elephant_collab_v1_service_proto_msgTypes[115]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7955,7 +8054,7 @@ func (x *WatchRefused) String() string {
 func (*WatchRefused) ProtoMessage() {}
 
 func (x *WatchRefused) ProtoReflect() protoreflect.Message {
-	mi := &file_elephant_collab_v1_service_proto_msgTypes[114]
+	mi := &file_elephant_collab_v1_service_proto_msgTypes[115]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7968,7 +8067,7 @@ func (x *WatchRefused) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WatchRefused.ProtoReflect.Descriptor instead.
 func (*WatchRefused) Descriptor() ([]byte, []int) {
-	return file_elephant_collab_v1_service_proto_rawDescGZIP(), []int{114}
+	return file_elephant_collab_v1_service_proto_rawDescGZIP(), []int{115}
 }
 
 func (x *WatchRefused) GetReason() string {
@@ -8107,14 +8206,16 @@ const file_elephant_collab_v1_service_proto_rawDesc = "" +
 	"'ListActiveCollaborativeSessionsResponse\x12D\n" +
 	"\bsessions\x18\x01 \x03(\v2(.elephant.collab.v1.CollaborativeSessionR\bsessions\"=\n" +
 	"$GetCollaborativeStateSnapshotRequest\x12\x15\n" +
-	"\x06doc_id\x18\x01 \x01(\tR\x05docId\"\x85\x01\n" +
+	"\x06doc_id\x18\x01 \x01(\tR\x05docId\"\xc8\x01\n" +
 	"\vFrozenState\x12\x1b\n" +
 	"\tfrozen_at\x18\x01 \x01(\tR\bfrozenAt\x12\x1b\n" +
 	"\tfrozen_by\x18\x02 \x01(\tR\bfrozenBy\x12\x1d\n" +
 	"\n" +
 	"version_id\x18\x03 \x01(\tR\tversionId\x12\x1d\n" +
 	"\n" +
-	"session_id\x18\x04 \x01(\tR\tsessionId\"\x93\x01\n" +
+	"session_id\x18\x04 \x01(\tR\tsessionId\x12\x1a\n" +
+	"\bstatuses\x18\x05 \x03(\tR\bstatuses\x12%\n" +
+	"\x0eworkflow_state\x18\x06 \x01(\tR\rworkflowState\"\x93\x01\n" +
 	"\rSoftStopState\x12\x1d\n" +
 	"\n" +
 	"session_id\x18\x01 \x01(\tR\tsessionId\x12!\n" +
@@ -8536,11 +8637,16 @@ const file_elephant_collab_v1_service_proto_rawDesc = "" +
 	"\x05event\"/\n" +
 	"\x0eSessionStarted\x12\x1d\n" +
 	"\n" +
-	"session_id\x18\x01 \x01(\tR\tsessionId\"P\n" +
+	"session_id\x18\x01 \x01(\tR\tsessionId\"\x8b\x01\n" +
 	"\fSessionEnded\x12\x1d\n" +
 	"\n" +
 	"session_id\x18\x01 \x01(\tR\tsessionId\x12!\n" +
-	"\fclose_reason\x18\x02 \x01(\tR\vcloseReason\"\x8a\x01\n" +
+	"\fclose_reason\x18\x02 \x01(\tR\vcloseReason\x129\n" +
+	"\x06freeze\x18\x03 \x01(\v2!.elephant.collab.v1.SessionFreezeR\x06freeze\"b\n" +
+	"\rSessionFreeze\x12\x18\n" +
+	"\aversion\x18\x01 \x01(\x03R\aversion\x12\x1b\n" +
+	"\tfrozen_by\x18\x02 \x01(\tR\bfrozenBy\x12\x1a\n" +
+	"\bstatuses\x18\x03 \x03(\tR\bstatuses\"\x8a\x01\n" +
 	"\x0ePresenceJoined\x12%\n" +
 	"\x0eparticipant_id\x18\x01 \x01(\tR\rparticipantId\x12\x18\n" +
 	"\asubject\x18\x02 \x01(\tR\asubject\x12\x1b\n" +
@@ -8609,7 +8715,7 @@ func file_elephant_collab_v1_service_proto_rawDescGZIP() []byte {
 }
 
 var file_elephant_collab_v1_service_proto_enumTypes = make([]protoimpl.EnumInfo, 3)
-var file_elephant_collab_v1_service_proto_msgTypes = make([]protoimpl.MessageInfo, 130)
+var file_elephant_collab_v1_service_proto_msgTypes = make([]protoimpl.MessageInfo, 131)
 var file_elephant_collab_v1_service_proto_goTypes = []any{
 	(MirrorRegistrationOutcome)(0),                  // 0: elephant.collab.v1.MirrorRegistrationOutcome
 	(SubscriptionMode)(0),                           // 1: elephant.collab.v1.SubscriptionMode
@@ -8726,38 +8832,39 @@ var file_elephant_collab_v1_service_proto_goTypes = []any{
 	(*LifecycleEvent)(nil),                          // 112: elephant.collab.v1.LifecycleEvent
 	(*SessionStarted)(nil),                          // 113: elephant.collab.v1.SessionStarted
 	(*SessionEnded)(nil),                            // 114: elephant.collab.v1.SessionEnded
-	(*PresenceJoined)(nil),                          // 115: elephant.collab.v1.PresenceJoined
-	(*PresenceLeft)(nil),                            // 116: elephant.collab.v1.PresenceLeft
-	(*WatchRefused)(nil),                            // 117: elephant.collab.v1.WatchRefused
-	nil,                                             // 118: elephant.collab.v1.SnapshotRequest.MetaEntry
-	nil,                                             // 119: elephant.collab.v1.SnapshotRequest.AttachObjectsEntry
-	nil,                                             // 120: elephant.collab.v1.StatusUpdate.MetaEntry
-	nil,                                             // 121: elephant.collab.v1.ParticipantIdentity.CustomEntry
-	nil,                                             // 122: elephant.collab.v1.CreateSketchRequest.MetadataEntry
-	nil,                                             // 123: elephant.collab.v1.UpdateSketchMetadataRequest.MetadataEntry
-	nil,                                             // 124: elephant.collab.v1.SketchSummary.MetadataEntry
-	nil,                                             // 125: elephant.collab.v1.TimelineVersion.MetaEntry
-	nil,                                             // 126: elephant.collab.v1.TimelineVersion.StatusesEntry
-	nil,                                             // 127: elephant.collab.v1.TimelineStatus.MetaEntry
-	nil,                                             // 128: elephant.collab.v1.DescribeMirrorResponse.MarksEntry
-	nil,                                             // 129: elephant.collab.v1.MirrorMark.FixedAttributesEntry
-	nil,                                             // 130: elephant.collab.v1.MirrorPathStep.AttributesEntry
-	nil,                                             // 131: elephant.collab.v1.MirrorBlock.DataEntry
-	nil,                                             // 132: elephant.collab.v1.TreeNode.AttributesEntry
-	(*newsdoc.Document)(nil),                        // 133: newsdoc.Document
-	(*structpb.Struct)(nil),                         // 134: google.protobuf.Struct
+	(*SessionFreeze)(nil),                           // 115: elephant.collab.v1.SessionFreeze
+	(*PresenceJoined)(nil),                          // 116: elephant.collab.v1.PresenceJoined
+	(*PresenceLeft)(nil),                            // 117: elephant.collab.v1.PresenceLeft
+	(*WatchRefused)(nil),                            // 118: elephant.collab.v1.WatchRefused
+	nil,                                             // 119: elephant.collab.v1.SnapshotRequest.MetaEntry
+	nil,                                             // 120: elephant.collab.v1.SnapshotRequest.AttachObjectsEntry
+	nil,                                             // 121: elephant.collab.v1.StatusUpdate.MetaEntry
+	nil,                                             // 122: elephant.collab.v1.ParticipantIdentity.CustomEntry
+	nil,                                             // 123: elephant.collab.v1.CreateSketchRequest.MetadataEntry
+	nil,                                             // 124: elephant.collab.v1.UpdateSketchMetadataRequest.MetadataEntry
+	nil,                                             // 125: elephant.collab.v1.SketchSummary.MetadataEntry
+	nil,                                             // 126: elephant.collab.v1.TimelineVersion.MetaEntry
+	nil,                                             // 127: elephant.collab.v1.TimelineVersion.StatusesEntry
+	nil,                                             // 128: elephant.collab.v1.TimelineStatus.MetaEntry
+	nil,                                             // 129: elephant.collab.v1.DescribeMirrorResponse.MarksEntry
+	nil,                                             // 130: elephant.collab.v1.MirrorMark.FixedAttributesEntry
+	nil,                                             // 131: elephant.collab.v1.MirrorPathStep.AttributesEntry
+	nil,                                             // 132: elephant.collab.v1.MirrorBlock.DataEntry
+	nil,                                             // 133: elephant.collab.v1.TreeNode.AttributesEntry
+	(*newsdoc.Document)(nil),                        // 134: newsdoc.Document
+	(*structpb.Struct)(nil),                         // 135: google.protobuf.Struct
 }
 var file_elephant_collab_v1_service_proto_depIdxs = []int32{
 	9,   // 0: elephant.collab.v1.SnapshotRequest.statuses:type_name -> elephant.collab.v1.StatusUpdate
 	10,  // 1: elephant.collab.v1.SnapshotRequest.acl:type_name -> elephant.collab.v1.ACLEntry
-	118, // 2: elephant.collab.v1.SnapshotRequest.meta:type_name -> elephant.collab.v1.SnapshotRequest.MetaEntry
-	119, // 3: elephant.collab.v1.SnapshotRequest.attach_objects:type_name -> elephant.collab.v1.SnapshotRequest.AttachObjectsEntry
-	120, // 4: elephant.collab.v1.StatusUpdate.meta:type_name -> elephant.collab.v1.StatusUpdate.MetaEntry
+	119, // 2: elephant.collab.v1.SnapshotRequest.meta:type_name -> elephant.collab.v1.SnapshotRequest.MetaEntry
+	120, // 3: elephant.collab.v1.SnapshotRequest.attach_objects:type_name -> elephant.collab.v1.SnapshotRequest.AttachObjectsEntry
+	121, // 4: elephant.collab.v1.StatusUpdate.meta:type_name -> elephant.collab.v1.StatusUpdate.MetaEntry
 	19,  // 5: elephant.collab.v1.ListCollaborativeSessionsResponse.sessions:type_name -> elephant.collab.v1.CollaborativeSession
 	19,  // 6: elephant.collab.v1.GetCollaborativeSessionResponse.metadata:type_name -> elephant.collab.v1.CollaborativeSession
 	24,  // 7: elephant.collab.v1.GetCollaborativeSessionResponse.participant_details:type_name -> elephant.collab.v1.SessionParticipant
 	25,  // 8: elephant.collab.v1.SessionParticipant.identity:type_name -> elephant.collab.v1.ParticipantIdentity
-	121, // 9: elephant.collab.v1.ParticipantIdentity.custom:type_name -> elephant.collab.v1.ParticipantIdentity.CustomEntry
+	122, // 9: elephant.collab.v1.ParticipantIdentity.custom:type_name -> elephant.collab.v1.ParticipantIdentity.CustomEntry
 	19,  // 10: elephant.collab.v1.ListActiveCollaborativeSessionsResponse.sessions:type_name -> elephant.collab.v1.CollaborativeSession
 	38,  // 11: elephant.collab.v1.GetSessionUpdatesResponse.records:type_name -> elephant.collab.v1.SessionUpdateRecord
 	38,  // 12: elephant.collab.v1.StreamSessionUpdatesResponse.record:type_name -> elephant.collab.v1.SessionUpdateRecord
@@ -8768,59 +8875,59 @@ var file_elephant_collab_v1_service_proto_depIdxs = []int32{
 	32,  // 17: elephant.collab.v1.GetCollaborativeStateSnapshotResponse.redis_stream:type_name -> elephant.collab.v1.RedisStreamState
 	42,  // 18: elephant.collab.v1.GetCollaborativeStateSnapshotResponse.explicit_unfreeze_mark:type_name -> elephant.collab.v1.UnfreezeMark
 	43,  // 19: elephant.collab.v1.GetCollaborativeStateSnapshotResponse.recent_archive_chunks:type_name -> elephant.collab.v1.ArchiveChunkInfo
-	133, // 20: elephant.collab.v1.CreateSketchRequest.document:type_name -> newsdoc.Document
+	134, // 20: elephant.collab.v1.CreateSketchRequest.document:type_name -> newsdoc.Document
 	10,  // 21: elephant.collab.v1.CreateSketchRequest.acl:type_name -> elephant.collab.v1.ACLEntry
-	122, // 22: elephant.collab.v1.CreateSketchRequest.metadata:type_name -> elephant.collab.v1.CreateSketchRequest.MetadataEntry
+	123, // 22: elephant.collab.v1.CreateSketchRequest.metadata:type_name -> elephant.collab.v1.CreateSketchRequest.MetadataEntry
 	10,  // 23: elephant.collab.v1.UpdateSketchACLRequest.acl:type_name -> elephant.collab.v1.ACLEntry
-	123, // 24: elephant.collab.v1.UpdateSketchMetadataRequest.metadata:type_name -> elephant.collab.v1.UpdateSketchMetadataRequest.MetadataEntry
+	124, // 24: elephant.collab.v1.UpdateSketchMetadataRequest.metadata:type_name -> elephant.collab.v1.UpdateSketchMetadataRequest.MetadataEntry
 	57,  // 25: elephant.collab.v1.ListSketchesResponse.sketches:type_name -> elephant.collab.v1.SketchSummary
 	57,  // 26: elephant.collab.v1.GetSketchResponse.sketch:type_name -> elephant.collab.v1.SketchSummary
-	133, // 27: elephant.collab.v1.GetSketchResponse.document:type_name -> newsdoc.Document
-	124, // 28: elephant.collab.v1.SketchSummary.metadata:type_name -> elephant.collab.v1.SketchSummary.MetadataEntry
+	134, // 27: elephant.collab.v1.GetSketchResponse.document:type_name -> newsdoc.Document
+	125, // 28: elephant.collab.v1.SketchSummary.metadata:type_name -> elephant.collab.v1.SketchSummary.MetadataEntry
 	7,   // 29: elephant.collab.v1.BulkSnapshotRequest.snapshots:type_name -> elephant.collab.v1.SnapshotRequest
 	8,   // 30: elephant.collab.v1.BulkSnapshotResponse.responses:type_name -> elephant.collab.v1.SnapshotResponse
 	61,  // 31: elephant.collab.v1.GetSessionVersionAnchorsResponse.anchors:type_name -> elephant.collab.v1.VersionAnchor
 	65,  // 32: elephant.collab.v1.GetDocumentTimelineResponse.entries:type_name -> elephant.collab.v1.TimelineEntry
 	66,  // 33: elephant.collab.v1.TimelineEntry.version:type_name -> elephant.collab.v1.TimelineVersion
 	69,  // 34: elephant.collab.v1.TimelineEntry.session:type_name -> elephant.collab.v1.TimelineSession
-	125, // 35: elephant.collab.v1.TimelineVersion.meta:type_name -> elephant.collab.v1.TimelineVersion.MetaEntry
-	126, // 36: elephant.collab.v1.TimelineVersion.statuses:type_name -> elephant.collab.v1.TimelineVersion.StatusesEntry
+	126, // 35: elephant.collab.v1.TimelineVersion.meta:type_name -> elephant.collab.v1.TimelineVersion.MetaEntry
+	127, // 36: elephant.collab.v1.TimelineVersion.statuses:type_name -> elephant.collab.v1.TimelineVersion.StatusesEntry
 	68,  // 37: elephant.collab.v1.TimelineStatusList.items:type_name -> elephant.collab.v1.TimelineStatus
-	127, // 38: elephant.collab.v1.TimelineStatus.meta:type_name -> elephant.collab.v1.TimelineStatus.MetaEntry
+	128, // 38: elephant.collab.v1.TimelineStatus.meta:type_name -> elephant.collab.v1.TimelineStatus.MetaEntry
 	19,  // 39: elephant.collab.v1.TimelineSession.metadata:type_name -> elephant.collab.v1.CollaborativeSession
 	24,  // 40: elephant.collab.v1.TimelineSession.participant_details:type_name -> elephant.collab.v1.SessionParticipant
 	0,   // 41: elephant.collab.v1.RegisterMirrorResponse.outcome:type_name -> elephant.collab.v1.MirrorRegistrationOutcome
 	72,  // 42: elephant.collab.v1.RegisterMirrorResponse.current:type_name -> elephant.collab.v1.MirrorVersion
 	72,  // 43: elephant.collab.v1.GetMirrorResponse.current:type_name -> elephant.collab.v1.MirrorVersion
-	134, // 44: elephant.collab.v1.GetMirrorResponse.describe:type_name -> google.protobuf.Struct
+	135, // 44: elephant.collab.v1.GetMirrorResponse.describe:type_name -> google.protobuf.Struct
 	72,  // 45: elephant.collab.v1.DescribeMirrorResponse.current:type_name -> elephant.collab.v1.MirrorVersion
 	77,  // 46: elephant.collab.v1.DescribeMirrorResponse.apps:type_name -> elephant.collab.v1.MirrorApp
 	79,  // 47: elephant.collab.v1.DescribeMirrorResponse.seeders:type_name -> elephant.collab.v1.MirrorSeeder
 	80,  // 48: elephant.collab.v1.DescribeMirrorResponse.html:type_name -> elephant.collab.v1.MirrorHtmlKey
-	128, // 49: elephant.collab.v1.DescribeMirrorResponse.marks:type_name -> elephant.collab.v1.DescribeMirrorResponse.MarksEntry
+	129, // 49: elephant.collab.v1.DescribeMirrorResponse.marks:type_name -> elephant.collab.v1.DescribeMirrorResponse.MarksEntry
 	78,  // 50: elephant.collab.v1.MirrorApp.owners:type_name -> elephant.collab.v1.MirrorOwnerSpec
-	134, // 51: elephant.collab.v1.MirrorApp.fields:type_name -> google.protobuf.Struct
-	129, // 52: elephant.collab.v1.MirrorMark.fixed_attributes:type_name -> elephant.collab.v1.MirrorMark.FixedAttributesEntry
+	135, // 51: elephant.collab.v1.MirrorApp.fields:type_name -> google.protobuf.Struct
+	130, // 52: elephant.collab.v1.MirrorMark.fixed_attributes:type_name -> elephant.collab.v1.MirrorMark.FixedAttributesEntry
 	72,  // 53: elephant.collab.v1.RenderFieldResponse.mirror:type_name -> elephant.collab.v1.MirrorVersion
 	84,  // 54: elephant.collab.v1.RenderFieldResponse.owners:type_name -> elephant.collab.v1.RenderedOwner
 	85,  // 55: elephant.collab.v1.RenderedOwner.owner:type_name -> elephant.collab.v1.MirrorOwner
 	87,  // 56: elephant.collab.v1.RenderedOwner.blocks:type_name -> elephant.collab.v1.MirrorBlock
 	86,  // 57: elephant.collab.v1.MirrorOwner.path:type_name -> elephant.collab.v1.MirrorPathStep
-	130, // 58: elephant.collab.v1.MirrorPathStep.attributes:type_name -> elephant.collab.v1.MirrorPathStep.AttributesEntry
-	131, // 59: elephant.collab.v1.MirrorBlock.data:type_name -> elephant.collab.v1.MirrorBlock.DataEntry
+	131, // 58: elephant.collab.v1.MirrorPathStep.attributes:type_name -> elephant.collab.v1.MirrorPathStep.AttributesEntry
+	132, // 59: elephant.collab.v1.MirrorBlock.data:type_name -> elephant.collab.v1.MirrorBlock.DataEntry
 	87,  // 60: elephant.collab.v1.MirrorBlock.links:type_name -> elephant.collab.v1.MirrorBlock
 	87,  // 61: elephant.collab.v1.MirrorBlock.content:type_name -> elephant.collab.v1.MirrorBlock
 	87,  // 62: elephant.collab.v1.MirrorBlock.meta:type_name -> elephant.collab.v1.MirrorBlock
 	89,  // 63: elephant.collab.v1.MirrorDataValue.tree:type_name -> elephant.collab.v1.Tree
 	90,  // 64: elephant.collab.v1.Tree.nodes:type_name -> elephant.collab.v1.TreeNode
-	132, // 65: elephant.collab.v1.TreeNode.attributes:type_name -> elephant.collab.v1.TreeNode.AttributesEntry
+	133, // 65: elephant.collab.v1.TreeNode.attributes:type_name -> elephant.collab.v1.TreeNode.AttributesEntry
 	90,  // 66: elephant.collab.v1.TreeNode.children:type_name -> elephant.collab.v1.TreeNode
 	87,  // 67: elephant.collab.v1.StageBlocksRequest.blocks:type_name -> elephant.collab.v1.MirrorBlock
 	72,  // 68: elephant.collab.v1.StageBlocksResponse.mirror:type_name -> elephant.collab.v1.MirrorVersion
 	93,  // 69: elephant.collab.v1.StageBlocksResponse.delta:type_name -> elephant.collab.v1.DeltaOp
 	94,  // 70: elephant.collab.v1.DeltaOp.embed:type_name -> elephant.collab.v1.XmlTextView
-	134, // 71: elephant.collab.v1.DeltaOp.attributes:type_name -> google.protobuf.Struct
-	134, // 72: elephant.collab.v1.XmlTextView.attrs:type_name -> google.protobuf.Struct
+	135, // 71: elephant.collab.v1.DeltaOp.attributes:type_name -> google.protobuf.Struct
+	135, // 72: elephant.collab.v1.XmlTextView.attrs:type_name -> google.protobuf.Struct
 	93,  // 73: elephant.collab.v1.XmlTextView.delta:type_name -> elephant.collab.v1.DeltaOp
 	97,  // 74: elephant.collab.v1.CollaborateRequest.subscribe:type_name -> elephant.collab.v1.Subscribe
 	98,  // 75: elephant.collab.v1.CollaborateRequest.update:type_name -> elephant.collab.v1.Update
@@ -8845,77 +8952,78 @@ var file_elephant_collab_v1_service_proto_depIdxs = []int32{
 	2,   // 94: elephant.collab.v1.Watch.kinds:type_name -> elephant.collab.v1.LifecycleEventKind
 	113, // 95: elephant.collab.v1.LifecycleEvent.session_started:type_name -> elephant.collab.v1.SessionStarted
 	114, // 96: elephant.collab.v1.LifecycleEvent.session_ended:type_name -> elephant.collab.v1.SessionEnded
-	115, // 97: elephant.collab.v1.LifecycleEvent.presence_joined:type_name -> elephant.collab.v1.PresenceJoined
-	116, // 98: elephant.collab.v1.LifecycleEvent.presence_left:type_name -> elephant.collab.v1.PresenceLeft
-	117, // 99: elephant.collab.v1.LifecycleEvent.refused:type_name -> elephant.collab.v1.WatchRefused
-	67,  // 100: elephant.collab.v1.TimelineVersion.StatusesEntry.value:type_name -> elephant.collab.v1.TimelineStatusList
-	81,  // 101: elephant.collab.v1.DescribeMirrorResponse.MarksEntry.value:type_name -> elephant.collab.v1.MirrorMark
-	88,  // 102: elephant.collab.v1.MirrorBlock.DataEntry.value:type_name -> elephant.collab.v1.MirrorDataValue
-	95,  // 103: elephant.collab.v1.CollaborationService.Collaborate:input_type -> elephant.collab.v1.CollaborateRequest
-	7,   // 104: elephant.collab.v1.CollaborationService.Snapshot:input_type -> elephant.collab.v1.SnapshotRequest
-	3,   // 105: elephant.collab.v1.CollaborationService.BeginPublish:input_type -> elephant.collab.v1.BeginPublishRequest
-	5,   // 106: elephant.collab.v1.CollaborationService.CancelPublish:input_type -> elephant.collab.v1.CancelPublishRequest
-	11,  // 107: elephant.collab.v1.CollaborationService.InspectNamedDocument:input_type -> elephant.collab.v1.InspectNamedDocumentRequest
-	13,  // 108: elephant.collab.v1.CollaborationService.InspectDocument:input_type -> elephant.collab.v1.InspectDocumentRequest
-	15,  // 109: elephant.collab.v1.CollaborationService.ResetCollaborativeState:input_type -> elephant.collab.v1.ResetCollaborativeStateRequest
-	17,  // 110: elephant.collab.v1.CollaborationService.Unfreeze:input_type -> elephant.collab.v1.UnfreezeRequest
-	20,  // 111: elephant.collab.v1.CollaborationService.ListCollaborativeSessions:input_type -> elephant.collab.v1.ListCollaborativeSessionsRequest
-	22,  // 112: elephant.collab.v1.CollaborationService.GetCollaborativeSession:input_type -> elephant.collab.v1.GetCollaborativeSessionRequest
-	26,  // 113: elephant.collab.v1.CollaborationService.ListActiveCollaborativeSessions:input_type -> elephant.collab.v1.ListActiveCollaborativeSessionsRequest
-	28,  // 114: elephant.collab.v1.CollaborationService.GetCollaborativeStateSnapshot:input_type -> elephant.collab.v1.GetCollaborativeStateSnapshotRequest
-	33,  // 115: elephant.collab.v1.CollaborationService.PurgeCollaborativeSession:input_type -> elephant.collab.v1.PurgeCollaborativeSessionRequest
-	35,  // 116: elephant.collab.v1.CollaborationService.PurgeDocumentSessions:input_type -> elephant.collab.v1.PurgeDocumentSessionsRequest
-	37,  // 117: elephant.collab.v1.CollaborationService.GetSessionUpdates:input_type -> elephant.collab.v1.GetSessionUpdatesRequest
-	40,  // 118: elephant.collab.v1.CollaborationService.StreamSessionUpdates:input_type -> elephant.collab.v1.StreamSessionUpdatesRequest
-	45,  // 119: elephant.collab.v1.CollaborationService.CreateSketch:input_type -> elephant.collab.v1.CreateSketchRequest
-	47,  // 120: elephant.collab.v1.CollaborationService.UpdateSketchACL:input_type -> elephant.collab.v1.UpdateSketchACLRequest
-	49,  // 121: elephant.collab.v1.CollaborationService.UpdateSketchMetadata:input_type -> elephant.collab.v1.UpdateSketchMetadataRequest
-	51,  // 122: elephant.collab.v1.CollaborationService.DiscardSketch:input_type -> elephant.collab.v1.DiscardSketchRequest
-	53,  // 123: elephant.collab.v1.CollaborationService.ListSketches:input_type -> elephant.collab.v1.ListSketchesRequest
-	55,  // 124: elephant.collab.v1.CollaborationService.GetSketch:input_type -> elephant.collab.v1.GetSketchRequest
-	58,  // 125: elephant.collab.v1.CollaborationService.BulkSnapshot:input_type -> elephant.collab.v1.BulkSnapshotRequest
-	60,  // 126: elephant.collab.v1.CollaborationService.GetSessionVersionAnchors:input_type -> elephant.collab.v1.GetSessionVersionAnchorsRequest
-	63,  // 127: elephant.collab.v1.CollaborationService.GetDocumentTimeline:input_type -> elephant.collab.v1.GetDocumentTimelineRequest
-	70,  // 128: elephant.collab.v1.CollaborationService.RegisterMirror:input_type -> elephant.collab.v1.RegisterMirrorRequest
-	73,  // 129: elephant.collab.v1.CollaborationService.GetMirror:input_type -> elephant.collab.v1.GetMirrorRequest
-	75,  // 130: elephant.collab.v1.CollaborationService.DescribeMirror:input_type -> elephant.collab.v1.DescribeMirrorRequest
-	82,  // 131: elephant.collab.v1.CollaborationService.RenderField:input_type -> elephant.collab.v1.RenderFieldRequest
-	91,  // 132: elephant.collab.v1.CollaborationService.StageBlocks:input_type -> elephant.collab.v1.StageBlocksRequest
-	96,  // 133: elephant.collab.v1.CollaborationService.Collaborate:output_type -> elephant.collab.v1.CollaborateResponse
-	8,   // 134: elephant.collab.v1.CollaborationService.Snapshot:output_type -> elephant.collab.v1.SnapshotResponse
-	4,   // 135: elephant.collab.v1.CollaborationService.BeginPublish:output_type -> elephant.collab.v1.BeginPublishResponse
-	6,   // 136: elephant.collab.v1.CollaborationService.CancelPublish:output_type -> elephant.collab.v1.CancelPublishResponse
-	12,  // 137: elephant.collab.v1.CollaborationService.InspectNamedDocument:output_type -> elephant.collab.v1.InspectNamedDocumentResponse
-	14,  // 138: elephant.collab.v1.CollaborationService.InspectDocument:output_type -> elephant.collab.v1.InspectDocumentResponse
-	16,  // 139: elephant.collab.v1.CollaborationService.ResetCollaborativeState:output_type -> elephant.collab.v1.ResetCollaborativeStateResponse
-	18,  // 140: elephant.collab.v1.CollaborationService.Unfreeze:output_type -> elephant.collab.v1.UnfreezeResponse
-	21,  // 141: elephant.collab.v1.CollaborationService.ListCollaborativeSessions:output_type -> elephant.collab.v1.ListCollaborativeSessionsResponse
-	23,  // 142: elephant.collab.v1.CollaborationService.GetCollaborativeSession:output_type -> elephant.collab.v1.GetCollaborativeSessionResponse
-	27,  // 143: elephant.collab.v1.CollaborationService.ListActiveCollaborativeSessions:output_type -> elephant.collab.v1.ListActiveCollaborativeSessionsResponse
-	44,  // 144: elephant.collab.v1.CollaborationService.GetCollaborativeStateSnapshot:output_type -> elephant.collab.v1.GetCollaborativeStateSnapshotResponse
-	34,  // 145: elephant.collab.v1.CollaborationService.PurgeCollaborativeSession:output_type -> elephant.collab.v1.PurgeCollaborativeSessionResponse
-	36,  // 146: elephant.collab.v1.CollaborationService.PurgeDocumentSessions:output_type -> elephant.collab.v1.PurgeDocumentSessionsResponse
-	39,  // 147: elephant.collab.v1.CollaborationService.GetSessionUpdates:output_type -> elephant.collab.v1.GetSessionUpdatesResponse
-	41,  // 148: elephant.collab.v1.CollaborationService.StreamSessionUpdates:output_type -> elephant.collab.v1.StreamSessionUpdatesResponse
-	46,  // 149: elephant.collab.v1.CollaborationService.CreateSketch:output_type -> elephant.collab.v1.CreateSketchResponse
-	48,  // 150: elephant.collab.v1.CollaborationService.UpdateSketchACL:output_type -> elephant.collab.v1.UpdateSketchACLResponse
-	50,  // 151: elephant.collab.v1.CollaborationService.UpdateSketchMetadata:output_type -> elephant.collab.v1.UpdateSketchMetadataResponse
-	52,  // 152: elephant.collab.v1.CollaborationService.DiscardSketch:output_type -> elephant.collab.v1.DiscardSketchResponse
-	54,  // 153: elephant.collab.v1.CollaborationService.ListSketches:output_type -> elephant.collab.v1.ListSketchesResponse
-	56,  // 154: elephant.collab.v1.CollaborationService.GetSketch:output_type -> elephant.collab.v1.GetSketchResponse
-	59,  // 155: elephant.collab.v1.CollaborationService.BulkSnapshot:output_type -> elephant.collab.v1.BulkSnapshotResponse
-	62,  // 156: elephant.collab.v1.CollaborationService.GetSessionVersionAnchors:output_type -> elephant.collab.v1.GetSessionVersionAnchorsResponse
-	64,  // 157: elephant.collab.v1.CollaborationService.GetDocumentTimeline:output_type -> elephant.collab.v1.GetDocumentTimelineResponse
-	71,  // 158: elephant.collab.v1.CollaborationService.RegisterMirror:output_type -> elephant.collab.v1.RegisterMirrorResponse
-	74,  // 159: elephant.collab.v1.CollaborationService.GetMirror:output_type -> elephant.collab.v1.GetMirrorResponse
-	76,  // 160: elephant.collab.v1.CollaborationService.DescribeMirror:output_type -> elephant.collab.v1.DescribeMirrorResponse
-	83,  // 161: elephant.collab.v1.CollaborationService.RenderField:output_type -> elephant.collab.v1.RenderFieldResponse
-	92,  // 162: elephant.collab.v1.CollaborationService.StageBlocks:output_type -> elephant.collab.v1.StageBlocksResponse
-	133, // [133:163] is the sub-list for method output_type
-	103, // [103:133] is the sub-list for method input_type
-	103, // [103:103] is the sub-list for extension type_name
-	103, // [103:103] is the sub-list for extension extendee
-	0,   // [0:103] is the sub-list for field type_name
+	116, // 97: elephant.collab.v1.LifecycleEvent.presence_joined:type_name -> elephant.collab.v1.PresenceJoined
+	117, // 98: elephant.collab.v1.LifecycleEvent.presence_left:type_name -> elephant.collab.v1.PresenceLeft
+	118, // 99: elephant.collab.v1.LifecycleEvent.refused:type_name -> elephant.collab.v1.WatchRefused
+	115, // 100: elephant.collab.v1.SessionEnded.freeze:type_name -> elephant.collab.v1.SessionFreeze
+	67,  // 101: elephant.collab.v1.TimelineVersion.StatusesEntry.value:type_name -> elephant.collab.v1.TimelineStatusList
+	81,  // 102: elephant.collab.v1.DescribeMirrorResponse.MarksEntry.value:type_name -> elephant.collab.v1.MirrorMark
+	88,  // 103: elephant.collab.v1.MirrorBlock.DataEntry.value:type_name -> elephant.collab.v1.MirrorDataValue
+	95,  // 104: elephant.collab.v1.CollaborationService.Collaborate:input_type -> elephant.collab.v1.CollaborateRequest
+	7,   // 105: elephant.collab.v1.CollaborationService.Snapshot:input_type -> elephant.collab.v1.SnapshotRequest
+	3,   // 106: elephant.collab.v1.CollaborationService.BeginPublish:input_type -> elephant.collab.v1.BeginPublishRequest
+	5,   // 107: elephant.collab.v1.CollaborationService.CancelPublish:input_type -> elephant.collab.v1.CancelPublishRequest
+	11,  // 108: elephant.collab.v1.CollaborationService.InspectNamedDocument:input_type -> elephant.collab.v1.InspectNamedDocumentRequest
+	13,  // 109: elephant.collab.v1.CollaborationService.InspectDocument:input_type -> elephant.collab.v1.InspectDocumentRequest
+	15,  // 110: elephant.collab.v1.CollaborationService.ResetCollaborativeState:input_type -> elephant.collab.v1.ResetCollaborativeStateRequest
+	17,  // 111: elephant.collab.v1.CollaborationService.Unfreeze:input_type -> elephant.collab.v1.UnfreezeRequest
+	20,  // 112: elephant.collab.v1.CollaborationService.ListCollaborativeSessions:input_type -> elephant.collab.v1.ListCollaborativeSessionsRequest
+	22,  // 113: elephant.collab.v1.CollaborationService.GetCollaborativeSession:input_type -> elephant.collab.v1.GetCollaborativeSessionRequest
+	26,  // 114: elephant.collab.v1.CollaborationService.ListActiveCollaborativeSessions:input_type -> elephant.collab.v1.ListActiveCollaborativeSessionsRequest
+	28,  // 115: elephant.collab.v1.CollaborationService.GetCollaborativeStateSnapshot:input_type -> elephant.collab.v1.GetCollaborativeStateSnapshotRequest
+	33,  // 116: elephant.collab.v1.CollaborationService.PurgeCollaborativeSession:input_type -> elephant.collab.v1.PurgeCollaborativeSessionRequest
+	35,  // 117: elephant.collab.v1.CollaborationService.PurgeDocumentSessions:input_type -> elephant.collab.v1.PurgeDocumentSessionsRequest
+	37,  // 118: elephant.collab.v1.CollaborationService.GetSessionUpdates:input_type -> elephant.collab.v1.GetSessionUpdatesRequest
+	40,  // 119: elephant.collab.v1.CollaborationService.StreamSessionUpdates:input_type -> elephant.collab.v1.StreamSessionUpdatesRequest
+	45,  // 120: elephant.collab.v1.CollaborationService.CreateSketch:input_type -> elephant.collab.v1.CreateSketchRequest
+	47,  // 121: elephant.collab.v1.CollaborationService.UpdateSketchACL:input_type -> elephant.collab.v1.UpdateSketchACLRequest
+	49,  // 122: elephant.collab.v1.CollaborationService.UpdateSketchMetadata:input_type -> elephant.collab.v1.UpdateSketchMetadataRequest
+	51,  // 123: elephant.collab.v1.CollaborationService.DiscardSketch:input_type -> elephant.collab.v1.DiscardSketchRequest
+	53,  // 124: elephant.collab.v1.CollaborationService.ListSketches:input_type -> elephant.collab.v1.ListSketchesRequest
+	55,  // 125: elephant.collab.v1.CollaborationService.GetSketch:input_type -> elephant.collab.v1.GetSketchRequest
+	58,  // 126: elephant.collab.v1.CollaborationService.BulkSnapshot:input_type -> elephant.collab.v1.BulkSnapshotRequest
+	60,  // 127: elephant.collab.v1.CollaborationService.GetSessionVersionAnchors:input_type -> elephant.collab.v1.GetSessionVersionAnchorsRequest
+	63,  // 128: elephant.collab.v1.CollaborationService.GetDocumentTimeline:input_type -> elephant.collab.v1.GetDocumentTimelineRequest
+	70,  // 129: elephant.collab.v1.CollaborationService.RegisterMirror:input_type -> elephant.collab.v1.RegisterMirrorRequest
+	73,  // 130: elephant.collab.v1.CollaborationService.GetMirror:input_type -> elephant.collab.v1.GetMirrorRequest
+	75,  // 131: elephant.collab.v1.CollaborationService.DescribeMirror:input_type -> elephant.collab.v1.DescribeMirrorRequest
+	82,  // 132: elephant.collab.v1.CollaborationService.RenderField:input_type -> elephant.collab.v1.RenderFieldRequest
+	91,  // 133: elephant.collab.v1.CollaborationService.StageBlocks:input_type -> elephant.collab.v1.StageBlocksRequest
+	96,  // 134: elephant.collab.v1.CollaborationService.Collaborate:output_type -> elephant.collab.v1.CollaborateResponse
+	8,   // 135: elephant.collab.v1.CollaborationService.Snapshot:output_type -> elephant.collab.v1.SnapshotResponse
+	4,   // 136: elephant.collab.v1.CollaborationService.BeginPublish:output_type -> elephant.collab.v1.BeginPublishResponse
+	6,   // 137: elephant.collab.v1.CollaborationService.CancelPublish:output_type -> elephant.collab.v1.CancelPublishResponse
+	12,  // 138: elephant.collab.v1.CollaborationService.InspectNamedDocument:output_type -> elephant.collab.v1.InspectNamedDocumentResponse
+	14,  // 139: elephant.collab.v1.CollaborationService.InspectDocument:output_type -> elephant.collab.v1.InspectDocumentResponse
+	16,  // 140: elephant.collab.v1.CollaborationService.ResetCollaborativeState:output_type -> elephant.collab.v1.ResetCollaborativeStateResponse
+	18,  // 141: elephant.collab.v1.CollaborationService.Unfreeze:output_type -> elephant.collab.v1.UnfreezeResponse
+	21,  // 142: elephant.collab.v1.CollaborationService.ListCollaborativeSessions:output_type -> elephant.collab.v1.ListCollaborativeSessionsResponse
+	23,  // 143: elephant.collab.v1.CollaborationService.GetCollaborativeSession:output_type -> elephant.collab.v1.GetCollaborativeSessionResponse
+	27,  // 144: elephant.collab.v1.CollaborationService.ListActiveCollaborativeSessions:output_type -> elephant.collab.v1.ListActiveCollaborativeSessionsResponse
+	44,  // 145: elephant.collab.v1.CollaborationService.GetCollaborativeStateSnapshot:output_type -> elephant.collab.v1.GetCollaborativeStateSnapshotResponse
+	34,  // 146: elephant.collab.v1.CollaborationService.PurgeCollaborativeSession:output_type -> elephant.collab.v1.PurgeCollaborativeSessionResponse
+	36,  // 147: elephant.collab.v1.CollaborationService.PurgeDocumentSessions:output_type -> elephant.collab.v1.PurgeDocumentSessionsResponse
+	39,  // 148: elephant.collab.v1.CollaborationService.GetSessionUpdates:output_type -> elephant.collab.v1.GetSessionUpdatesResponse
+	41,  // 149: elephant.collab.v1.CollaborationService.StreamSessionUpdates:output_type -> elephant.collab.v1.StreamSessionUpdatesResponse
+	46,  // 150: elephant.collab.v1.CollaborationService.CreateSketch:output_type -> elephant.collab.v1.CreateSketchResponse
+	48,  // 151: elephant.collab.v1.CollaborationService.UpdateSketchACL:output_type -> elephant.collab.v1.UpdateSketchACLResponse
+	50,  // 152: elephant.collab.v1.CollaborationService.UpdateSketchMetadata:output_type -> elephant.collab.v1.UpdateSketchMetadataResponse
+	52,  // 153: elephant.collab.v1.CollaborationService.DiscardSketch:output_type -> elephant.collab.v1.DiscardSketchResponse
+	54,  // 154: elephant.collab.v1.CollaborationService.ListSketches:output_type -> elephant.collab.v1.ListSketchesResponse
+	56,  // 155: elephant.collab.v1.CollaborationService.GetSketch:output_type -> elephant.collab.v1.GetSketchResponse
+	59,  // 156: elephant.collab.v1.CollaborationService.BulkSnapshot:output_type -> elephant.collab.v1.BulkSnapshotResponse
+	62,  // 157: elephant.collab.v1.CollaborationService.GetSessionVersionAnchors:output_type -> elephant.collab.v1.GetSessionVersionAnchorsResponse
+	64,  // 158: elephant.collab.v1.CollaborationService.GetDocumentTimeline:output_type -> elephant.collab.v1.GetDocumentTimelineResponse
+	71,  // 159: elephant.collab.v1.CollaborationService.RegisterMirror:output_type -> elephant.collab.v1.RegisterMirrorResponse
+	74,  // 160: elephant.collab.v1.CollaborationService.GetMirror:output_type -> elephant.collab.v1.GetMirrorResponse
+	76,  // 161: elephant.collab.v1.CollaborationService.DescribeMirror:output_type -> elephant.collab.v1.DescribeMirrorResponse
+	83,  // 162: elephant.collab.v1.CollaborationService.RenderField:output_type -> elephant.collab.v1.RenderFieldResponse
+	92,  // 163: elephant.collab.v1.CollaborationService.StageBlocks:output_type -> elephant.collab.v1.StageBlocksResponse
+	134, // [134:164] is the sub-list for method output_type
+	104, // [104:134] is the sub-list for method input_type
+	104, // [104:104] is the sub-list for extension type_name
+	104, // [104:104] is the sub-list for extension extendee
+	0,   // [0:104] is the sub-list for field type_name
 }
 
 func init() { file_elephant_collab_v1_service_proto_init() }
@@ -8972,7 +9080,7 @@ func file_elephant_collab_v1_service_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_elephant_collab_v1_service_proto_rawDesc), len(file_elephant_collab_v1_service_proto_rawDesc)),
 			NumEnums:      3,
-			NumMessages:   130,
+			NumMessages:   131,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
