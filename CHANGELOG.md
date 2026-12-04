@@ -4,6 +4,26 @@ Everything from v0.25.0 onwards is documented here; earlier releases are not
 reconstructed. The entries are derived from the release tags, and the linked
 pull requests hold the detail.
 
+## [v0.34.0] - Unreleased
+
+**Stream, event access:** an event can be kept private to its creator, or
+shared with chosen colleagues and units, rather than always following its
+planning document. `EventAccess` holds `acl`, a list of `ACLEntry` grants
+(a `core://user/` or `core://unit/` URI with `r` and `w`; at most 10, no
+duplicates, never the creator), and `planning_access`, whether the event is
+shared with the planning document; the creator always has `r` and `w`.
+`CreateEventRequest` and `CreateRecordingRequest` gain an optional
+`access`, without which an event is shared as today. `CreateEventRequest`
+gains `predecessor_id`, so a successor event keeps its predecessor's
+access; it is refused together with `access`. `Event` gains `acl` and
+`planning_access`, and `ControlService` gains `SetEventACL`, for the
+creator (also from a bound token) and `stream_admin`. A private event never
+goes on air, and `SetEventACL` refuses to make an event private while it is
+on air or has aired copies. A client must read the access back from the
+returned `Event` before showing an event as private. The access rules of
+`GetEvent`, `ListEvents`, `FinishEvent`, `SetOnAir`, `PullAiredStretch` and
+`SetPublishing` are now documented in terms of the event's access.
+
 ## [v0.33.1] - 2026-12-02
 
 **Stream, event titles:** an event can be named, such as "Interview with

@@ -18,28 +18,40 @@ service ControlService {
   // assignment was force-stopped after the token was minted, see
   // FinishEvent. Any other caller needs write permission on the planning
   // document in the repository.
+  //
+  // The event's access, see EventAccess, is what the request's access
+  // says, or the access of the event named by predecessor_id as it stands
+  // when the event is created, or else the shared shape: planning_access
+  // on and no acl entries. A client must read the access back from the
+  // returned event before showing it as private, as a server that predates
+  // the access fields ignores them and creates a shared event. Refused with
+  // invalid_argument for an access whose acl is invalid (see EventAccess),
+  // for a predecessor_id together with access, and for a predecessor that
+  // isn't an event of the same planning document and assignment created by
+  // the same subject. Refused with failed_precondition when on_air is set
+  // and the event's access, sent or inherited, has planning_access off.
   rpc CreateEvent(CreateEventRequest) returns (CreateEventResponse);
 
-  // GetEvent returns an event's current state. Allowed to its creator, to a
-  // token bound to its planning document, to stream_admin, and to anyone
-  // the repository lets read the planning document.
+  // GetEvent returns an event's current state. Allowed to the callers that
+  // may read the event, see EventAccess.
   rpc GetEvent(GetEventRequest) returns (GetEventResponse);
 
   // ListEvents lists the events of a planning document, or of one
-  // assignment of it, newest first, in pages. Allowed to a token bound to
-  // the planning document (only for its assignment when it names one), to
-  // stream_admin, and to anyone the repository lets read the planning
-  // document. Anyone else gets only the events they created themselves,
-  // which GetEvent would show them anyway: the list never tells a caller
-  // who can't read the document about anyone else's events.
+  // assignment of it, newest first, in pages. It lists only the events the
+  // caller may read, see EventAccess: the events they created, the events
+  // whose acl grants them or one of their units, and the events with
+  // planning_access on when the repository lets them read the planning
+  // document. A token bound to the planning document counts as able to
+  // read it, and lists only its assignment when it names one; stream_admin
+  // lists every event. There is no listing of the events shared with a
+  // caller across planning documents.
   rpc ListEvents(ListEventsRequest) returns (ListEventsResponse);
 
   // FinishEvent ends an event explicitly. A live event moves to finalising
   // and its post-event jobs are queued; an event that never went live is
   // finalised at once. Refused while a publisher is still connected, unless
-  // force is set. Allowed to its creator, to a token bound to its planning
-  // document, to stream_admin, and to anyone the repository lets write the
-  // planning document.
+  // force is set. Allowed to the callers that may write the event, see
+  // EventAccess.
   //
   // With force, the event is finished whether or not the phone is still
   // connected, and the phone is disconnected. Until another event is
@@ -95,11 +107,13 @@ service ControlService {
   //
   // Allowed to a token bound to the event's planning document (and to its
   // assignment when the token names one), the reporter's app, and to anyone
-  // the repository lets write the planning document. Refused for an
-  // uploaded recording, and putting an event that has finished on air is
-  // refused too: an event's last period ends with it. Putting an event on
-  // air is refused unless its publishing is consent or public, see
-  // SetPublishing.
+  // the repository lets write the planning document, provided they may
+  // see the event, see EventAccess; a caller who can't gets not_found.
+  // Refused for an uploaded recording, and putting an event that has
+  // finished on air is refused too: an event's last period ends with it.
+  // Putting an event on air is refused unless its publishing is consent or
+  // public, see SetPublishing, and refused with failed_precondition unless
+  // its planning_access is on: a private event never goes on air.
   rpc SetOnAir(SetOnAirRequest) returns (SetOnAirResponse);
 
   // PullAiredStretch takes a stretch of an event back from customers
@@ -109,7 +123,8 @@ service ControlService {
   // the stretch is aired again. The customers' full-length file is made
   // again without it. The editorial archive is untouched. Allowed to
   // stream_admin and to anyone the repository lets write the planning
-  // document, never to a document-bound token.
+  // document who may see the event, see EventAccess, never to a
+  // document-bound token.
   rpc PullAiredStretch(PullAiredStretchRequest) returns (PullAiredStretchResponse);
 
   // SetPublishing records whether an event may be published to customers,
@@ -119,8 +134,8 @@ service ControlService {
   // on air off it, and pulls everything it aired, as PullAiredStretch does
   // over the whole event: what was pulled is never aired again, even if
   // the event is made publishable later. Setting the publishing the event
-  // already has changes nothing. Allowed to the callers that may SetOnAir,
-  // for live and uploaded events alike.
+  // already has changes nothing. Allowed to the callers that may write the
+  // event, see EventAccess, for live and uploaded events alike.
   rpc SetPublishing(SetPublishingRequest) returns (SetPublishingResponse);
 
   // SetEventTitle names an event, such as "Interview with the minister",
@@ -130,6 +145,86 @@ service ControlService {
   // removes the name. Setting the title the event already has changes
   // nothing. Allowed to the callers that may FinishEvent.
   rpc SetEventTitle(SetEventTitleRequest) returns (SetEventTitleResponse);
+
+  // SetEventACL replaces an event's access, both its acl and its
+  // planning_access, see EventAccess, and returns the event. Only the
+  // event's creator may call it, from a session or from a token bound to
+  // the event's planning document (and assignment, when the token names
+  // one) whose subject is the creator, and stream_admin, for when the
+  // creator can't be reached: a desk can neither make someone's event
+  // private nor share it beyond the planning document. Anyone else who may
+  // see the event gets permission_denied, and anyone who may not,
+  // not_found.
+  //
+  // Refused with invalid_argument for an invalid acl, see EventAccess.
+  // Refused with failed_precondition when it would turn planning_access off
+  // while the event is on air, or while it has aired copies: withdrawing
+  // what customers can get is PullAiredStretch's or DeleteEvent's job.
+  // Once every aired stretch has been pulled the event can be made
+  // private; an on-air period that aired nothing doesn't prevent it.
+  //
+  // Taking access away takes effect at the next check, but is not
+  // retroactive: playback tokens already signed stay valid until they
+  // expire, clips already made stay, and a transcript or audio stream
+  // already open runs on. PlaybackService signs tokens for an event with
+  // planning_access off for at most 15 minutes, so a removal reaches a
+  // viewer within that. A change to the planning document's permissions in
+  // the repository takes effect within the service's permission cache
+  // lifetime, and a change to a person's units with their next token.
+  rpc SetEventACL(SetEventACLRequest) returns (SetEventACLResponse);
+}
+
+// EventAccess is who may see and change an event, and everything made from
+// it: its recording, transcripts, clips and bookmarks. The permissions are
+// "r", to see it, and "w", for what changes it, such as FinishEvent, the
+// title, the language, transcript corrections and uploads into it; "w"
+// implies "r". A caller has the union of what the following grant it:
+//
+// - The event's creator, Event.created_by, always has "r" and "w". It is
+//   never listed in acl and can't be removed.
+// - Each acl entry grants its permissions to the user or the unit it names.
+// - With planning_access on, whoever the repository lets read the planning
+//   document may read the event, and whoever it lets write the document may
+//   write it. It follows the planning document's permissions as they
+//   change, and isn't a copy of them. A token bound to the planning
+//   document counts as having write on it.
+// - stream_admin has every permission.
+//
+// A token bound to a planning document sees nothing outside its planning
+// document, or outside its assignment when it names one, whatever the
+// access says.
+//
+// An event with planning_access off and no acl entries is a private event,
+// seen only by its creator; one with planning_access on is a shared event,
+// which is what an event gets when it is created without access. A private
+// event shared with one colleague is the private shape with that
+// colleague's user entry. Read-only access for a desk is an "r" entry for
+// its unit.
+//
+// The creator of an event created with client credentials is the
+// application, core://application/{client_id}, so a private one is private
+// to every holder of that client's credentials.
+message EventAccess {
+  // Further grantees, besides the creator. At most 10 entries, each naming
+  // a user, core://user/{sub}, or a unit, core://unit/{id}, at most once,
+  // never the creator, and with permissions out of "r" and "w", at least
+  // one. Anything else is refused with invalid_argument.
+  repeated ACLEntry acl = 1;
+  // Share the event with the planning document: everyone the repository
+  // lets read or write the planning document may read or write the event.
+  // An event with planning_access off never goes on air.
+  bool planning_access = 2;
+}
+
+// ACLEntry grants a user or a unit permissions on an event, in the shape of
+// the repository's ACLEntry.
+message ACLEntry {
+  // The grantee: core://user/{sub}, matched against the subject of the
+  // caller's token, or core://unit/{id}, matched against the units it
+  // carries.
+  string uri = 1;
+  // The permissions granted, "r" and "w"; "w" implies "r".
+  repeated string permissions = 2;
 }
 
 // Publishing is whether an event may be published to customers, as the
@@ -248,6 +343,11 @@ message Event {
   // Who set the title last, and when, RFC 3339; empty when nobody has.
   string title_set_by = 27;
   string title_set = 28;
+  // Who besides the creator may see or change the event, see EventAccess.
+  // Shown to everyone who may see the event.
+  repeated ACLEntry acl = 29;
+  // The event is shared with its planning document, see EventAccess.
+  bool planning_access = 30;
 }
 
 // OnAirPeriod is a stretch of time an event was on air for customers.
@@ -313,6 +413,20 @@ message CreateEventRequest {
   // Whether the event may be published, see SetPublishing; unspecified
   // when not given. on_air needs consent or public.
   Publishing publishing = 10;
+  // The event's access, see EventAccess. Optional: without it the event
+  // gets its predecessor's access when predecessor_id is set, and is
+  // shared with the planning document otherwise. Sending it with an empty
+  // acl and planning_access off makes the event private.
+  EventAccess access = 11;
+  // The event this one continues, for a phone that creates a successor
+  // event after a reconnect: the new event gets the predecessor's access
+  // as it stands when the new event is created, so a private stream stays
+  // private however its access was changed since. The predecessor must be
+  // an event of the same planning document and assignment, created by the
+  // same subject. Refused with invalid_argument together with access; a
+  // client that wants a successor with other access calls SetEventACL
+  // afterwards.
+  string predecessor_id = 12;
 }
 
 message CreateEventResponse {
@@ -389,6 +503,19 @@ message SetEventTitleResponse {
   bool changed = 2;
 }
 
+message SetEventACLRequest {
+  string id = 1;
+  // The event's new acl, replacing the one it has; see EventAccess for the
+  // rules an entry follows.
+  repeated ACLEntry acl = 2;
+  // Whether the event is shared with its planning document from now on.
+  bool planning_access = 3;
+}
+
+message SetEventACLResponse {
+  Event event = 1;
+}
+
 message CreateRecordingRequest {
   string planning_uuid = 1;
   string assignment = 2;
@@ -407,6 +534,10 @@ message CreateRecordingRequest {
   // Whether the recording may be published, see SetPublishing; unspecified
   // when not given.
   Publishing publishing = 7;
+  // The recording's access, see EventAccess. Optional: without it the
+  // recording is shared with the planning document. Sending it with an
+  // empty acl and planning_access off makes the recording private.
+  EventAccess access = 8;
 }
 
 message CreateRecordingResponse {
