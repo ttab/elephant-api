@@ -18,28 +18,40 @@ service ControlService {
   // assignment was force-stopped after the token was minted, see
   // FinishEvent. Any other caller needs write permission on the planning
   // document in the repository.
+  //
+  // The event's access, see EventAccess, is what the request's access
+  // says, or the access of the event named by predecessor_id as it stands
+  // when the event is created, or else the shared shape: planning_access
+  // on and no acl entries. A client must read the access back from the
+  // returned event before showing it as private, as a server that predates
+  // the access fields ignores them and creates a shared event. Refused with
+  // invalid_argument for an access whose acl is invalid (see EventAccess),
+  // for a predecessor_id together with access, and for a predecessor that
+  // isn't an event of the same planning document and assignment created by
+  // the same subject, or that is deleted. Refused with failed_precondition when on_air is set
+  // and the event's access, sent or inherited, has planning_access off.
   rpc CreateEvent(CreateEventRequest) returns (CreateEventResponse);
 
-  // GetEvent returns an event's current state. Allowed to its creator, to a
-  // token bound to its planning document, to stream_admin, and to anyone
-  // the repository lets read the planning document.
+  // GetEvent returns an event's current state. Allowed to the callers that
+  // may read the event, see EventAccess.
   rpc GetEvent(GetEventRequest) returns (GetEventResponse);
 
   // ListEvents lists the events of a planning document, or of one
-  // assignment of it, newest first, in pages. Allowed to a token bound to
-  // the planning document (only for its assignment when it names one), to
-  // stream_admin, and to anyone the repository lets read the planning
-  // document. Anyone else gets only the events they created themselves,
-  // which GetEvent would show them anyway: the list never tells a caller
-  // who can't read the document about anyone else's events.
+  // assignment of it, newest first, in pages. It lists only the events the
+  // caller may read, see EventAccess: the events they created, the events
+  // whose acl grants them or one of their units, and the events with
+  // planning_access on when the repository lets them read the planning
+  // document. A token bound to the planning document counts as able to
+  // read it, and lists only its assignment when it names one; stream_admin
+  // lists every event. There is no listing of the events shared with a
+  // caller across planning documents.
   rpc ListEvents(ListEventsRequest) returns (ListEventsResponse);
 
   // FinishEvent ends an event explicitly. A live event moves to finalising
   // and its post-event jobs are queued; an event that never went live is
   // finalised at once. Refused while a publisher is still connected, unless
-  // force is set. Allowed to its creator, to a token bound to its planning
-  // document, to stream_admin, and to anyone the repository lets write the
-  // planning document.
+  // force is set. Allowed to the callers that may write the event, see
+  // EventAccess.
   //
   // With force, the event is finished whether or not the phone is still
   // connected, and the phone is disconnected. Until another event is
@@ -95,11 +107,13 @@ service ControlService {
   //
   // Allowed to a token bound to the event's planning document (and to its
   // assignment when the token names one), the reporter's app, and to anyone
-  // the repository lets write the planning document. Refused for an
-  // uploaded recording, and putting an event that has finished on air is
-  // refused too: an event's last period ends with it. Putting an event on
-  // air is refused unless its publishing is consent or public, see
-  // SetPublishing.
+  // the repository lets write the planning document, provided they may
+  // see the event, see EventAccess; a caller who can't gets not_found.
+  // Refused for an uploaded recording, and putting an event that has
+  // finished on air is refused too: an event's last period ends with it.
+  // Putting an event on air is refused unless its publishing is consent or
+  // public, see SetPublishing, and refused with failed_precondition unless
+  // its planning_access is on: a private event never goes on air.
   rpc SetOnAir(SetOnAirRequest) returns (SetOnAirResponse);
 
   // PullAiredStretch takes a stretch of an event back from customers
@@ -109,7 +123,8 @@ service ControlService {
   // the stretch is aired again. The customers' full-length file is made
   // again without it. The editorial archive is untouched. Allowed to
   // stream_admin and to anyone the repository lets write the planning
-  // document, never to a document-bound token.
+  // document who may see the event, see EventAccess, never to a
+  // document-bound token.
   rpc PullAiredStretch(PullAiredStretchRequest) returns (PullAiredStretchResponse);
 
   // SetPublishing records whether an event may be published to customers,
@@ -119,8 +134,8 @@ service ControlService {
   // on air off it, and pulls everything it aired, as PullAiredStretch does
   // over the whole event: what was pulled is never aired again, even if
   // the event is made publishable later. Setting the publishing the event
-  // already has changes nothing. Allowed to the callers that may SetOnAir,
-  // for live and uploaded events alike.
+  // already has changes nothing. Allowed to the callers that may write the
+  // event, see EventAccess, for live and uploaded events alike.
   rpc SetPublishing(SetPublishingRequest) returns (SetPublishingResponse);
 
   // SetEventTitle names an event, such as "Interview with the minister",
@@ -130,6 +145,246 @@ service ControlService {
   // removes the name. Setting the title the event already has changes
   // nothing. Allowed to the callers that may FinishEvent.
   rpc SetEventTitle(SetEventTitleRequest) returns (SetEventTitleResponse);
+
+  // SetEventACL replaces an event's access, both its acl and its
+  // planning_access, see EventAccess, and returns the event. Only the
+  // event's creator may call it, from a session or from a token bound to
+  // the event's planning document (and assignment, when the token names
+  // one) whose subject is the creator, and stream_admin, for when the
+  // creator can't be reached: a desk can neither make someone's event
+  // private nor share it beyond the planning document. Anyone else who may
+  // see the event gets permission_denied, and anyone who may not,
+  // not_found.
+  //
+  // Refused with invalid_argument for an invalid acl, see EventAccess.
+  // Refused with failed_precondition when it would turn planning_access off
+  // while the event is on air, or while it has aired copies: withdrawing
+  // what customers can get is PullAiredStretch's or DeleteEvent's job.
+  // Once every aired stretch has been pulled the event can be made
+  // private; an on-air period that aired nothing doesn't prevent it.
+  //
+  // Taking access away takes effect at the next check, but is not
+  // retroactive: playback tokens already signed stay valid until they
+  // expire, clips already made stay, and a transcript or audio stream
+  // already open runs on. PlaybackService signs tokens for an event with
+  // planning_access off for at most 15 minutes, so a removal reaches a
+  // viewer within that. A change to the planning document's permissions in
+  // the repository takes effect within the service's permission cache
+  // lifetime, and a change to a person's units with their next token.
+  //
+  // Sharing an event that has redactions, see Redaction, starts building
+  // its shared version, which everyone but the owner and stream_admin gets
+  // from then on. The share takes effect at once: grantees see the event
+  // and its transcript, with the redacted stretches withheld, straight
+  // away, while its media reports the shared version as pending until the
+  // first build is complete, see SharedVersionState. Once an event has been
+  // shared it can never be redacted again, even after it is made private,
+  // since former grantees may still hold tokens, files and clips of it.
+  rpc SetEventACL(SetEventACLRequest) returns (SetEventACLResponse);
+
+  // RedactStretch redacts a stretch of an event, see Redaction, and
+  // returns the redaction with the event. Only the event's owner, its
+  // creator, may call it, from a session or from a token bound to the
+  // event's planning document (and assignment, when the token names one)
+  // whose subject is the owner, and stream_admin. An event created with
+  // client credentials is owned by no person, so only stream_admin may
+  // redact it. Anyone else who may see the event gets permission_denied,
+  // and anyone who may not, not_found.
+  //
+  // Refused with invalid_argument unless end is after start. Refused with
+  // failed_precondition while the event is created or live, and for an
+  // event that is or has ever been shared, through an acl entry or
+  // planning_access, see Event.redactable: redacting happens before an
+  // event is shared, never after. An event created shared, which is every
+  // event created without access and every event that has been on air,
+  // can never be redacted.
+  rpc RedactStretch(RedactStretchRequest) returns (RedactStretchResponse);
+
+  // LiftRedaction withdraws a redaction, revealing what it covered to
+  // everyone the event is shared with, except where other standing
+  // redactions still cover it. Allowed to the callers that may
+  // RedactStretch, with the same errors for anyone else, at any time,
+  // since lifting only reveals: on a shared event it rebuilds the shared
+  // version. Lifting a lifted redaction changes nothing; a redaction_id
+  // that isn't a redaction of the event is not_found.
+  rpc LiftRedaction(LiftRedactionRequest) returns (LiftRedactionResponse);
+
+  // AdjustRedactions replaces standing redactions of an event with others
+  // in one change, such as splitting one redaction in two to reveal a
+  // stretch in its middle, or narrowing one at an edge. The redactions
+  // named in replace are lifted, and one redaction is made for each of
+  // ranges, which may be empty to lift alone. Allowed to the callers that
+  // may RedactStretch, with the same errors for anyone else.
+  //
+  // While the event is unshared, the new ranges may be anywhere, as for
+  // RedactStretch, and the same failed_precondition applies while it is
+  // created or live. Once the event has been shared, what is redacted may
+  // only shrink: every new range must lie within what the event's standing
+  // redactions, the replaced ones among them, cover at the moment of the
+  // call, or the request is refused with failed_precondition and nothing
+  // changes. The bound is what is redacted now, not what was redacted when
+  // the event was shared: a stretch lifted since may have been seen. On a
+  // shared event the change rebuilds the shared version.
+  //
+  // Refused with invalid_argument for a range whose end isn't after its
+  // start, for a replace naming anything but a standing redaction of the
+  // event, and for a request with neither replace nor ranges.
+  rpc AdjustRedactions(AdjustRedactionsRequest) returns (AdjustRedactionsResponse);
+
+  // ListRedactions returns an event's redactions in time order: the
+  // standing ones, and with include_lifted the lifted ones too. It is the
+  // owner's view: the owner gets the original media and transcript, and
+  // shows each standing redaction collapsed and openable without lifting
+  // it. Allowed to the callers that may RedactStretch, with the same errors
+  // for anyone else; everyone else who may see the event gets the redacted
+  // stretches alone, from Event.redacted and the transcript's
+  // placeholders.
+  rpc ListRedactions(ListRedactionsRequest) returns (ListRedactionsResponse);
+}
+
+// Redaction hides a stretch of an event from everyone but its owner, the
+// creator, Event.created_by, and stream_admin. Unlike a skip, which is a
+// reading aid, a redaction is enforced: nobody else gets the words,
+// speakers, corrections, inserted segments, skips, paragraph edits,
+// proofread marks or bookmarks inside it from any transcript read, nor its
+// picture or sound, from playback, downloads, clips, thumbnails, the
+// preview, audio or masters. They get the event's shared version, with the
+// redacted stretches cut out, see SharedVersionState.
+//
+// A redaction is a time range on the program-date-time timeline, as a
+// bookmark is, which a client picks from words: the start of the first
+// word to the end of the last. One range covers the media and every
+// transcript run, live and final, and holds over a transcript redone after
+// a master replaces the archive. The cut is then recomputed on the new
+// archive generation at the same range, without a margin, and words timed
+// on the live sound sit about 0.1 s ahead of the master's, so a short word
+// at a redaction's edge may become audible after a master: an owner who
+// needs a margin redacts one.
+//
+// Redactions may overlap; what any standing redaction covers is redacted.
+// They can be made only while an event has ended and is unshared, see
+// ControlService.RedactStretch, and once it has been shared they may only
+// be lifted or narrowed, see ControlService.AdjustRedactions. Nothing
+// redacted ever reaches customers: an event goes on air only while it is
+// live and shared with the planning document, so a redacted event has never
+// been on air and never can be.
+message Redaction {
+  string id = 1;
+  string event_id = 2;
+  // The redacted range, RFC 3339 with microseconds: start is included, end
+  // is not.
+  string start = 3;
+  string end = 4;
+  // The subject that made it, and when, RFC 3339.
+  string author = 5;
+  string created = 6;
+  // When and by whom it was lifted, by LiftRedaction or by
+  // AdjustRedactions replacing it; empty while it stands.
+  string lifted = 7;
+  string lifted_by = 8;
+  // The redactions AdjustRedactions put in its place, when it was lifted
+  // by one that made any.
+  repeated string replaced_by = 9;
+}
+
+// RedactedStretch is a stretch of an event that is redacted, without
+// anything of what it holds: what everyone who may see an event is told,
+// so that a player can draw a placeholder where the shared version jumps
+// across it.
+message RedactedStretch {
+  // RFC 3339 with microseconds: start is included, end is not.
+  string start = 1;
+  string end = 2;
+}
+
+// RedactionRange is a range to redact, RFC 3339 on the program-date-time
+// timeline: start is included, end is not, and end must be after start.
+message RedactionRange {
+  string start = 1;
+  string end = 2;
+}
+
+// SharedVersionState is where the shared version of an event stands: the
+// copy of its media with the redacted stretches cut out, which everyone but
+// the owner and stream_admin gets once an event with redactions has been
+// shared. Its picture and sound stop exactly at each redaction's edges. It
+// lives under its own prefix, /v/{event}/, with its playlists under
+// /m/v/{event}/, beside the archive's /s/{event}/ and the customers'
+// /c/{event}/, and is rebuilt when a redaction is lifted or adjusted and
+// when a master replaces the archive. Each build is a new revision, served
+// once it is complete, so a rebuild never makes it pending again.
+//
+// On Event.shared_version it is the same for every caller: where the
+// event's shared version stands. On the shared_version fields of the
+// GetPlaybackURLs, GetDownloadURLs and GetEventFiles responses it also says
+// whether the caller's media comes from it.
+enum SharedVersionState {
+  // No shared version is involved. On Event.shared_version: the event has
+  // none, because it has no redactions or has never been shared. On a
+  // response's shared_version, also: the caller gets the original, as the
+  // owner, stream_admin and a stream_playback service do. What a server
+  // that predates redactions answers too.
+  SHARED_VERSION_STATE_UNSPECIFIED = 0;
+  // The shared version's first build isn't complete; on a response, the
+  // caller gets it, and there is nothing to play, download or clip yet. A
+  // client shows the media as being prepared, and asks again.
+  SHARED_VERSION_STATE_PENDING = 1;
+  // The shared version is built; on a response, the caller gets it.
+  SHARED_VERSION_STATE_READY = 2;
+}
+
+// EventAccess is who may see and change an event, and everything made from
+// it: its recording, transcripts, clips and bookmarks. The permissions are
+// "r", to see it, and "w", for what changes it, such as FinishEvent, the
+// title, the language, transcript corrections and uploads into it; "w"
+// implies "r". A caller has the union of what the following grant it:
+//
+// - The event's creator, Event.created_by, always has "r" and "w". It is
+//   never listed in acl and can't be removed.
+// - Each acl entry grants its permissions to the user or the unit it names.
+// - With planning_access on, whoever the repository lets read the planning
+//   document may read the event, and whoever it lets write the document may
+//   write it. It follows the planning document's permissions as they
+//   change, and isn't a copy of them. A token bound to the planning
+//   document counts as having write on it.
+// - stream_admin has every permission.
+//
+// A token bound to a planning document sees nothing outside its planning
+// document, or outside its assignment when it names one, whatever the
+// access says.
+//
+// An event with planning_access off is a private event, seen only by its
+// creator, the grantees in its acl and stream_admin; with no acl entries it
+// is private to its creator alone. One with planning_access on is a shared
+// event, which is what an event gets when it is created without access. A
+// private event shared with one colleague is the private shape with that
+// colleague's user entry. Read-only access for a desk is an "r" entry for
+// its unit.
+//
+// The creator of an event created with client credentials is the
+// application, core://application/{client_id}, so a private one is private
+// to every holder of that client's credentials.
+message EventAccess {
+  // Further grantees, besides the creator. At most 10 entries, each naming
+  // a user, core://user/{sub}, or a unit, core://unit/{id}, at most once,
+  // never the creator, and with permissions out of "r" and "w", at least
+  // one. Anything else is refused with invalid_argument.
+  repeated ACLEntry acl = 1;
+  // Share the event with the planning document: everyone the repository
+  // lets read or write the planning document may read or write the event.
+  // An event with planning_access off never goes on air.
+  bool planning_access = 2;
+}
+
+// ACLEntry grants a user or a unit permissions on an event, in the shape of
+// the repository's ACLEntry.
+message ACLEntry {
+  // The grantee: core://user/{sub}, matched against the subject of the
+  // caller's token, or core://unit/{id}, matched against the units it
+  // carries.
+  string uri = 1;
+  // The permissions granted, "r" and "w"; "w" implies "r".
+  repeated string permissions = 2;
 }
 
 // Publishing is whether an event may be published to customers, as the
@@ -248,6 +503,29 @@ message Event {
   // Who set the title last, and when, RFC 3339; empty when nobody has.
   string title_set_by = 27;
   string title_set = 28;
+  // Who besides the creator may see or change the event, see EventAccess.
+  // Shown to everyone who may see the event.
+  repeated ACLEntry acl = 29;
+  // The event is shared with its planning document, see EventAccess.
+  bool planning_access = 30;
+  // Redactions can be made: the event has ended, and has never been
+  // shared, through an acl entry or planning_access. Only its owner and
+  // stream_admin may make them, see ControlService.RedactStretch.
+  bool redactable = 31;
+  // The stretches its standing redactions cover, overlapping ones joined,
+  // in time order. Shown to everyone who may see the event, so that a
+  // player can mark where the shared version jumps across them; what they
+  // hold is withheld from everyone but the owner and stream_admin.
+  repeated RedactedStretch redacted = 32;
+  // Where the event's shared version stands, see SharedVersionState:
+  // unspecified while it has none, pending until its first build is
+  // complete, ready after. The same for every caller; whether a caller's
+  // own media comes from it is said by the playback, download, file and
+  // clip responses.
+  SharedVersionState shared_version = 33;
+  // The revision of the shared version being served; zero until the first
+  // build is complete.
+  int32 shared_version_revision = 34;
 }
 
 // OnAirPeriod is a stretch of time an event was on air for customers.
@@ -313,6 +591,21 @@ message CreateEventRequest {
   // Whether the event may be published, see SetPublishing; unspecified
   // when not given. on_air needs consent or public.
   Publishing publishing = 10;
+  // The event's access, see EventAccess. Optional: without it the event
+  // gets its predecessor's access when predecessor_id is set, and is
+  // shared with the planning document otherwise. Sending it with an empty
+  // acl and planning_access off makes the event private.
+  EventAccess access = 11;
+  // The event this one continues, for a phone that creates a successor
+  // event after a reconnect: the new event gets the predecessor's access
+  // as it stands when the new event is created, so a private stream stays
+  // private however its access was changed since. The predecessor must be
+  // an event of the same planning document and assignment, created by the
+  // same subject, and not deleted. Refused with invalid_argument together
+  // with access; a
+  // client that wants a successor with other access calls SetEventACL
+  // afterwards.
+  string predecessor_id = 12;
 }
 
 message CreateEventResponse {
@@ -389,6 +682,69 @@ message SetEventTitleResponse {
   bool changed = 2;
 }
 
+message SetEventACLRequest {
+  string id = 1;
+  // The event's new acl, replacing the one it has; see EventAccess for the
+  // rules an entry follows.
+  repeated ACLEntry acl = 2;
+  // Whether the event is shared with its planning document from now on.
+  bool planning_access = 3;
+}
+
+message SetEventACLResponse {
+  Event event = 1;
+}
+
+message RedactStretchRequest {
+  string event_id = 1;
+  // The stretch to redact, RFC 3339 on the program-date-time timeline:
+  // start is included, end is not, and end must be after start.
+  string start = 2;
+  string end = 3;
+}
+
+message RedactStretchResponse {
+  Redaction redaction = 1;
+  Event event = 2;
+}
+
+message LiftRedactionRequest {
+  string event_id = 1;
+  string redaction_id = 2;
+}
+
+message LiftRedactionResponse {
+  Redaction redaction = 1;
+  Event event = 2;
+  // Whether this request lifted the redaction.
+  bool changed = 3;
+}
+
+message AdjustRedactionsRequest {
+  string event_id = 1;
+  // The IDs of the standing redactions of the event to lift.
+  repeated string replace = 2;
+  // The ranges to redact in their place; empty to lift alone.
+  repeated RedactionRange ranges = 3;
+}
+
+message AdjustRedactionsResponse {
+  // The redactions made for ranges, in the order asked for.
+  repeated Redaction redactions = 1;
+  Event event = 2;
+}
+
+message ListRedactionsRequest {
+  string event_id = 1;
+  // Include the lifted redactions too.
+  bool include_lifted = 2;
+}
+
+message ListRedactionsResponse {
+  // In time order, by start.
+  repeated Redaction redactions = 1;
+}
+
 message CreateRecordingRequest {
   string planning_uuid = 1;
   string assignment = 2;
@@ -407,6 +763,10 @@ message CreateRecordingRequest {
   // Whether the recording may be published, see SetPublishing; unspecified
   // when not given.
   Publishing publishing = 7;
+  // The recording's access, see EventAccess. Optional: without it the
+  // recording is shared with the planning document. Sending it with an
+  // empty acl and planning_access off makes the recording private.
+  EventAccess access = 8;
 }
 
 message CreateRecordingResponse {

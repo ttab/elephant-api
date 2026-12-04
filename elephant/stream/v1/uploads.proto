@@ -28,8 +28,10 @@ option go_package = "github.com/ttab/elephant-api/elephant/stream/v1;streamv1";
 // Allowed to a caller with the stream scope (or stream_admin) who may
 // create events for the planning document and assignment (see
 // ControlService.CreateEvent): a token bound to them, or a caller the
-// repository lets write the planning document. Only the subject that
-// created an upload may send its chunks and complete it.
+// repository lets write the planning document. A master or a recording
+// also needs write on its event, see EventAccess, so that nobody else can
+// upload into a private event. Only the subject that created an upload may
+// send its chunks and complete it.
 //
 // The phone sends these requests from an iOS background URL session, which
 // can hold a request for hours before it goes out, so the DPoP proof of a
@@ -101,7 +103,8 @@ message CreateUploadRequest {
   // For a master, the event it was recorded for, which must belong to the
   // planning document and assignment and have ended. For a recording, the
   // event CreateRecording made for it, which must belong to the planning
-  // document and assignment and not have been finished.
+  // document and assignment and not have been finished. Either needs write
+  // on the event, see EventAccess.
   string event_id = 5;
   // The file's size in bytes.
   int64 size = 6;

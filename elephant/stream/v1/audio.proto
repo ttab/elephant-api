@@ -9,12 +9,16 @@ option go_package = "github.com/ttab/elephant-api/elephant/stream/v1;streamv1";
 // an audio track: the audio of a video event, extracted at segmentation,
 // and the only track of an audio event.
 //
-// Allowed to the callers that may see the event with ControlService.GetEvent
-// (a token bound to its planning document, and to its assignment when the
-// token names one; its creator; stream_admin; anyone the repository lets
-// read the planning document), and to a processing service with the
-// stream_audio_read scope, for any event. Every StreamAudio call is logged
+// Allowed to the callers that may read the event, see EventAccess, and to
+// a processing service with the stream_audio_read scope, for any event,
+// private events included. Every StreamAudio call is logged
 // with the caller's subject and client.
+//
+// The audio track is the original, with nothing redacted cut out, see
+// Redaction: for an event with standing redactions, of the callers that
+// may read the event only the owner and stream_admin may stream it, and
+// anyone else gets permission_denied. A processing service with
+// stream_audio_read gets it whatever the event's redactions.
 service AudioService {
   // StreamAudio streams the event's audio track segment by segment, in
   // order, starting at from. While the event is live it follows the live

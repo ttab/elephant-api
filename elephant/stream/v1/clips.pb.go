@@ -92,7 +92,9 @@ type CreateClipRequest struct {
 	End   string `protobuf:"bytes,3,opt,name=end,proto3" json:"end,omitempty"`
 	// How long the download URL of a ready clip is good for, in seconds.
 	// Zero takes the service default; more than the service's maximum is
-	// refused.
+	// refused. For an event with planning_access off, see EventAccess, the
+	// URL lives at most 15 minutes whatever is asked for: read the returned
+	// expiry.
 	TtlSeconds    int64 `protobuf:"varint,4,opt,name=ttl_seconds,json=ttlSeconds,proto3" json:"ttl_seconds,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -338,7 +340,17 @@ type Clip struct {
 	// when it spans reconnects or lost segments. Set once ready.
 	Pieces int32 `protobuf:"varint,14,opt,name=pieces,proto3" json:"pieces,omitempty"`
 	// Why cutting failed. Set when failed.
-	Error         string `protobuf:"bytes,15,opt,name=error,proto3" json:"error,omitempty"`
+	Error string `protobuf:"bytes,15,opt,name=error,proto3" json:"error,omitempty"`
+	// The revision of the shared version the clip is cut from, zero for a
+	// clip of the archive. Its path is then
+	// "clips/v{revision}/{start}-{end}.mp4" under /v/{event}/.
+	SharedVersionRevision int32 `protobuf:"varint,16,opt,name=shared_version_revision,json=sharedVersionRevision,proto3" json:"shared_version_revision,omitempty"`
+	// Set while pending when the clip is of the shared version and its first
+	// build isn't complete, see SharedVersionState.
+	WaitingForSharedVersion bool `protobuf:"varint,17,opt,name=waiting_for_shared_version,json=waitingForSharedVersion,proto3" json:"waiting_for_shared_version,omitempty"`
+	// For a clip of the shared version, every place it jumps on the
+	// program-date-time timeline, as FullLengthFile.cuts. Set once ready.
+	Cuts          []*FileCut `protobuf:"bytes,18,rep,name=cuts,proto3" json:"cuts,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -478,11 +490,32 @@ func (x *Clip) GetError() string {
 	return ""
 }
 
+func (x *Clip) GetSharedVersionRevision() int32 {
+	if x != nil {
+		return x.SharedVersionRevision
+	}
+	return 0
+}
+
+func (x *Clip) GetWaitingForSharedVersion() bool {
+	if x != nil {
+		return x.WaitingForSharedVersion
+	}
+	return false
+}
+
+func (x *Clip) GetCuts() []*FileCut {
+	if x != nil {
+		return x.Cuts
+	}
+	return nil
+}
+
 var File_elephant_stream_v1_clips_proto protoreflect.FileDescriptor
 
 const file_elephant_stream_v1_clips_proto_rawDesc = "" +
 	"\n" +
-	"\x1eelephant/stream/v1/clips.proto\x12\x12elephant.stream.v1\"w\n" +
+	"\x1eelephant/stream/v1/clips.proto\x12\x12elephant.stream.v1\x1a!elephant/stream/v1/playback.proto\"w\n" +
 	"\x11CreateClipRequest\x12\x19\n" +
 	"\bevent_id\x18\x01 \x01(\tR\aeventId\x12\x14\n" +
 	"\x05start\x18\x02 \x01(\tR\x05start\x12\x10\n" +
@@ -497,7 +530,7 @@ const file_elephant_stream_v1_clips_proto_rawDesc = "" +
 	"\vttl_seconds\x18\x03 \x01(\x03R\n" +
 	"ttlSeconds\"?\n" +
 	"\x0fGetClipResponse\x12,\n" +
-	"\x04clip\x18\x01 \x01(\v2\x18.elephant.stream.v1.ClipR\x04clip\"\xc0\x03\n" +
+	"\x04clip\x18\x01 \x01(\v2\x18.elephant.stream.v1.ClipR\x04clip\"\xe6\x04\n" +
 	"\x04Clip\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x19\n" +
 	"\bevent_id\x18\x02 \x01(\tR\aeventId\x123\n" +
@@ -515,7 +548,10 @@ const file_elephant_stream_v1_clips_proto_rawDesc = "" +
 	"urlExpires\x12\x12\n" +
 	"\x04size\x18\r \x01(\x03R\x04size\x12\x16\n" +
 	"\x06pieces\x18\x0e \x01(\x05R\x06pieces\x12\x14\n" +
-	"\x05error\x18\x0f \x01(\tR\x05error*\x87\x01\n" +
+	"\x05error\x18\x0f \x01(\tR\x05error\x126\n" +
+	"\x17shared_version_revision\x18\x10 \x01(\x05R\x15sharedVersionRevision\x12;\n" +
+	"\x1awaiting_for_shared_version\x18\x11 \x01(\bR\x17waitingForSharedVersion\x12/\n" +
+	"\x04cuts\x18\x12 \x03(\v2\x1b.elephant.stream.v1.FileCutR\x04cuts*\x87\x01\n" +
 	"\tClipState\x12\x1a\n" +
 	"\x16CLIP_STATE_UNSPECIFIED\x10\x00\x12\x16\n" +
 	"\x12CLIP_STATE_PENDING\x10\x01\x12\x19\n" +
@@ -548,20 +584,22 @@ var file_elephant_stream_v1_clips_proto_goTypes = []any{
 	(*GetClipRequest)(nil),     // 3: elephant.stream.v1.GetClipRequest
 	(*GetClipResponse)(nil),    // 4: elephant.stream.v1.GetClipResponse
 	(*Clip)(nil),               // 5: elephant.stream.v1.Clip
+	(*FileCut)(nil),            // 6: elephant.stream.v1.FileCut
 }
 var file_elephant_stream_v1_clips_proto_depIdxs = []int32{
 	5, // 0: elephant.stream.v1.CreateClipResponse.clip:type_name -> elephant.stream.v1.Clip
 	5, // 1: elephant.stream.v1.GetClipResponse.clip:type_name -> elephant.stream.v1.Clip
 	0, // 2: elephant.stream.v1.Clip.state:type_name -> elephant.stream.v1.ClipState
-	1, // 3: elephant.stream.v1.ClipService.CreateClip:input_type -> elephant.stream.v1.CreateClipRequest
-	3, // 4: elephant.stream.v1.ClipService.GetClip:input_type -> elephant.stream.v1.GetClipRequest
-	2, // 5: elephant.stream.v1.ClipService.CreateClip:output_type -> elephant.stream.v1.CreateClipResponse
-	4, // 6: elephant.stream.v1.ClipService.GetClip:output_type -> elephant.stream.v1.GetClipResponse
-	5, // [5:7] is the sub-list for method output_type
-	3, // [3:5] is the sub-list for method input_type
-	3, // [3:3] is the sub-list for extension type_name
-	3, // [3:3] is the sub-list for extension extendee
-	0, // [0:3] is the sub-list for field type_name
+	6, // 3: elephant.stream.v1.Clip.cuts:type_name -> elephant.stream.v1.FileCut
+	1, // 4: elephant.stream.v1.ClipService.CreateClip:input_type -> elephant.stream.v1.CreateClipRequest
+	3, // 5: elephant.stream.v1.ClipService.GetClip:input_type -> elephant.stream.v1.GetClipRequest
+	2, // 6: elephant.stream.v1.ClipService.CreateClip:output_type -> elephant.stream.v1.CreateClipResponse
+	4, // 7: elephant.stream.v1.ClipService.GetClip:output_type -> elephant.stream.v1.GetClipResponse
+	6, // [6:8] is the sub-list for method output_type
+	4, // [4:6] is the sub-list for method input_type
+	4, // [4:4] is the sub-list for extension type_name
+	4, // [4:4] is the sub-list for extension extendee
+	0, // [0:4] is the sub-list for field type_name
 }
 
 func init() { file_elephant_stream_v1_clips_proto_init() }
@@ -569,6 +607,7 @@ func file_elephant_stream_v1_clips_proto_init() {
 	if File_elephant_stream_v1_clips_proto != nil {
 		return
 	}
+	file_elephant_stream_v1_playback_proto_init()
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{

@@ -166,13 +166,19 @@ type TranscriptServiceClient interface {
 	// live job ends without completing it. It waits for the live run to
 	// start, and ends at once for an event that will have none: an uploaded
 	// recording, one that has ended without a live job to make it, or one
-	// whose live job was released as unsupported or failed.
+	// whose live job was released as unsupported or failed. For anyone but
+	// the event's owner and stream_admin, words inside a redaction are
+	// withheld and a placeholder sent in their place, see Redaction.
 	StreamTranscript(context.Context, *connect.Request[v1.StreamTranscriptRequest]) (*connect.ServerStreamForClient[v1.StreamTranscriptResponse], error)
 	// GetTranscript returns the words of an event from the layer asked for,
 	// each attributed to a speaker when an attribution of that run exists.
 	// By default it is the completed final layer of the event's current
 	// archive generation with its corrections applied, and the live run
-	// until there is one.
+	// until there is one. For anyone but the event's owner and stream_admin,
+	// what overlaps a redaction is withheld from every layer and run, and a
+	// placeholder put in its place, see Redaction. Paragraphs are computed
+	// on the whole run before anything is withheld, and the first word after
+	// a placeholder starts one.
 	GetTranscript(context.Context, *connect.Request[v1.GetTranscriptRequest]) (*connect.Response[v1.GetTranscriptResponse], error)
 	// GetTranscriptStatus says where an event's transcription stands, for
 	// the media center.
@@ -256,7 +262,8 @@ type TranscriptServiceClient interface {
 	// layer of a transcript can be bookmarked, while the event is live too.
 	AddBookmark(context.Context, *connect.Request[v1.AddBookmarkRequest]) (*connect.Response[v1.AddBookmarkResponse], error)
 	// ListBookmarks returns an event's standing bookmarks, everyone's, in the
-	// order they come in the recording.
+	// order they come in the recording, without those overlapping a redaction
+	// for anyone but the event's owner and stream_admin.
 	ListBookmarks(context.Context, *connect.Request[v1.ListBookmarksRequest]) (*connect.Response[v1.ListBookmarksResponse], error)
 	// RemoveBookmark withdraws a bookmark. Removing a removed bookmark
 	// changes nothing.
@@ -683,13 +690,19 @@ type TranscriptServiceHandler interface {
 	// live job ends without completing it. It waits for the live run to
 	// start, and ends at once for an event that will have none: an uploaded
 	// recording, one that has ended without a live job to make it, or one
-	// whose live job was released as unsupported or failed.
+	// whose live job was released as unsupported or failed. For anyone but
+	// the event's owner and stream_admin, words inside a redaction are
+	// withheld and a placeholder sent in their place, see Redaction.
 	StreamTranscript(context.Context, *connect.Request[v1.StreamTranscriptRequest], *connect.ServerStream[v1.StreamTranscriptResponse]) error
 	// GetTranscript returns the words of an event from the layer asked for,
 	// each attributed to a speaker when an attribution of that run exists.
 	// By default it is the completed final layer of the event's current
 	// archive generation with its corrections applied, and the live run
-	// until there is one.
+	// until there is one. For anyone but the event's owner and stream_admin,
+	// what overlaps a redaction is withheld from every layer and run, and a
+	// placeholder put in its place, see Redaction. Paragraphs are computed
+	// on the whole run before anything is withheld, and the first word after
+	// a placeholder starts one.
 	GetTranscript(context.Context, *connect.Request[v1.GetTranscriptRequest]) (*connect.Response[v1.GetTranscriptResponse], error)
 	// GetTranscriptStatus says where an event's transcription stands, for
 	// the media center.
@@ -773,7 +786,8 @@ type TranscriptServiceHandler interface {
 	// layer of a transcript can be bookmarked, while the event is live too.
 	AddBookmark(context.Context, *connect.Request[v1.AddBookmarkRequest]) (*connect.Response[v1.AddBookmarkResponse], error)
 	// ListBookmarks returns an event's standing bookmarks, everyone's, in the
-	// order they come in the recording.
+	// order they come in the recording, without those overlapping a redaction
+	// for anyone but the event's owner and stream_admin.
 	ListBookmarks(context.Context, *connect.Request[v1.ListBookmarksRequest]) (*connect.Response[v1.ListBookmarksResponse], error)
 	// RemoveBookmark withdraws a bookmark. Removing a removed bookmark
 	// changes nothing.

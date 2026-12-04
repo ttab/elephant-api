@@ -87,7 +87,9 @@ type GetPlaybackURLsRequest struct {
 	state   protoimpl.MessageState `protogen:"open.v1"`
 	EventId string                 `protobuf:"bytes,1,opt,name=event_id,json=eventId,proto3" json:"event_id,omitempty"`
 	// How long the token is good for, in seconds. Zero takes the service
-	// default; more than the service's maximum is refused.
+	// default; more than the service's maximum is refused. For an event with
+	// planning_access off, see EventAccess, the token lives at most 15
+	// minutes whatever is asked for: read the returned expiry.
 	TtlSeconds int64 `protobuf:"varint,2,opt,name=ttl_seconds,json=ttlSeconds,proto3" json:"ttl_seconds,omitempty"`
 	// Who the URLs are for, carried in the token and logged: lowercase
 	// letters, digits and dashes. Only a stream_playback caller may set it,
@@ -161,9 +163,15 @@ type GetPlaybackURLsResponse struct {
 	// The path prefixes the token is good for.
 	Prefixes []string `protobuf:"bytes,5,rep,name=prefixes,proto3" json:"prefixes,omitempty"`
 	// When the token expires, RFC 3339.
-	Expires       string `protobuf:"bytes,6,opt,name=expires,proto3" json:"expires,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	Expires string `protobuf:"bytes,6,opt,name=expires,proto3" json:"expires,omitempty"`
+	// Whether the URLs are of the event's shared version, see
+	// SharedVersionState. While it is pending, every other field is empty.
+	SharedVersion SharedVersionState `protobuf:"varint,7,opt,name=shared_version,json=sharedVersion,proto3,enum=elephant.stream.v1.SharedVersionState" json:"shared_version,omitempty"`
+	// The revision of the shared version the playlists are of; zero unless
+	// shared_version is ready.
+	SharedVersionRevision int32 `protobuf:"varint,8,opt,name=shared_version_revision,json=sharedVersionRevision,proto3" json:"shared_version_revision,omitempty"`
+	unknownFields         protoimpl.UnknownFields
+	sizeCache             protoimpl.SizeCache
 }
 
 func (x *GetPlaybackURLsResponse) Reset() {
@@ -238,6 +246,20 @@ func (x *GetPlaybackURLsResponse) GetExpires() string {
 	return ""
 }
 
+func (x *GetPlaybackURLsResponse) GetSharedVersion() SharedVersionState {
+	if x != nil {
+		return x.SharedVersion
+	}
+	return SharedVersionState_SHARED_VERSION_STATE_UNSPECIFIED
+}
+
+func (x *GetPlaybackURLsResponse) GetSharedVersionRevision() int32 {
+	if x != nil {
+		return x.SharedVersionRevision
+	}
+	return 0
+}
+
 type GetDownloadURLsRequest struct {
 	state   protoimpl.MessageState `protogen:"open.v1"`
 	EventId string                 `protobuf:"bytes,1,opt,name=event_id,json=eventId,proto3" json:"event_id,omitempty"`
@@ -245,7 +267,12 @@ type GetDownloadURLsRequest struct {
 	// GetEventFiles name them: "clips/g{generation}/{start}-{end}.mp4",
 	// "full/g{generation}.mp4", "full/m-{upload}.mp4" (".m4a" for audio
 	// throughout), and the preview's "preview/g{generation}/sprite-{n}.jpg",
-	// "sprites.vtt" and "index.json". At most 100.
+	// "sprites.vtt" and "index.json". A caller who gets the event's shared
+	// version (see SharedVersionState) names the shared version's files
+	// instead, by its revision: "full/v{revision}.mp4",
+	// "clips/v{revision}/{start}-{end}.mp4" (".m4a" for audio throughout),
+	// and "preview/v{revision}/sprite-{n}.jpg", "sprites.vtt" and
+	// "index.json"; any other path is refused for them. At most 100.
 	Paths []string `protobuf:"bytes,2,rep,name=paths,proto3" json:"paths,omitempty"`
 	// As in GetPlaybackURLsRequest.
 	TtlSeconds int64 `protobuf:"varint,3,opt,name=ttl_seconds,json=ttlSeconds,proto3" json:"ttl_seconds,omitempty"`
@@ -371,9 +398,16 @@ type GetDownloadURLsResponse struct {
 	// One URL per path, in the order asked for.
 	Urls []*SignedURL `protobuf:"bytes,1,rep,name=urls,proto3" json:"urls,omitempty"`
 	// When the URLs expire, RFC 3339.
-	Expires       string `protobuf:"bytes,2,opt,name=expires,proto3" json:"expires,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	Expires string `protobuf:"bytes,2,opt,name=expires,proto3" json:"expires,omitempty"`
+	// Whether the paths are under the event's shared version, see
+	// SharedVersionState. The URLs are issued while it is pending too, as
+	// for any file that doesn't exist yet.
+	SharedVersion SharedVersionState `protobuf:"varint,3,opt,name=shared_version,json=sharedVersion,proto3,enum=elephant.stream.v1.SharedVersionState" json:"shared_version,omitempty"`
+	// The revision of the shared version being served; zero unless
+	// shared_version is ready.
+	SharedVersionRevision int32 `protobuf:"varint,4,opt,name=shared_version_revision,json=sharedVersionRevision,proto3" json:"shared_version_revision,omitempty"`
+	unknownFields         protoimpl.UnknownFields
+	sizeCache             protoimpl.SizeCache
 }
 
 func (x *GetDownloadURLsResponse) Reset() {
@@ -420,6 +454,20 @@ func (x *GetDownloadURLsResponse) GetExpires() string {
 	return ""
 }
 
+func (x *GetDownloadURLsResponse) GetSharedVersion() SharedVersionState {
+	if x != nil {
+		return x.SharedVersion
+	}
+	return SharedVersionState_SHARED_VERSION_STATE_UNSPECIFIED
+}
+
+func (x *GetDownloadURLsResponse) GetSharedVersionRevision() int32 {
+	if x != nil {
+		return x.SharedVersionRevision
+	}
+	return 0
+}
+
 // Thumbnail is a JPEG still of an event, taken on a keyframe every few
 // seconds while it is live.
 type Thumbnail struct {
@@ -431,7 +479,9 @@ type Thumbnail struct {
 	// carries no token: add the playback token from GetPlaybackURLs as its
 	// token_parameter.
 	Url string `protobuf:"bytes,2,opt,name=url,proto3" json:"url,omitempty"`
-	// The path under the event, "thumbnails/{connection}/{offset}.jpg".
+	// The path under the event, "thumbnails/{connection}/{offset}.jpg",
+	// under /s/{event}/, or under /v/{event}/ for a caller who gets the
+	// shared version.
 	Path   string `protobuf:"bytes,3,opt,name=path,proto3" json:"path,omitempty"`
 	Width  int32  `protobuf:"varint,4,opt,name=width,proto3" json:"width,omitempty"`
 	Height int32  `protobuf:"varint,5,opt,name=height,proto3" json:"height,omitempty"`
@@ -813,9 +863,16 @@ type GetEventFilesResponse struct {
 	// The jobs at this generation, newest first, with what they are doing.
 	Jobs []*PostEventJob `protobuf:"bytes,4,rep,name=jobs,proto3" json:"jobs,omitempty"`
 	// When the URLs expire, RFC 3339. Empty when there are none.
-	Expires       string `protobuf:"bytes,5,opt,name=expires,proto3" json:"expires,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	Expires string `protobuf:"bytes,5,opt,name=expires,proto3" json:"expires,omitempty"`
+	// Whether the files are of the event's shared version, see
+	// SharedVersionState. While it is pending there are no files, and jobs
+	// holds the build of the shared version.
+	SharedVersion SharedVersionState `protobuf:"varint,6,opt,name=shared_version,json=sharedVersion,proto3,enum=elephant.stream.v1.SharedVersionState" json:"shared_version,omitempty"`
+	// The revision of the shared version the files are of; zero unless
+	// shared_version is ready.
+	SharedVersionRevision int32 `protobuf:"varint,7,opt,name=shared_version_revision,json=sharedVersionRevision,proto3" json:"shared_version_revision,omitempty"`
+	unknownFields         protoimpl.UnknownFields
+	sizeCache             protoimpl.SizeCache
 }
 
 func (x *GetEventFilesResponse) Reset() {
@@ -881,6 +938,20 @@ func (x *GetEventFilesResponse) GetExpires() string {
 		return x.Expires
 	}
 	return ""
+}
+
+func (x *GetEventFilesResponse) GetSharedVersion() SharedVersionState {
+	if x != nil {
+		return x.SharedVersion
+	}
+	return SharedVersionState_SHARED_VERSION_STATE_UNSPECIFIED
+}
+
+func (x *GetEventFilesResponse) GetSharedVersionRevision() int32 {
+	if x != nil {
+		return x.SharedVersionRevision
+	}
+	return 0
 }
 
 type GetMasterURLsRequest struct {
@@ -1137,7 +1208,9 @@ type FullLengthFile struct {
 	File  *EventFile             `protobuf:"bytes,1,opt,name=file,proto3" json:"file,omitempty"`
 	// "master" for a remux of the phone's master, "archive" for
 	// the archive joined across reconnects, "aired" for the
-	// customers' file joined from the aired copies across every cut.
+	// customers' file joined from the aired copies across every cut,
+	// "shared" for the shared version's file, joined across every redaction
+	// and reconnect.
 	Source string `protobuf:"bytes,2,opt,name=source,proto3" json:"source,omitempty"`
 	// The upload ID of the master it was made from.
 	MasterUploadId string `protobuf:"bytes,3,opt,name=master_upload_id,json=masterUploadId,proto3" json:"master_upload_id,omitempty"`
@@ -1150,8 +1223,17 @@ type FullLengthFile struct {
 	// Set when the newest master couldn't be used and the file was made from
 	// the archive instead, saying why.
 	MasterRejected string `protobuf:"bytes,7,opt,name=master_rejected,json=masterRejected,proto3" json:"master_rejected,omitempty"`
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
+	// For a file of the shared version, the program-date-time at its start,
+	// RFC 3339 with microseconds; empty for any other file.
+	Start string `protobuf:"bytes,8,opt,name=start,proto3" json:"start,omitempty"`
+	// For a file of the shared version, every place it jumps on the
+	// program-date-time timeline, in file order: at each redaction it cuts
+	// out, and at each outage between connections. Between two cuts an
+	// offset into the file maps to start plus the offset plus the length of
+	// every cut before it. Empty for any other file.
+	Cuts          []*FileCut `protobuf:"bytes,9,rep,name=cuts,proto3" json:"cuts,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *FullLengthFile) Reset() {
@@ -1233,6 +1315,96 @@ func (x *FullLengthFile) GetMasterRejected() string {
 	return ""
 }
 
+func (x *FullLengthFile) GetStart() string {
+	if x != nil {
+		return x.Start
+	}
+	return ""
+}
+
+func (x *FullLengthFile) GetCuts() []*FileCut {
+	if x != nil {
+		return x.Cuts
+	}
+	return nil
+}
+
+// FileCut is a place where a file leaves out a stretch of the
+// program-date-time timeline: what comes before it in the file was recorded
+// before start, what comes after it from end on.
+type FileCut struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Where in the file the cut is, in milliseconds from its start.
+	OffsetMs int64 `protobuf:"varint,1,opt,name=offset_ms,json=offsetMs,proto3" json:"offset_ms,omitempty"`
+	// The stretch left out, RFC 3339 with microseconds: start is included,
+	// end is not.
+	Start string `protobuf:"bytes,2,opt,name=start,proto3" json:"start,omitempty"`
+	End   string `protobuf:"bytes,3,opt,name=end,proto3" json:"end,omitempty"`
+	// The stretch is redacted, and the file has a chapter marker at the cut
+	// naming it; otherwise it is an outage between connections.
+	Redaction     bool `protobuf:"varint,4,opt,name=redaction,proto3" json:"redaction,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *FileCut) Reset() {
+	*x = FileCut{}
+	mi := &file_elephant_stream_v1_playback_proto_msgTypes[17]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *FileCut) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*FileCut) ProtoMessage() {}
+
+func (x *FileCut) ProtoReflect() protoreflect.Message {
+	mi := &file_elephant_stream_v1_playback_proto_msgTypes[17]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use FileCut.ProtoReflect.Descriptor instead.
+func (*FileCut) Descriptor() ([]byte, []int) {
+	return file_elephant_stream_v1_playback_proto_rawDescGZIP(), []int{17}
+}
+
+func (x *FileCut) GetOffsetMs() int64 {
+	if x != nil {
+		return x.OffsetMs
+	}
+	return 0
+}
+
+func (x *FileCut) GetStart() string {
+	if x != nil {
+		return x.Start
+	}
+	return ""
+}
+
+func (x *FileCut) GetEnd() string {
+	if x != nil {
+		return x.End
+	}
+	return ""
+}
+
+func (x *FileCut) GetRedaction() bool {
+	if x != nil {
+		return x.Redaction
+	}
+	return false
+}
+
 // Preview is a sprite of thumbnails for looking through an event, on the
 // archive's playlist timeline with the outages between connections left
 // out, which is duration_ms long.
@@ -1246,7 +1418,7 @@ type Preview struct {
 
 func (x *Preview) Reset() {
 	*x = Preview{}
-	mi := &file_elephant_stream_v1_playback_proto_msgTypes[17]
+	mi := &file_elephant_stream_v1_playback_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1258,7 +1430,7 @@ func (x *Preview) String() string {
 func (*Preview) ProtoMessage() {}
 
 func (x *Preview) ProtoReflect() protoreflect.Message {
-	mi := &file_elephant_stream_v1_playback_proto_msgTypes[17]
+	mi := &file_elephant_stream_v1_playback_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1271,7 +1443,7 @@ func (x *Preview) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Preview.ProtoReflect.Descriptor instead.
 func (*Preview) Descriptor() ([]byte, []int) {
-	return file_elephant_stream_v1_playback_proto_rawDescGZIP(), []int{17}
+	return file_elephant_stream_v1_playback_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *Preview) GetDurationMs() int64 {
@@ -1313,7 +1485,7 @@ type Sprite struct {
 
 func (x *Sprite) Reset() {
 	*x = Sprite{}
-	mi := &file_elephant_stream_v1_playback_proto_msgTypes[18]
+	mi := &file_elephant_stream_v1_playback_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1325,7 +1497,7 @@ func (x *Sprite) String() string {
 func (*Sprite) ProtoMessage() {}
 
 func (x *Sprite) ProtoReflect() protoreflect.Message {
-	mi := &file_elephant_stream_v1_playback_proto_msgTypes[18]
+	mi := &file_elephant_stream_v1_playback_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1338,7 +1510,7 @@ func (x *Sprite) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Sprite.ProtoReflect.Descriptor instead.
 func (*Sprite) Descriptor() ([]byte, []int) {
-	return file_elephant_stream_v1_playback_proto_rawDescGZIP(), []int{18}
+	return file_elephant_stream_v1_playback_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *Sprite) GetIntervalMs() int64 {
@@ -1400,8 +1572,10 @@ func (x *Sprite) GetVtt() *EventFile {
 type PostEventJob struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// "full_mp4", "preview", "backup_splice", "segment_recording", which
-	// cuts an uploaded recording into its event's audio track, or
-	// "aired_mp4", the customers' full-length file.
+	// cuts an uploaded recording into its event's audio track,
+	// "aired_mp4", the customers' full-length file, "shared_version", a
+	// build of the shared version, or "shared_mp4", the shared version's
+	// full-length file.
 	Kind  string            `protobuf:"bytes,1,opt,name=kind,proto3" json:"kind,omitempty"`
 	State PostEventJobState `protobuf:"varint,2,opt,name=state,proto3,enum=elephant.stream.v1.PostEventJobState" json:"state,omitempty"`
 	// The upload ID of the master or the recording the job works from, if
@@ -1419,7 +1593,7 @@ type PostEventJob struct {
 
 func (x *PostEventJob) Reset() {
 	*x = PostEventJob{}
-	mi := &file_elephant_stream_v1_playback_proto_msgTypes[19]
+	mi := &file_elephant_stream_v1_playback_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1431,7 +1605,7 @@ func (x *PostEventJob) String() string {
 func (*PostEventJob) ProtoMessage() {}
 
 func (x *PostEventJob) ProtoReflect() protoreflect.Message {
-	mi := &file_elephant_stream_v1_playback_proto_msgTypes[19]
+	mi := &file_elephant_stream_v1_playback_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1444,7 +1618,7 @@ func (x *PostEventJob) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PostEventJob.ProtoReflect.Descriptor instead.
 func (*PostEventJob) Descriptor() ([]byte, []int) {
-	return file_elephant_stream_v1_playback_proto_rawDescGZIP(), []int{19}
+	return file_elephant_stream_v1_playback_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *PostEventJob) GetKind() string {
@@ -1500,19 +1674,21 @@ var File_elephant_stream_v1_playback_proto protoreflect.FileDescriptor
 
 const file_elephant_stream_v1_playback_proto_rawDesc = "" +
 	"\n" +
-	"!elephant/stream/v1/playback.proto\x12\x12elephant.stream.v1\"p\n" +
+	"!elephant/stream/v1/playback.proto\x12\x12elephant.stream.v1\x1a elephant/stream/v1/service.proto\"p\n" +
 	"\x16GetPlaybackURLsRequest\x12\x19\n" +
 	"\bevent_id\x18\x01 \x01(\tR\aeventId\x12\x1f\n" +
 	"\vttl_seconds\x18\x02 \x01(\x03R\n" +
 	"ttlSeconds\x12\x1a\n" +
-	"\baudience\x18\x03 \x01(\tR\baudience\"\xea\x01\n" +
+	"\baudience\x18\x03 \x01(\tR\baudience\"\xf1\x02\n" +
 	"\x17GetPlaybackURLsResponse\x12,\n" +
 	"\x12muxed_playlist_url\x18\x01 \x01(\tR\x10muxedPlaylistUrl\x12,\n" +
 	"\x12audio_playlist_url\x18\x02 \x01(\tR\x10audioPlaylistUrl\x12\x14\n" +
 	"\x05token\x18\x03 \x01(\tR\x05token\x12'\n" +
 	"\x0ftoken_parameter\x18\x04 \x01(\tR\x0etokenParameter\x12\x1a\n" +
 	"\bprefixes\x18\x05 \x03(\tR\bprefixes\x12\x18\n" +
-	"\aexpires\x18\x06 \x01(\tR\aexpires\"\x86\x01\n" +
+	"\aexpires\x18\x06 \x01(\tR\aexpires\x12M\n" +
+	"\x0eshared_version\x18\a \x01(\x0e2&.elephant.stream.v1.SharedVersionStateR\rsharedVersion\x126\n" +
+	"\x17shared_version_revision\x18\b \x01(\x05R\x15sharedVersionRevision\"\x86\x01\n" +
 	"\x16GetDownloadURLsRequest\x12\x19\n" +
 	"\bevent_id\x18\x01 \x01(\tR\aeventId\x12\x14\n" +
 	"\x05paths\x18\x02 \x03(\tR\x05paths\x12\x1f\n" +
@@ -1521,10 +1697,12 @@ const file_elephant_stream_v1_playback_proto_rawDesc = "" +
 	"\baudience\x18\x04 \x01(\tR\baudience\"1\n" +
 	"\tSignedURL\x12\x12\n" +
 	"\x04path\x18\x01 \x01(\tR\x04path\x12\x10\n" +
-	"\x03url\x18\x02 \x01(\tR\x03url\"f\n" +
+	"\x03url\x18\x02 \x01(\tR\x03url\"\xed\x01\n" +
 	"\x17GetDownloadURLsResponse\x121\n" +
 	"\x04urls\x18\x01 \x03(\v2\x1d.elephant.stream.v1.SignedURLR\x04urls\x12\x18\n" +
-	"\aexpires\x18\x02 \x01(\tR\aexpires\"\x93\x01\n" +
+	"\aexpires\x18\x02 \x01(\tR\aexpires\x12M\n" +
+	"\x0eshared_version\x18\x03 \x01(\x0e2&.elephant.stream.v1.SharedVersionStateR\rsharedVersion\x126\n" +
+	"\x17shared_version_revision\x18\x04 \x01(\x05R\x15sharedVersionRevision\"\x93\x01\n" +
 	"\tThumbnail\x12\x12\n" +
 	"\x04time\x18\x01 \x01(\tR\x04time\x12\x10\n" +
 	"\x03url\x18\x02 \x01(\tR\x03url\x12\x12\n" +
@@ -1554,14 +1732,16 @@ const file_elephant_stream_v1_playback_proto_rawDesc = "" +
 	"\bevent_id\x18\x01 \x01(\tR\aeventId\x12\x1f\n" +
 	"\vttl_seconds\x18\x02 \x01(\x03R\n" +
 	"ttlSeconds\x12\x1a\n" +
-	"\baudience\x18\x03 \x01(\tR\baudience\"\x92\x02\n" +
+	"\baudience\x18\x03 \x01(\tR\baudience\"\x99\x03\n" +
 	"\x15GetEventFilesResponse\x12-\n" +
 	"\x12archive_generation\x18\x01 \x01(\x05R\x11archiveGeneration\x12C\n" +
 	"\vfull_length\x18\x02 \x01(\v2\".elephant.stream.v1.FullLengthFileR\n" +
 	"fullLength\x125\n" +
 	"\apreview\x18\x03 \x01(\v2\x1b.elephant.stream.v1.PreviewR\apreview\x124\n" +
 	"\x04jobs\x18\x04 \x03(\v2 .elephant.stream.v1.PostEventJobR\x04jobs\x12\x18\n" +
-	"\aexpires\x18\x05 \x01(\tR\aexpires\"1\n" +
+	"\aexpires\x18\x05 \x01(\tR\aexpires\x12M\n" +
+	"\x0eshared_version\x18\x06 \x01(\x0e2&.elephant.stream.v1.SharedVersionStateR\rsharedVersion\x126\n" +
+	"\x17shared_version_revision\x18\a \x01(\x05R\x15sharedVersionRevision\"1\n" +
 	"\x14GetMasterURLsRequest\x12\x19\n" +
 	"\bevent_id\x18\x01 \x01(\tR\aeventId\"p\n" +
 	"\x15GetMasterURLsResponse\x12=\n" +
@@ -1578,7 +1758,7 @@ const file_elephant_stream_v1_playback_proto_rawDesc = "" +
 	"\tEventFile\x12\x12\n" +
 	"\x04path\x18\x01 \x01(\tR\x04path\x12\x10\n" +
 	"\x03url\x18\x02 \x01(\tR\x03url\x12\x12\n" +
-	"\x04size\x18\x03 \x01(\x03R\x04size\"\xff\x01\n" +
+	"\x04size\x18\x03 \x01(\x03R\x04size\"\xc6\x02\n" +
 	"\x0eFullLengthFile\x121\n" +
 	"\x04file\x18\x01 \x01(\v2\x1d.elephant.stream.v1.EventFileR\x04file\x12\x16\n" +
 	"\x06source\x18\x02 \x01(\tR\x06source\x12(\n" +
@@ -1587,7 +1767,14 @@ const file_elephant_stream_v1_playback_proto_rawDesc = "" +
 	"\vduration_ms\x18\x05 \x01(\x03R\n" +
 	"durationMs\x12\x16\n" +
 	"\x06pieces\x18\x06 \x01(\x05R\x06pieces\x12'\n" +
-	"\x0fmaster_rejected\x18\a \x01(\tR\x0emasterRejected\"\x86\x01\n" +
+	"\x0fmaster_rejected\x18\a \x01(\tR\x0emasterRejected\x12\x14\n" +
+	"\x05start\x18\b \x01(\tR\x05start\x12/\n" +
+	"\x04cuts\x18\t \x03(\v2\x1b.elephant.stream.v1.FileCutR\x04cuts\"l\n" +
+	"\aFileCut\x12\x1b\n" +
+	"\toffset_ms\x18\x01 \x01(\x03R\boffsetMs\x12\x14\n" +
+	"\x05start\x18\x02 \x01(\tR\x05start\x12\x10\n" +
+	"\x03end\x18\x03 \x01(\tR\x03end\x12\x1c\n" +
+	"\tredaction\x18\x04 \x01(\bR\tredaction\"\x86\x01\n" +
 	"\aPreview\x12\x1f\n" +
 	"\vduration_ms\x18\x04 \x01(\x03R\n" +
 	"durationMs\x122\n" +
@@ -1640,7 +1827,7 @@ func file_elephant_stream_v1_playback_proto_rawDescGZIP() []byte {
 }
 
 var file_elephant_stream_v1_playback_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_elephant_stream_v1_playback_proto_msgTypes = make([]protoimpl.MessageInfo, 20)
+var file_elephant_stream_v1_playback_proto_msgTypes = make([]protoimpl.MessageInfo, 21)
 var file_elephant_stream_v1_playback_proto_goTypes = []any{
 	(PostEventJobState)(0),             // 0: elephant.stream.v1.PostEventJobState
 	(*GetPlaybackURLsRequest)(nil),     // 1: elephant.stream.v1.GetPlaybackURLsRequest
@@ -1660,40 +1847,46 @@ var file_elephant_stream_v1_playback_proto_goTypes = []any{
 	(*MasterRecording)(nil),            // 15: elephant.stream.v1.MasterRecording
 	(*EventFile)(nil),                  // 16: elephant.stream.v1.EventFile
 	(*FullLengthFile)(nil),             // 17: elephant.stream.v1.FullLengthFile
-	(*Preview)(nil),                    // 18: elephant.stream.v1.Preview
-	(*Sprite)(nil),                     // 19: elephant.stream.v1.Sprite
-	(*PostEventJob)(nil),               // 20: elephant.stream.v1.PostEventJob
+	(*FileCut)(nil),                    // 18: elephant.stream.v1.FileCut
+	(*Preview)(nil),                    // 19: elephant.stream.v1.Preview
+	(*Sprite)(nil),                     // 20: elephant.stream.v1.Sprite
+	(*PostEventJob)(nil),               // 21: elephant.stream.v1.PostEventJob
+	(SharedVersionState)(0),            // 22: elephant.stream.v1.SharedVersionState
 }
 var file_elephant_stream_v1_playback_proto_depIdxs = []int32{
-	4,  // 0: elephant.stream.v1.GetDownloadURLsResponse.urls:type_name -> elephant.stream.v1.SignedURL
-	6,  // 1: elephant.stream.v1.GetLatestThumbnailResponse.thumbnail:type_name -> elephant.stream.v1.Thumbnail
-	6,  // 2: elephant.stream.v1.ListThumbnailsResponse.thumbnails:type_name -> elephant.stream.v1.Thumbnail
-	17, // 3: elephant.stream.v1.GetEventFilesResponse.full_length:type_name -> elephant.stream.v1.FullLengthFile
-	18, // 4: elephant.stream.v1.GetEventFilesResponse.preview:type_name -> elephant.stream.v1.Preview
-	20, // 5: elephant.stream.v1.GetEventFilesResponse.jobs:type_name -> elephant.stream.v1.PostEventJob
-	15, // 6: elephant.stream.v1.GetMasterURLsResponse.masters:type_name -> elephant.stream.v1.MasterRecording
-	16, // 7: elephant.stream.v1.FullLengthFile.file:type_name -> elephant.stream.v1.EventFile
-	19, // 8: elephant.stream.v1.Preview.sprite:type_name -> elephant.stream.v1.Sprite
-	16, // 9: elephant.stream.v1.Sprite.sheets:type_name -> elephant.stream.v1.EventFile
-	16, // 10: elephant.stream.v1.Sprite.vtt:type_name -> elephant.stream.v1.EventFile
-	0,  // 11: elephant.stream.v1.PostEventJob.state:type_name -> elephant.stream.v1.PostEventJobState
-	1,  // 12: elephant.stream.v1.PlaybackService.GetPlaybackURLs:input_type -> elephant.stream.v1.GetPlaybackURLsRequest
-	3,  // 13: elephant.stream.v1.PlaybackService.GetDownloadURLs:input_type -> elephant.stream.v1.GetDownloadURLsRequest
-	7,  // 14: elephant.stream.v1.PlaybackService.GetLatestThumbnail:input_type -> elephant.stream.v1.GetLatestThumbnailRequest
-	9,  // 15: elephant.stream.v1.PlaybackService.ListThumbnails:input_type -> elephant.stream.v1.ListThumbnailsRequest
-	11, // 16: elephant.stream.v1.PlaybackService.GetEventFiles:input_type -> elephant.stream.v1.GetEventFilesRequest
-	13, // 17: elephant.stream.v1.PlaybackService.GetMasterURLs:input_type -> elephant.stream.v1.GetMasterURLsRequest
-	2,  // 18: elephant.stream.v1.PlaybackService.GetPlaybackURLs:output_type -> elephant.stream.v1.GetPlaybackURLsResponse
-	5,  // 19: elephant.stream.v1.PlaybackService.GetDownloadURLs:output_type -> elephant.stream.v1.GetDownloadURLsResponse
-	8,  // 20: elephant.stream.v1.PlaybackService.GetLatestThumbnail:output_type -> elephant.stream.v1.GetLatestThumbnailResponse
-	10, // 21: elephant.stream.v1.PlaybackService.ListThumbnails:output_type -> elephant.stream.v1.ListThumbnailsResponse
-	12, // 22: elephant.stream.v1.PlaybackService.GetEventFiles:output_type -> elephant.stream.v1.GetEventFilesResponse
-	14, // 23: elephant.stream.v1.PlaybackService.GetMasterURLs:output_type -> elephant.stream.v1.GetMasterURLsResponse
-	18, // [18:24] is the sub-list for method output_type
-	12, // [12:18] is the sub-list for method input_type
-	12, // [12:12] is the sub-list for extension type_name
-	12, // [12:12] is the sub-list for extension extendee
-	0,  // [0:12] is the sub-list for field type_name
+	22, // 0: elephant.stream.v1.GetPlaybackURLsResponse.shared_version:type_name -> elephant.stream.v1.SharedVersionState
+	4,  // 1: elephant.stream.v1.GetDownloadURLsResponse.urls:type_name -> elephant.stream.v1.SignedURL
+	22, // 2: elephant.stream.v1.GetDownloadURLsResponse.shared_version:type_name -> elephant.stream.v1.SharedVersionState
+	6,  // 3: elephant.stream.v1.GetLatestThumbnailResponse.thumbnail:type_name -> elephant.stream.v1.Thumbnail
+	6,  // 4: elephant.stream.v1.ListThumbnailsResponse.thumbnails:type_name -> elephant.stream.v1.Thumbnail
+	17, // 5: elephant.stream.v1.GetEventFilesResponse.full_length:type_name -> elephant.stream.v1.FullLengthFile
+	19, // 6: elephant.stream.v1.GetEventFilesResponse.preview:type_name -> elephant.stream.v1.Preview
+	21, // 7: elephant.stream.v1.GetEventFilesResponse.jobs:type_name -> elephant.stream.v1.PostEventJob
+	22, // 8: elephant.stream.v1.GetEventFilesResponse.shared_version:type_name -> elephant.stream.v1.SharedVersionState
+	15, // 9: elephant.stream.v1.GetMasterURLsResponse.masters:type_name -> elephant.stream.v1.MasterRecording
+	16, // 10: elephant.stream.v1.FullLengthFile.file:type_name -> elephant.stream.v1.EventFile
+	18, // 11: elephant.stream.v1.FullLengthFile.cuts:type_name -> elephant.stream.v1.FileCut
+	20, // 12: elephant.stream.v1.Preview.sprite:type_name -> elephant.stream.v1.Sprite
+	16, // 13: elephant.stream.v1.Sprite.sheets:type_name -> elephant.stream.v1.EventFile
+	16, // 14: elephant.stream.v1.Sprite.vtt:type_name -> elephant.stream.v1.EventFile
+	0,  // 15: elephant.stream.v1.PostEventJob.state:type_name -> elephant.stream.v1.PostEventJobState
+	1,  // 16: elephant.stream.v1.PlaybackService.GetPlaybackURLs:input_type -> elephant.stream.v1.GetPlaybackURLsRequest
+	3,  // 17: elephant.stream.v1.PlaybackService.GetDownloadURLs:input_type -> elephant.stream.v1.GetDownloadURLsRequest
+	7,  // 18: elephant.stream.v1.PlaybackService.GetLatestThumbnail:input_type -> elephant.stream.v1.GetLatestThumbnailRequest
+	9,  // 19: elephant.stream.v1.PlaybackService.ListThumbnails:input_type -> elephant.stream.v1.ListThumbnailsRequest
+	11, // 20: elephant.stream.v1.PlaybackService.GetEventFiles:input_type -> elephant.stream.v1.GetEventFilesRequest
+	13, // 21: elephant.stream.v1.PlaybackService.GetMasterURLs:input_type -> elephant.stream.v1.GetMasterURLsRequest
+	2,  // 22: elephant.stream.v1.PlaybackService.GetPlaybackURLs:output_type -> elephant.stream.v1.GetPlaybackURLsResponse
+	5,  // 23: elephant.stream.v1.PlaybackService.GetDownloadURLs:output_type -> elephant.stream.v1.GetDownloadURLsResponse
+	8,  // 24: elephant.stream.v1.PlaybackService.GetLatestThumbnail:output_type -> elephant.stream.v1.GetLatestThumbnailResponse
+	10, // 25: elephant.stream.v1.PlaybackService.ListThumbnails:output_type -> elephant.stream.v1.ListThumbnailsResponse
+	12, // 26: elephant.stream.v1.PlaybackService.GetEventFiles:output_type -> elephant.stream.v1.GetEventFilesResponse
+	14, // 27: elephant.stream.v1.PlaybackService.GetMasterURLs:output_type -> elephant.stream.v1.GetMasterURLsResponse
+	22, // [22:28] is the sub-list for method output_type
+	16, // [16:22] is the sub-list for method input_type
+	16, // [16:16] is the sub-list for extension type_name
+	16, // [16:16] is the sub-list for extension extendee
+	0,  // [0:16] is the sub-list for field type_name
 }
 
 func init() { file_elephant_stream_v1_playback_proto_init() }
@@ -1701,13 +1894,14 @@ func file_elephant_stream_v1_playback_proto_init() {
 	if File_elephant_stream_v1_playback_proto != nil {
 		return
 	}
+	file_elephant_stream_v1_service_proto_init()
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_elephant_stream_v1_playback_proto_rawDesc), len(file_elephant_stream_v1_playback_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   20,
+			NumMessages:   21,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

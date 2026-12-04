@@ -2,26 +2,34 @@ syntax = "proto3";
 
 package elephant.stream.v1;
 
+import "elephant/stream/v1/service.proto";
+
 option go_package = "github.com/ttab/elephant-api/elephant/stream/v1;streamv1";
 
 // PlaybackService issues signed CDN URLs for events. The signing keys never
 // leave elephant-stream: any other service that needs a playback or download
 // URL asks here.
 //
-// Both methods are allowed to the callers that may see the event with
-// ControlService.GetEvent: a token bound to its planning document (and to
-// its assignment when the token names one), its creator, stream_admin, and
-// anyone the repository lets read the planning document. Besides them, a
-// customer-facing service with the stream_playback scope may get URLs for
-// any event; which of its viewers may see an event is decided by that
-// service before it asks. Every URL set issued is logged with the caller's
-// subject and client.
+// Its methods are allowed to the callers that may read the event, see
+// EventAccess. Besides them, a customer-facing service with the
+// stream_playback scope may get URLs for any event; which of its viewers
+// may see an event is decided by that service before it asks. Every URL
+// set issued is logged with the caller's subject and client.
 //
 // A stream_playback service gets the customers' view of an event: only what
 // was recorded while the event was on air (see ControlService.SetOnAir),
 // from the aired copies under the event's customer prefix /c/{event}/. Its
 // tokens never reach the editorial archive under /s/{event}/, and an event
 // that has never been on air is refused it.
+//
+// Everyone but the event's owner and stream_admin gets the shared version
+// of an event that has one, see SharedVersionState: the copy of its media
+// with the redacted stretches cut out, under /v/{event}/, and never the
+// archive under /s/{event}/. While its first build isn't complete there is
+// nothing to give them, and the responses say pending. The owner and
+// stream_admin get the original, as for any event; a stream_admin token for
+// /s/{event}/ of an event with a shared version is written to the audit
+// table.
 service PlaybackService {
   // GetPlaybackURLs issues the playlist URLs of an event and the playback
   // token that goes with them. The token covers the event's playlists under
@@ -36,6 +44,16 @@ service PlaybackService {
   // else. Off air, the customer playlist stops growing until the event is
   // back on air; it ends once the event is finalised. An event that has
   // never been on air is refused with failed_precondition.
+  //
+  // A caller who gets the event's shared version, see SharedVersionState,
+  // gets its playlists under /m/v/{event}/ and a token for /v/{event}/ and
+  // nothing else. Its playlists leave the redacted stretches out and mark
+  // each gap with a discontinuity, with the program-date-time jumping
+  // across it, so a player passes straight over a redaction and the
+  // wall-clock time stays true on both sides; a client draws the
+  // placeholder of a redaction from Event.redacted. While the shared
+  // version is pending the response carries no URLs and no token, only
+  // shared_version.
   rpc GetPlaybackURLs(GetPlaybackURLsRequest) returns (GetPlaybackURLsResponse);
 
   // GetDownloadURLs signs download URLs for exact files of an event: clips
@@ -48,17 +66,29 @@ service PlaybackService {
   // customer prefix: its customers' full-length file, "full/a{revision}.mp4"
   // (".m4a" for audio), as GetEventFiles names it. Editorial files, clips
   // among them, are refused it.
+  //
+  // For a caller who gets the event's shared version the paths are under
+  // /v/{event}/, the shared version's files as GetEventFiles and
+  // ClipService name them: "full/v{revision}.mp4",
+  // "clips/v{revision}/{start}-{end}.mp4" (".m4a" for audio throughout),
+  // "preview/v{revision}/sprite-{n}.jpg", "sprites.vtt" and "index.json".
+  // Any other path, a file of the archive or a master among them, is
+  // refused with permission_denied.
   rpc GetDownloadURLs(GetDownloadURLsRequest) returns (GetDownloadURLsResponse);
 
   // GetLatestThumbnail returns the latest thumbnail of a video event, for
   // overview grids of several live events: polled every few seconds, it
   // stands in for a player per event. Audio events have no thumbnails.
   // Thumbnails are editorial: a stream_playback service is refused them.
+  // A caller who gets the event's shared version gets its thumbnails, the
+  // ones taken outside the redactions, under /v/{event}/, and none while
+  // it is pending.
   rpc GetLatestThumbnail(GetLatestThumbnailRequest) returns (GetLatestThumbnailResponse);
 
   // ListThumbnails lists a video event's thumbnails in time order, for
-  // scrub previews. Refused to a stream_playback service, as
-  // GetLatestThumbnail is.
+  // scrub previews. Refused to a stream_playback service, and limited to
+  // the shared version's for a caller who gets it, as GetLatestThumbnail
+  // is.
   rpc ListThumbnails(ListThumbnailsRequest) returns (ListThumbnailsResponse);
 
   // GetEventFiles returns what has been made of an event since it ended,
@@ -73,22 +103,38 @@ service PlaybackService {
   // A stream_playback service gets its customers' full-length file instead,
   // made from the aired copies once the event is finalised (source "aired"),
   // and only the job that makes it.
+  //
+  // A caller who gets the event's shared version gets its files instead:
+  // the full-length file made from the shared version once it is built
+  // (source "shared"), and the preview made from it, each named under
+  // /v/{event}/, with the jobs that build the shared version and make its
+  // files. An MP4 has no wall clock, so a file of the shared version closes
+  // each gap rather than holding silence, with a chapter marker at each
+  // cut naming the redacted range; FullLengthFile.cuts maps its offsets to
+  // the program-date-time timeline. While the shared version is pending
+  // there are no files, and shared_version says so.
   rpc GetEventFiles(GetEventFilesRequest) returns (GetEventFilesResponse);
 
   // GetMasterURLs returns the phone's complete masters of an
   // event, each with a short-lived presigned URL straight to the bucket,
   // for an editorial download of the original. Masters are never served
   // through the CDN and no playback or download token reaches them, so this
-  // is the only way to one. Allowed only to the callers that may see the
-  // event with ControlService.GetEvent: a stream_playback service gets no
-  // masters.
+  // is the only way to one. Allowed only to the callers that may read the
+  // event, see EventAccess: a stream_playback service gets no masters. For
+  // an event with planning_access off the URLs live at most 15 minutes.
+  // A master holds what a redaction covers, so for an event with standing
+  // redactions only the owner and stream_admin get masters, the original
+  // of an uploaded recording among them; anyone else who may read the
+  // event gets permission_denied.
   rpc GetMasterURLs(GetMasterURLsRequest) returns (GetMasterURLsResponse);
 }
 
 message GetPlaybackURLsRequest {
   string event_id = 1;
   // How long the token is good for, in seconds. Zero takes the service
-  // default; more than the service's maximum is refused.
+  // default; more than the service's maximum is refused. For an event with
+  // planning_access off, see EventAccess, the token lives at most 15
+  // minutes whatever is asked for: read the returned expiry.
   int64 ttl_seconds = 2;
   // Who the URLs are for, carried in the token and logged: lowercase
   // letters, digits and dashes. Only a stream_playback caller may set it,
@@ -109,6 +155,12 @@ message GetPlaybackURLsResponse {
   repeated string prefixes = 5;
   // When the token expires, RFC 3339.
   string expires = 6;
+  // Whether the URLs are of the event's shared version, see
+  // SharedVersionState. While it is pending, every other field is empty.
+  SharedVersionState shared_version = 7;
+  // The revision of the shared version the playlists are of; zero unless
+  // shared_version is ready.
+  int32 shared_version_revision = 8;
 }
 
 message GetDownloadURLsRequest {
@@ -117,7 +169,12 @@ message GetDownloadURLsRequest {
   // GetEventFiles name them: "clips/g{generation}/{start}-{end}.mp4",
   // "full/g{generation}.mp4", "full/m-{upload}.mp4" (".m4a" for audio
   // throughout), and the preview's "preview/g{generation}/sprite-{n}.jpg",
-  // "sprites.vtt" and "index.json". At most 100.
+  // "sprites.vtt" and "index.json". A caller who gets the event's shared
+  // version (see SharedVersionState) names the shared version's files
+  // instead, by its revision: "full/v{revision}.mp4",
+  // "clips/v{revision}/{start}-{end}.mp4" (".m4a" for audio throughout),
+  // and "preview/v{revision}/sprite-{n}.jpg", "sprites.vtt" and
+  // "index.json"; any other path is refused for them. At most 100.
   repeated string paths = 2;
   // As in GetPlaybackURLsRequest.
   int64 ttl_seconds = 3;
@@ -136,6 +193,13 @@ message GetDownloadURLsResponse {
   repeated SignedURL urls = 1;
   // When the URLs expire, RFC 3339.
   string expires = 2;
+  // Whether the paths are under the event's shared version, see
+  // SharedVersionState. The URLs are issued while it is pending too, as
+  // for any file that doesn't exist yet.
+  SharedVersionState shared_version = 3;
+  // The revision of the shared version being served; zero unless
+  // shared_version is ready.
+  int32 shared_version_revision = 4;
 }
 
 // Thumbnail is a JPEG still of an event, taken on a keyframe every few
@@ -148,7 +212,9 @@ message Thumbnail {
   // carries no token: add the playback token from GetPlaybackURLs as its
   // token_parameter.
   string url = 2;
-  // The path under the event, "thumbnails/{connection}/{offset}.jpg".
+  // The path under the event, "thumbnails/{connection}/{offset}.jpg",
+  // under /s/{event}/, or under /v/{event}/ for a caller who gets the
+  // shared version.
   string path = 3;
   int32 width = 4;
   int32 height = 5;
@@ -207,6 +273,13 @@ message GetEventFilesResponse {
   repeated PostEventJob jobs = 4;
   // When the URLs expire, RFC 3339. Empty when there are none.
   string expires = 5;
+  // Whether the files are of the event's shared version, see
+  // SharedVersionState. While it is pending there are no files, and jobs
+  // holds the build of the shared version.
+  SharedVersionState shared_version = 6;
+  // The revision of the shared version the files are of; zero unless
+  // shared_version is ready.
+  int32 shared_version_revision = 7;
 }
 
 message GetMasterURLsRequest {
@@ -246,7 +319,9 @@ message FullLengthFile {
   EventFile file = 1;
   // "master" for a remux of the phone's master, "archive" for
   // the archive joined across reconnects, "aired" for the
-  // customers' file joined from the aired copies across every cut.
+  // customers' file joined from the aired copies across every cut,
+  // "shared" for the shared version's file, joined across every redaction
+  // and reconnect.
   string source = 2;
   // The upload ID of the master it was made from.
   string master_upload_id = 3;
@@ -259,6 +334,30 @@ message FullLengthFile {
   // Set when the newest master couldn't be used and the file was made from
   // the archive instead, saying why.
   string master_rejected = 7;
+  // For a file of the shared version, the program-date-time at its start,
+  // RFC 3339 with microseconds; empty for any other file.
+  string start = 8;
+  // For a file of the shared version, every place it jumps on the
+  // program-date-time timeline, in file order: at each redaction it cuts
+  // out, and at each outage between connections. Between two cuts an
+  // offset into the file maps to start plus the offset plus the length of
+  // every cut before it. Empty for any other file.
+  repeated FileCut cuts = 9;
+}
+
+// FileCut is a place where a file leaves out a stretch of the
+// program-date-time timeline: what comes before it in the file was recorded
+// before start, what comes after it from end on.
+message FileCut {
+  // Where in the file the cut is, in milliseconds from its start.
+  int64 offset_ms = 1;
+  // The stretch left out, RFC 3339 with microseconds: start is included,
+  // end is not.
+  string start = 2;
+  string end = 3;
+  // The stretch is redacted, and the file has a chapter marker at the cut
+  // naming it; otherwise it is an outage between connections.
+  bool redaction = 4;
 }
 
 // Preview is a sprite of thumbnails for looking through an event, on the
@@ -308,8 +407,10 @@ enum PostEventJobState {
 
 message PostEventJob {
   // "full_mp4", "preview", "backup_splice", "segment_recording", which
-  // cuts an uploaded recording into its event's audio track, or
-  // "aired_mp4", the customers' full-length file.
+  // cuts an uploaded recording into its event's audio track,
+  // "aired_mp4", the customers' full-length file, "shared_version", a
+  // build of the shared version, or "shared_mp4", the shared version's
+  // full-length file.
   string kind = 1;
   PostEventJobState state = 2;
   // The upload ID of the master or the recording the job works from, if

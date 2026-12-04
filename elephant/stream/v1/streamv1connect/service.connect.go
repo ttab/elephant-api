@@ -64,6 +64,21 @@ const (
 	// ControlServiceSetEventTitleProcedure is the fully-qualified name of the ControlService's
 	// SetEventTitle RPC.
 	ControlServiceSetEventTitleProcedure = "/elephant.stream.v1.ControlService/SetEventTitle"
+	// ControlServiceSetEventACLProcedure is the fully-qualified name of the ControlService's
+	// SetEventACL RPC.
+	ControlServiceSetEventACLProcedure = "/elephant.stream.v1.ControlService/SetEventACL"
+	// ControlServiceRedactStretchProcedure is the fully-qualified name of the ControlService's
+	// RedactStretch RPC.
+	ControlServiceRedactStretchProcedure = "/elephant.stream.v1.ControlService/RedactStretch"
+	// ControlServiceLiftRedactionProcedure is the fully-qualified name of the ControlService's
+	// LiftRedaction RPC.
+	ControlServiceLiftRedactionProcedure = "/elephant.stream.v1.ControlService/LiftRedaction"
+	// ControlServiceAdjustRedactionsProcedure is the fully-qualified name of the ControlService's
+	// AdjustRedactions RPC.
+	ControlServiceAdjustRedactionsProcedure = "/elephant.stream.v1.ControlService/AdjustRedactions"
+	// ControlServiceListRedactionsProcedure is the fully-qualified name of the ControlService's
+	// ListRedactions RPC.
+	ControlServiceListRedactionsProcedure = "/elephant.stream.v1.ControlService/ListRedactions"
 )
 
 // ControlServiceClient is a client for the elephant.stream.v1.ControlService service.
@@ -79,25 +94,37 @@ type ControlServiceClient interface {
 	// assignment was force-stopped after the token was minted, see
 	// FinishEvent. Any other caller needs write permission on the planning
 	// document in the repository.
+	//
+	// The event's access, see EventAccess, is what the request's access
+	// says, or the access of the event named by predecessor_id as it stands
+	// when the event is created, or else the shared shape: planning_access
+	// on and no acl entries. A client must read the access back from the
+	// returned event before showing it as private, as a server that predates
+	// the access fields ignores them and creates a shared event. Refused with
+	// invalid_argument for an access whose acl is invalid (see EventAccess),
+	// for a predecessor_id together with access, and for a predecessor that
+	// isn't an event of the same planning document and assignment created by
+	// the same subject, or that is deleted. Refused with failed_precondition when on_air is set
+	// and the event's access, sent or inherited, has planning_access off.
 	CreateEvent(context.Context, *connect.Request[v1.CreateEventRequest]) (*connect.Response[v1.CreateEventResponse], error)
-	// GetEvent returns an event's current state. Allowed to its creator, to a
-	// token bound to its planning document, to stream_admin, and to anyone
-	// the repository lets read the planning document.
+	// GetEvent returns an event's current state. Allowed to the callers that
+	// may read the event, see EventAccess.
 	GetEvent(context.Context, *connect.Request[v1.GetEventRequest]) (*connect.Response[v1.GetEventResponse], error)
 	// ListEvents lists the events of a planning document, or of one
-	// assignment of it, newest first, in pages. Allowed to a token bound to
-	// the planning document (only for its assignment when it names one), to
-	// stream_admin, and to anyone the repository lets read the planning
-	// document. Anyone else gets only the events they created themselves,
-	// which GetEvent would show them anyway: the list never tells a caller
-	// who can't read the document about anyone else's events.
+	// assignment of it, newest first, in pages. It lists only the events the
+	// caller may read, see EventAccess: the events they created, the events
+	// whose acl grants them or one of their units, and the events with
+	// planning_access on when the repository lets them read the planning
+	// document. A token bound to the planning document counts as able to
+	// read it, and lists only its assignment when it names one; stream_admin
+	// lists every event. There is no listing of the events shared with a
+	// caller across planning documents.
 	ListEvents(context.Context, *connect.Request[v1.ListEventsRequest]) (*connect.Response[v1.ListEventsResponse], error)
 	// FinishEvent ends an event explicitly. A live event moves to finalising
 	// and its post-event jobs are queued; an event that never went live is
 	// finalised at once. Refused while a publisher is still connected, unless
-	// force is set. Allowed to its creator, to a token bound to its planning
-	// document, to stream_admin, and to anyone the repository lets write the
-	// planning document.
+	// force is set. Allowed to the callers that may write the event, see
+	// EventAccess.
 	//
 	// With force, the event is finished whether or not the phone is still
 	// connected, and the phone is disconnected. Until another event is
@@ -149,11 +176,13 @@ type ControlServiceClient interface {
 	//
 	// Allowed to a token bound to the event's planning document (and to its
 	// assignment when the token names one), the reporter's app, and to anyone
-	// the repository lets write the planning document. Refused for an
-	// uploaded recording, and putting an event that has finished on air is
-	// refused too: an event's last period ends with it. Putting an event on
-	// air is refused unless its publishing is consent or public, see
-	// SetPublishing.
+	// the repository lets write the planning document, provided they may
+	// see the event, see EventAccess; a caller who can't gets not_found.
+	// Refused for an uploaded recording, and putting an event that has
+	// finished on air is refused too: an event's last period ends with it.
+	// Putting an event on air is refused unless its publishing is consent or
+	// public, see SetPublishing, and refused with failed_precondition unless
+	// its planning_access is on: a private event never goes on air.
 	SetOnAir(context.Context, *connect.Request[v1.SetOnAirRequest]) (*connect.Response[v1.SetOnAirResponse], error)
 	// PullAiredStretch takes a stretch of an event back from customers
 	// after the fact: the aired copies that overlap it are removed from the
@@ -162,7 +191,8 @@ type ControlServiceClient interface {
 	// the stretch is aired again. The customers' full-length file is made
 	// again without it. The editorial archive is untouched. Allowed to
 	// stream_admin and to anyone the repository lets write the planning
-	// document, never to a document-bound token.
+	// document who may see the event, see EventAccess, never to a
+	// document-bound token.
 	PullAiredStretch(context.Context, *connect.Request[v1.PullAiredStretchRequest]) (*connect.Response[v1.PullAiredStretchResponse], error)
 	// SetPublishing records whether an event may be published to customers,
 	// as the reporter judged it, with who set it and when. Only an event
@@ -171,8 +201,8 @@ type ControlServiceClient interface {
 	// on air off it, and pulls everything it aired, as PullAiredStretch does
 	// over the whole event: what was pulled is never aired again, even if
 	// the event is made publishable later. Setting the publishing the event
-	// already has changes nothing. Allowed to the callers that may SetOnAir,
-	// for live and uploaded events alike.
+	// already has changes nothing. Allowed to the callers that may write the
+	// event, see EventAccess, for live and uploaded events alike.
 	SetPublishing(context.Context, *connect.Request[v1.SetPublishingRequest]) (*connect.Response[v1.SetPublishingResponse], error)
 	// SetEventTitle names an event, such as "Interview with the minister",
 	// for the newsroom to tell its recordings apart by, with who named it
@@ -181,6 +211,96 @@ type ControlServiceClient interface {
 	// removes the name. Setting the title the event already has changes
 	// nothing. Allowed to the callers that may FinishEvent.
 	SetEventTitle(context.Context, *connect.Request[v1.SetEventTitleRequest]) (*connect.Response[v1.SetEventTitleResponse], error)
+	// SetEventACL replaces an event's access, both its acl and its
+	// planning_access, see EventAccess, and returns the event. Only the
+	// event's creator may call it, from a session or from a token bound to
+	// the event's planning document (and assignment, when the token names
+	// one) whose subject is the creator, and stream_admin, for when the
+	// creator can't be reached: a desk can neither make someone's event
+	// private nor share it beyond the planning document. Anyone else who may
+	// see the event gets permission_denied, and anyone who may not,
+	// not_found.
+	//
+	// Refused with invalid_argument for an invalid acl, see EventAccess.
+	// Refused with failed_precondition when it would turn planning_access off
+	// while the event is on air, or while it has aired copies: withdrawing
+	// what customers can get is PullAiredStretch's or DeleteEvent's job.
+	// Once every aired stretch has been pulled the event can be made
+	// private; an on-air period that aired nothing doesn't prevent it.
+	//
+	// Taking access away takes effect at the next check, but is not
+	// retroactive: playback tokens already signed stay valid until they
+	// expire, clips already made stay, and a transcript or audio stream
+	// already open runs on. PlaybackService signs tokens for an event with
+	// planning_access off for at most 15 minutes, so a removal reaches a
+	// viewer within that. A change to the planning document's permissions in
+	// the repository takes effect within the service's permission cache
+	// lifetime, and a change to a person's units with their next token.
+	//
+	// Sharing an event that has redactions, see Redaction, starts building
+	// its shared version, which everyone but the owner and stream_admin gets
+	// from then on. The share takes effect at once: grantees see the event
+	// and its transcript, with the redacted stretches withheld, straight
+	// away, while its media reports the shared version as pending until the
+	// first build is complete, see SharedVersionState. Once an event has been
+	// shared it can never be redacted again, even after it is made private,
+	// since former grantees may still hold tokens, files and clips of it.
+	SetEventACL(context.Context, *connect.Request[v1.SetEventACLRequest]) (*connect.Response[v1.SetEventACLResponse], error)
+	// RedactStretch redacts a stretch of an event, see Redaction, and
+	// returns the redaction with the event. Only the event's owner, its
+	// creator, may call it, from a session or from a token bound to the
+	// event's planning document (and assignment, when the token names one)
+	// whose subject is the owner, and stream_admin. An event created with
+	// client credentials is owned by no person, so only stream_admin may
+	// redact it. Anyone else who may see the event gets permission_denied,
+	// and anyone who may not, not_found.
+	//
+	// Refused with invalid_argument unless end is after start. Refused with
+	// failed_precondition while the event is created or live, and for an
+	// event that is or has ever been shared, through an acl entry or
+	// planning_access, see Event.redactable: redacting happens before an
+	// event is shared, never after. An event created shared, which is every
+	// event created without access and every event that has been on air,
+	// can never be redacted.
+	RedactStretch(context.Context, *connect.Request[v1.RedactStretchRequest]) (*connect.Response[v1.RedactStretchResponse], error)
+	// LiftRedaction withdraws a redaction, revealing what it covered to
+	// everyone the event is shared with, except where other standing
+	// redactions still cover it. Allowed to the callers that may
+	// RedactStretch, with the same errors for anyone else, at any time,
+	// since lifting only reveals: on a shared event it rebuilds the shared
+	// version. Lifting a lifted redaction changes nothing; a redaction_id
+	// that isn't a redaction of the event is not_found.
+	LiftRedaction(context.Context, *connect.Request[v1.LiftRedactionRequest]) (*connect.Response[v1.LiftRedactionResponse], error)
+	// AdjustRedactions replaces standing redactions of an event with others
+	// in one change, such as splitting one redaction in two to reveal a
+	// stretch in its middle, or narrowing one at an edge. The redactions
+	// named in replace are lifted, and one redaction is made for each of
+	// ranges, which may be empty to lift alone. Allowed to the callers that
+	// may RedactStretch, with the same errors for anyone else.
+	//
+	// While the event is unshared, the new ranges may be anywhere, as for
+	// RedactStretch, and the same failed_precondition applies while it is
+	// created or live. Once the event has been shared, what is redacted may
+	// only shrink: every new range must lie within what the event's standing
+	// redactions, the replaced ones among them, cover at the moment of the
+	// call, or the request is refused with failed_precondition and nothing
+	// changes. The bound is what is redacted now, not what was redacted when
+	// the event was shared: a stretch lifted since may have been seen. On a
+	// shared event the change rebuilds the shared version.
+	//
+	// Refused with invalid_argument for a range whose end isn't after its
+	// start, for a replace naming anything but a standing redaction of the
+	// event, and for a request with neither replace nor ranges.
+	AdjustRedactions(context.Context, *connect.Request[v1.AdjustRedactionsRequest]) (*connect.Response[v1.AdjustRedactionsResponse], error)
+	// ListRedactions returns an event's redactions in time order: the
+	// standing ones, and with include_lifted the lifted ones too. It is the
+	// owner's view: the owner gets the original media and transcript, and
+	// shows each standing redaction collapsed and openable without lifting
+	// it. Allowed to the callers that may RedactStretch, with the same errors
+	// for anyone else; everyone else who may see the event gets the redacted
+	// stretches alone, from Event.redacted and the transcript's
+	// placeholders.
+	ListRedactions(context.Context, *connect.Request[v1.ListRedactionsRequest]) (*connect.Response[v1.ListRedactionsResponse], error)
 }
 
 // NewControlServiceClient constructs a client for the elephant.stream.v1.ControlService service. By
@@ -260,6 +380,36 @@ func NewControlServiceClient(httpClient connect.HTTPClient, baseURL string, opts
 			connect.WithSchema(controlServiceMethods.ByName("SetEventTitle")),
 			connect.WithClientOptions(opts...),
 		),
+		setEventACL: connect.NewClient[v1.SetEventACLRequest, v1.SetEventACLResponse](
+			httpClient,
+			baseURL+ControlServiceSetEventACLProcedure,
+			connect.WithSchema(controlServiceMethods.ByName("SetEventACL")),
+			connect.WithClientOptions(opts...),
+		),
+		redactStretch: connect.NewClient[v1.RedactStretchRequest, v1.RedactStretchResponse](
+			httpClient,
+			baseURL+ControlServiceRedactStretchProcedure,
+			connect.WithSchema(controlServiceMethods.ByName("RedactStretch")),
+			connect.WithClientOptions(opts...),
+		),
+		liftRedaction: connect.NewClient[v1.LiftRedactionRequest, v1.LiftRedactionResponse](
+			httpClient,
+			baseURL+ControlServiceLiftRedactionProcedure,
+			connect.WithSchema(controlServiceMethods.ByName("LiftRedaction")),
+			connect.WithClientOptions(opts...),
+		),
+		adjustRedactions: connect.NewClient[v1.AdjustRedactionsRequest, v1.AdjustRedactionsResponse](
+			httpClient,
+			baseURL+ControlServiceAdjustRedactionsProcedure,
+			connect.WithSchema(controlServiceMethods.ByName("AdjustRedactions")),
+			connect.WithClientOptions(opts...),
+		),
+		listRedactions: connect.NewClient[v1.ListRedactionsRequest, v1.ListRedactionsResponse](
+			httpClient,
+			baseURL+ControlServiceListRedactionsProcedure,
+			connect.WithSchema(controlServiceMethods.ByName("ListRedactions")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
@@ -276,6 +426,11 @@ type controlServiceClient struct {
 	pullAiredStretch *connect.Client[v1.PullAiredStretchRequest, v1.PullAiredStretchResponse]
 	setPublishing    *connect.Client[v1.SetPublishingRequest, v1.SetPublishingResponse]
 	setEventTitle    *connect.Client[v1.SetEventTitleRequest, v1.SetEventTitleResponse]
+	setEventACL      *connect.Client[v1.SetEventACLRequest, v1.SetEventACLResponse]
+	redactStretch    *connect.Client[v1.RedactStretchRequest, v1.RedactStretchResponse]
+	liftRedaction    *connect.Client[v1.LiftRedactionRequest, v1.LiftRedactionResponse]
+	adjustRedactions *connect.Client[v1.AdjustRedactionsRequest, v1.AdjustRedactionsResponse]
+	listRedactions   *connect.Client[v1.ListRedactionsRequest, v1.ListRedactionsResponse]
 }
 
 // CreateEvent calls elephant.stream.v1.ControlService.CreateEvent.
@@ -333,6 +488,31 @@ func (c *controlServiceClient) SetEventTitle(ctx context.Context, req *connect.R
 	return c.setEventTitle.CallUnary(ctx, req)
 }
 
+// SetEventACL calls elephant.stream.v1.ControlService.SetEventACL.
+func (c *controlServiceClient) SetEventACL(ctx context.Context, req *connect.Request[v1.SetEventACLRequest]) (*connect.Response[v1.SetEventACLResponse], error) {
+	return c.setEventACL.CallUnary(ctx, req)
+}
+
+// RedactStretch calls elephant.stream.v1.ControlService.RedactStretch.
+func (c *controlServiceClient) RedactStretch(ctx context.Context, req *connect.Request[v1.RedactStretchRequest]) (*connect.Response[v1.RedactStretchResponse], error) {
+	return c.redactStretch.CallUnary(ctx, req)
+}
+
+// LiftRedaction calls elephant.stream.v1.ControlService.LiftRedaction.
+func (c *controlServiceClient) LiftRedaction(ctx context.Context, req *connect.Request[v1.LiftRedactionRequest]) (*connect.Response[v1.LiftRedactionResponse], error) {
+	return c.liftRedaction.CallUnary(ctx, req)
+}
+
+// AdjustRedactions calls elephant.stream.v1.ControlService.AdjustRedactions.
+func (c *controlServiceClient) AdjustRedactions(ctx context.Context, req *connect.Request[v1.AdjustRedactionsRequest]) (*connect.Response[v1.AdjustRedactionsResponse], error) {
+	return c.adjustRedactions.CallUnary(ctx, req)
+}
+
+// ListRedactions calls elephant.stream.v1.ControlService.ListRedactions.
+func (c *controlServiceClient) ListRedactions(ctx context.Context, req *connect.Request[v1.ListRedactionsRequest]) (*connect.Response[v1.ListRedactionsResponse], error) {
+	return c.listRedactions.CallUnary(ctx, req)
+}
+
 // ControlServiceHandler is an implementation of the elephant.stream.v1.ControlService service.
 type ControlServiceHandler interface {
 	// CreateEvent registers a live event for a planning assignment and issues
@@ -346,25 +526,37 @@ type ControlServiceHandler interface {
 	// assignment was force-stopped after the token was minted, see
 	// FinishEvent. Any other caller needs write permission on the planning
 	// document in the repository.
+	//
+	// The event's access, see EventAccess, is what the request's access
+	// says, or the access of the event named by predecessor_id as it stands
+	// when the event is created, or else the shared shape: planning_access
+	// on and no acl entries. A client must read the access back from the
+	// returned event before showing it as private, as a server that predates
+	// the access fields ignores them and creates a shared event. Refused with
+	// invalid_argument for an access whose acl is invalid (see EventAccess),
+	// for a predecessor_id together with access, and for a predecessor that
+	// isn't an event of the same planning document and assignment created by
+	// the same subject, or that is deleted. Refused with failed_precondition when on_air is set
+	// and the event's access, sent or inherited, has planning_access off.
 	CreateEvent(context.Context, *connect.Request[v1.CreateEventRequest]) (*connect.Response[v1.CreateEventResponse], error)
-	// GetEvent returns an event's current state. Allowed to its creator, to a
-	// token bound to its planning document, to stream_admin, and to anyone
-	// the repository lets read the planning document.
+	// GetEvent returns an event's current state. Allowed to the callers that
+	// may read the event, see EventAccess.
 	GetEvent(context.Context, *connect.Request[v1.GetEventRequest]) (*connect.Response[v1.GetEventResponse], error)
 	// ListEvents lists the events of a planning document, or of one
-	// assignment of it, newest first, in pages. Allowed to a token bound to
-	// the planning document (only for its assignment when it names one), to
-	// stream_admin, and to anyone the repository lets read the planning
-	// document. Anyone else gets only the events they created themselves,
-	// which GetEvent would show them anyway: the list never tells a caller
-	// who can't read the document about anyone else's events.
+	// assignment of it, newest first, in pages. It lists only the events the
+	// caller may read, see EventAccess: the events they created, the events
+	// whose acl grants them or one of their units, and the events with
+	// planning_access on when the repository lets them read the planning
+	// document. A token bound to the planning document counts as able to
+	// read it, and lists only its assignment when it names one; stream_admin
+	// lists every event. There is no listing of the events shared with a
+	// caller across planning documents.
 	ListEvents(context.Context, *connect.Request[v1.ListEventsRequest]) (*connect.Response[v1.ListEventsResponse], error)
 	// FinishEvent ends an event explicitly. A live event moves to finalising
 	// and its post-event jobs are queued; an event that never went live is
 	// finalised at once. Refused while a publisher is still connected, unless
-	// force is set. Allowed to its creator, to a token bound to its planning
-	// document, to stream_admin, and to anyone the repository lets write the
-	// planning document.
+	// force is set. Allowed to the callers that may write the event, see
+	// EventAccess.
 	//
 	// With force, the event is finished whether or not the phone is still
 	// connected, and the phone is disconnected. Until another event is
@@ -416,11 +608,13 @@ type ControlServiceHandler interface {
 	//
 	// Allowed to a token bound to the event's planning document (and to its
 	// assignment when the token names one), the reporter's app, and to anyone
-	// the repository lets write the planning document. Refused for an
-	// uploaded recording, and putting an event that has finished on air is
-	// refused too: an event's last period ends with it. Putting an event on
-	// air is refused unless its publishing is consent or public, see
-	// SetPublishing.
+	// the repository lets write the planning document, provided they may
+	// see the event, see EventAccess; a caller who can't gets not_found.
+	// Refused for an uploaded recording, and putting an event that has
+	// finished on air is refused too: an event's last period ends with it.
+	// Putting an event on air is refused unless its publishing is consent or
+	// public, see SetPublishing, and refused with failed_precondition unless
+	// its planning_access is on: a private event never goes on air.
 	SetOnAir(context.Context, *connect.Request[v1.SetOnAirRequest]) (*connect.Response[v1.SetOnAirResponse], error)
 	// PullAiredStretch takes a stretch of an event back from customers
 	// after the fact: the aired copies that overlap it are removed from the
@@ -429,7 +623,8 @@ type ControlServiceHandler interface {
 	// the stretch is aired again. The customers' full-length file is made
 	// again without it. The editorial archive is untouched. Allowed to
 	// stream_admin and to anyone the repository lets write the planning
-	// document, never to a document-bound token.
+	// document who may see the event, see EventAccess, never to a
+	// document-bound token.
 	PullAiredStretch(context.Context, *connect.Request[v1.PullAiredStretchRequest]) (*connect.Response[v1.PullAiredStretchResponse], error)
 	// SetPublishing records whether an event may be published to customers,
 	// as the reporter judged it, with who set it and when. Only an event
@@ -438,8 +633,8 @@ type ControlServiceHandler interface {
 	// on air off it, and pulls everything it aired, as PullAiredStretch does
 	// over the whole event: what was pulled is never aired again, even if
 	// the event is made publishable later. Setting the publishing the event
-	// already has changes nothing. Allowed to the callers that may SetOnAir,
-	// for live and uploaded events alike.
+	// already has changes nothing. Allowed to the callers that may write the
+	// event, see EventAccess, for live and uploaded events alike.
 	SetPublishing(context.Context, *connect.Request[v1.SetPublishingRequest]) (*connect.Response[v1.SetPublishingResponse], error)
 	// SetEventTitle names an event, such as "Interview with the minister",
 	// for the newsroom to tell its recordings apart by, with who named it
@@ -448,6 +643,96 @@ type ControlServiceHandler interface {
 	// removes the name. Setting the title the event already has changes
 	// nothing. Allowed to the callers that may FinishEvent.
 	SetEventTitle(context.Context, *connect.Request[v1.SetEventTitleRequest]) (*connect.Response[v1.SetEventTitleResponse], error)
+	// SetEventACL replaces an event's access, both its acl and its
+	// planning_access, see EventAccess, and returns the event. Only the
+	// event's creator may call it, from a session or from a token bound to
+	// the event's planning document (and assignment, when the token names
+	// one) whose subject is the creator, and stream_admin, for when the
+	// creator can't be reached: a desk can neither make someone's event
+	// private nor share it beyond the planning document. Anyone else who may
+	// see the event gets permission_denied, and anyone who may not,
+	// not_found.
+	//
+	// Refused with invalid_argument for an invalid acl, see EventAccess.
+	// Refused with failed_precondition when it would turn planning_access off
+	// while the event is on air, or while it has aired copies: withdrawing
+	// what customers can get is PullAiredStretch's or DeleteEvent's job.
+	// Once every aired stretch has been pulled the event can be made
+	// private; an on-air period that aired nothing doesn't prevent it.
+	//
+	// Taking access away takes effect at the next check, but is not
+	// retroactive: playback tokens already signed stay valid until they
+	// expire, clips already made stay, and a transcript or audio stream
+	// already open runs on. PlaybackService signs tokens for an event with
+	// planning_access off for at most 15 minutes, so a removal reaches a
+	// viewer within that. A change to the planning document's permissions in
+	// the repository takes effect within the service's permission cache
+	// lifetime, and a change to a person's units with their next token.
+	//
+	// Sharing an event that has redactions, see Redaction, starts building
+	// its shared version, which everyone but the owner and stream_admin gets
+	// from then on. The share takes effect at once: grantees see the event
+	// and its transcript, with the redacted stretches withheld, straight
+	// away, while its media reports the shared version as pending until the
+	// first build is complete, see SharedVersionState. Once an event has been
+	// shared it can never be redacted again, even after it is made private,
+	// since former grantees may still hold tokens, files and clips of it.
+	SetEventACL(context.Context, *connect.Request[v1.SetEventACLRequest]) (*connect.Response[v1.SetEventACLResponse], error)
+	// RedactStretch redacts a stretch of an event, see Redaction, and
+	// returns the redaction with the event. Only the event's owner, its
+	// creator, may call it, from a session or from a token bound to the
+	// event's planning document (and assignment, when the token names one)
+	// whose subject is the owner, and stream_admin. An event created with
+	// client credentials is owned by no person, so only stream_admin may
+	// redact it. Anyone else who may see the event gets permission_denied,
+	// and anyone who may not, not_found.
+	//
+	// Refused with invalid_argument unless end is after start. Refused with
+	// failed_precondition while the event is created or live, and for an
+	// event that is or has ever been shared, through an acl entry or
+	// planning_access, see Event.redactable: redacting happens before an
+	// event is shared, never after. An event created shared, which is every
+	// event created without access and every event that has been on air,
+	// can never be redacted.
+	RedactStretch(context.Context, *connect.Request[v1.RedactStretchRequest]) (*connect.Response[v1.RedactStretchResponse], error)
+	// LiftRedaction withdraws a redaction, revealing what it covered to
+	// everyone the event is shared with, except where other standing
+	// redactions still cover it. Allowed to the callers that may
+	// RedactStretch, with the same errors for anyone else, at any time,
+	// since lifting only reveals: on a shared event it rebuilds the shared
+	// version. Lifting a lifted redaction changes nothing; a redaction_id
+	// that isn't a redaction of the event is not_found.
+	LiftRedaction(context.Context, *connect.Request[v1.LiftRedactionRequest]) (*connect.Response[v1.LiftRedactionResponse], error)
+	// AdjustRedactions replaces standing redactions of an event with others
+	// in one change, such as splitting one redaction in two to reveal a
+	// stretch in its middle, or narrowing one at an edge. The redactions
+	// named in replace are lifted, and one redaction is made for each of
+	// ranges, which may be empty to lift alone. Allowed to the callers that
+	// may RedactStretch, with the same errors for anyone else.
+	//
+	// While the event is unshared, the new ranges may be anywhere, as for
+	// RedactStretch, and the same failed_precondition applies while it is
+	// created or live. Once the event has been shared, what is redacted may
+	// only shrink: every new range must lie within what the event's standing
+	// redactions, the replaced ones among them, cover at the moment of the
+	// call, or the request is refused with failed_precondition and nothing
+	// changes. The bound is what is redacted now, not what was redacted when
+	// the event was shared: a stretch lifted since may have been seen. On a
+	// shared event the change rebuilds the shared version.
+	//
+	// Refused with invalid_argument for a range whose end isn't after its
+	// start, for a replace naming anything but a standing redaction of the
+	// event, and for a request with neither replace nor ranges.
+	AdjustRedactions(context.Context, *connect.Request[v1.AdjustRedactionsRequest]) (*connect.Response[v1.AdjustRedactionsResponse], error)
+	// ListRedactions returns an event's redactions in time order: the
+	// standing ones, and with include_lifted the lifted ones too. It is the
+	// owner's view: the owner gets the original media and transcript, and
+	// shows each standing redaction collapsed and openable without lifting
+	// it. Allowed to the callers that may RedactStretch, with the same errors
+	// for anyone else; everyone else who may see the event gets the redacted
+	// stretches alone, from Event.redacted and the transcript's
+	// placeholders.
+	ListRedactions(context.Context, *connect.Request[v1.ListRedactionsRequest]) (*connect.Response[v1.ListRedactionsResponse], error)
 }
 
 // NewControlServiceHandler builds an HTTP handler from the service implementation. It returns the
@@ -523,6 +808,36 @@ func NewControlServiceHandler(svc ControlServiceHandler, opts ...connect.Handler
 		connect.WithSchema(controlServiceMethods.ByName("SetEventTitle")),
 		connect.WithHandlerOptions(opts...),
 	)
+	controlServiceSetEventACLHandler := connect.NewUnaryHandler(
+		ControlServiceSetEventACLProcedure,
+		svc.SetEventACL,
+		connect.WithSchema(controlServiceMethods.ByName("SetEventACL")),
+		connect.WithHandlerOptions(opts...),
+	)
+	controlServiceRedactStretchHandler := connect.NewUnaryHandler(
+		ControlServiceRedactStretchProcedure,
+		svc.RedactStretch,
+		connect.WithSchema(controlServiceMethods.ByName("RedactStretch")),
+		connect.WithHandlerOptions(opts...),
+	)
+	controlServiceLiftRedactionHandler := connect.NewUnaryHandler(
+		ControlServiceLiftRedactionProcedure,
+		svc.LiftRedaction,
+		connect.WithSchema(controlServiceMethods.ByName("LiftRedaction")),
+		connect.WithHandlerOptions(opts...),
+	)
+	controlServiceAdjustRedactionsHandler := connect.NewUnaryHandler(
+		ControlServiceAdjustRedactionsProcedure,
+		svc.AdjustRedactions,
+		connect.WithSchema(controlServiceMethods.ByName("AdjustRedactions")),
+		connect.WithHandlerOptions(opts...),
+	)
+	controlServiceListRedactionsHandler := connect.NewUnaryHandler(
+		ControlServiceListRedactionsProcedure,
+		svc.ListRedactions,
+		connect.WithSchema(controlServiceMethods.ByName("ListRedactions")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/elephant.stream.v1.ControlService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case ControlServiceCreateEventProcedure:
@@ -547,6 +862,16 @@ func NewControlServiceHandler(svc ControlServiceHandler, opts ...connect.Handler
 			controlServiceSetPublishingHandler.ServeHTTP(w, r)
 		case ControlServiceSetEventTitleProcedure:
 			controlServiceSetEventTitleHandler.ServeHTTP(w, r)
+		case ControlServiceSetEventACLProcedure:
+			controlServiceSetEventACLHandler.ServeHTTP(w, r)
+		case ControlServiceRedactStretchProcedure:
+			controlServiceRedactStretchHandler.ServeHTTP(w, r)
+		case ControlServiceLiftRedactionProcedure:
+			controlServiceLiftRedactionHandler.ServeHTTP(w, r)
+		case ControlServiceAdjustRedactionsProcedure:
+			controlServiceAdjustRedactionsHandler.ServeHTTP(w, r)
+		case ControlServiceListRedactionsProcedure:
+			controlServiceListRedactionsHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -598,4 +923,24 @@ func (UnimplementedControlServiceHandler) SetPublishing(context.Context, *connec
 
 func (UnimplementedControlServiceHandler) SetEventTitle(context.Context, *connect.Request[v1.SetEventTitleRequest]) (*connect.Response[v1.SetEventTitleResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("elephant.stream.v1.ControlService.SetEventTitle is not implemented"))
+}
+
+func (UnimplementedControlServiceHandler) SetEventACL(context.Context, *connect.Request[v1.SetEventACLRequest]) (*connect.Response[v1.SetEventACLResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("elephant.stream.v1.ControlService.SetEventACL is not implemented"))
+}
+
+func (UnimplementedControlServiceHandler) RedactStretch(context.Context, *connect.Request[v1.RedactStretchRequest]) (*connect.Response[v1.RedactStretchResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("elephant.stream.v1.ControlService.RedactStretch is not implemented"))
+}
+
+func (UnimplementedControlServiceHandler) LiftRedaction(context.Context, *connect.Request[v1.LiftRedactionRequest]) (*connect.Response[v1.LiftRedactionResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("elephant.stream.v1.ControlService.LiftRedaction is not implemented"))
+}
+
+func (UnimplementedControlServiceHandler) AdjustRedactions(context.Context, *connect.Request[v1.AdjustRedactionsRequest]) (*connect.Response[v1.AdjustRedactionsResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("elephant.stream.v1.ControlService.AdjustRedactions is not implemented"))
+}
+
+func (UnimplementedControlServiceHandler) ListRedactions(context.Context, *connect.Request[v1.ListRedactionsRequest]) (*connect.Response[v1.ListRedactionsResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("elephant.stream.v1.ControlService.ListRedactions is not implemented"))
 }

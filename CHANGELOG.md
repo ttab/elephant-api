@@ -4,6 +4,47 @@ Everything from v0.25.0 onwards is documented here; earlier releases are not
 reconstructed. The entries are derived from the release tags, and the linked
 pull requests hold the detail.
 
+## [v0.34.2] - Unreleased
+
+**Stream, event access:** an event can be kept private to its creator, or
+shared with chosen colleagues and units, rather than always following its
+planning document. `EventAccess` holds `acl`, a list of `ACLEntry` grants
+(a `core://user/` or `core://unit/` URI with `r` and `w`; at most 10, no
+duplicates, never the creator), and `planning_access`, whether the event is
+shared with the planning document; the creator always has `r` and `w`.
+`CreateEventRequest` and `CreateRecordingRequest` gain an optional
+`access`, without which an event is shared as today. `CreateEventRequest`
+gains `predecessor_id`, so a successor event keeps its predecessor's
+access; it is refused together with `access`. `Event` gains `acl` and
+`planning_access`, and `ControlService` gains `SetEventACL`, for the
+creator (also from a bound token) and `stream_admin`. A private event never
+goes on air, and `SetEventACL` refuses to make an event private while it is
+on air or has aired copies. A client must read the access back from the
+returned `Event` before showing an event as private. The access rules of
+`ControlService`, `PlaybackService`, `ClipService` and `AudioService` are
+now documented in terms of the event's access; a master or recording upload
+also needs write on its event; and playback, download, clip and master URLs
+for an event with `planning_access` off live at most 15 minutes, whatever
+`ttl_seconds` asks for.
+
+**Stream, redactions:** an event's owner can hide stretches of it from
+everyone it is shared with. `ControlService` gains `RedactStretch`,
+`LiftRedaction`, `AdjustRedactions` and `ListRedactions`, for the owner and
+`stream_admin` only. Redacting is refused with `failed_precondition` until
+an event has ended and once it has ever been shared (`Event.redactable`);
+after sharing, `AdjustRedactions` may only shrink what is redacted. `Event`
+gains `redacted`, `shared_version` and `shared_version_revision`. Everyone
+else gets a shared version under `/v/{event}/`, reported as
+`SHARED_VERSION_STATE_PENDING` on `GetPlaybackURLs`, `GetDownloadURLs` and
+`GetEventFiles` until it is built, while a clip of it waits with
+`Clip.waiting_for_shared_version`: clients need a "preparing" state. Their `GetDownloadURLs` paths are the shared version's own,
+`full/v{revision}.mp4`, `clips/v{revision}/{start}-{end}.mp4` and
+`preview/v{revision}/…`. Its files carry `FileCut` cut lists, transcript
+reads replace redacted words with a `RedactionPlaceholder` (`redacted`),
+and the owner's reads list `redactions`. For an event with redactions, `GetMasterURLs` is
+the owner's and `stream_admin`'s only, and so is `StreamAudio` besides
+`stream_audio_read` services.
+
 ## [v0.34.1] - 2026-12-04
 
 **Collab, freeze reasons:** a session a freeze ended now says who froze
