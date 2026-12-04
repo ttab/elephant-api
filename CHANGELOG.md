@@ -4,6 +4,15 @@ Everything from v0.25.0 onwards is documented here; earlier releases are not
 reconstructed. The entries are derived from the release tags, and the linked
 pull requests hold the detail.
 
+## [v0.34.1] - 2026-12-04
+
+**Collab, freeze reasons:** a session a freeze ended now says who froze
+the document and why. `SessionEnded` gains `freeze`, a `SessionFreeze`
+carrying the frozen `version`, `frozen_by` and the `statuses` the
+publish set, such as `usable` or `withheld`, when `close_reason` is
+`frozen`. `FrozenState` gains `statuses` and, for a document the service
+froze on subscribe, the `workflow_state` that made it.
+
 ## [v0.34.0] - 2026-12-04
 
 **Breaking (user API):** the inbox leaves `elephant.user.Messages`:
