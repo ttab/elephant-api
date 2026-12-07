@@ -4,6 +4,13 @@ Everything from v0.25.0 onwards is documented here; earlier releases are not
 reconstructed. The entries are derived from the release tags, and the linked
 pull requests hold the detail.
 
+## Unreleased
+
+- Stream: the documentation of `ACLEntry.uri` and `EventAccess.acl` now
+  says what elephant-stream v1.2.1 accepts, any URI matched exactly against
+  the caller's `sub` and `units`, such as `keycloak://user/{id}`, rather than
+  only `core://user/` and `core://unit/`.
+
 ## [v0.34.2] - 2026-12-04
 
 **Stream, event access:** an event can be kept private to its creator, or

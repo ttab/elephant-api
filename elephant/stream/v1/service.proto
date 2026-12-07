@@ -366,9 +366,9 @@ enum SharedVersionState {
 // to every holder of that client's credentials.
 message EventAccess {
   // Further grantees, besides the creator. At most 10 entries, each naming
-  // a user, core://user/{sub}, or a unit, core://unit/{id}, at most once,
-  // never the creator, and with permissions out of "r" and "w", at least
-  // one. Anything else is refused with invalid_argument.
+  // a grantee URI at most once, never the creator, and with permissions out
+  // of "r" and "w", at least one. Anything else is refused with
+  // invalid_argument.
   repeated ACLEntry acl = 1;
   // Share the event with the planning document: everyone the repository
   // lets read or write the planning document may read or write the event.
@@ -379,9 +379,10 @@ message EventAccess {
 // ACLEntry grants a user or a unit permissions on an event, in the shape of
 // the repository's ACLEntry.
 message ACLEntry {
-  // The grantee: core://user/{sub}, matched against the subject of the
-  // caller's token, or core://unit/{id}, matched against the units it
-  // carries.
+  // The grantee: any URI, a scheme, ':' and something with no white space,
+  // matched exactly against the subject of the caller's token and against
+  // the units it carries, such as core://user/{id}, keycloak://user/{id} or
+  // core://unit/{id}.
   string uri = 1;
   // The permissions granted, "r" and "w"; "w" implies "r".
   repeated string permissions = 2;

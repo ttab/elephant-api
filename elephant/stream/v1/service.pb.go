@@ -705,9 +705,9 @@ func (x *RedactionRange) GetEnd() string {
 type EventAccess struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Further grantees, besides the creator. At most 10 entries, each naming
-	// a user, core://user/{sub}, or a unit, core://unit/{id}, at most once,
-	// never the creator, and with permissions out of "r" and "w", at least
-	// one. Anything else is refused with invalid_argument.
+	// a grantee URI at most once, never the creator, and with permissions out
+	// of "r" and "w", at least one. Anything else is refused with
+	// invalid_argument.
 	Acl []*ACLEntry `protobuf:"bytes,1,rep,name=acl,proto3" json:"acl,omitempty"`
 	// Share the event with the planning document: everyone the repository
 	// lets read or write the planning document may read or write the event.
@@ -765,9 +765,10 @@ func (x *EventAccess) GetPlanningAccess() bool {
 // the repository's ACLEntry.
 type ACLEntry struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// The grantee: core://user/{sub}, matched against the subject of the
-	// caller's token, or core://unit/{id}, matched against the units it
-	// carries.
+	// The grantee: any URI, a scheme, ':' and something with no white space,
+	// matched exactly against the subject of the caller's token and against
+	// the units it carries, such as core://user/{id}, keycloak://user/{id} or
+	// core://unit/{id}.
 	Uri string `protobuf:"bytes,1,opt,name=uri,proto3" json:"uri,omitempty"`
 	// The permissions granted, "r" and "w"; "w" implies "r".
 	Permissions   []string `protobuf:"bytes,2,rep,name=permissions,proto3" json:"permissions,omitempty"`
