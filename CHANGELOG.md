@@ -10,7 +10,7 @@ pull requests hold the detail.
   composite AKP key (`kty` `AKP`, `alg` `ML-DSA-65-ES256`, `pub` the
   base64url ML-DSA-65 public key followed by the P-256 point). An EC key
   still sets `kty`, `crv`, `x` and `y`. elephant-delegate binds tokens to
-  `ML-DSA-65-ES256` keys only.
+  `ML-DSA-65-ES256` keys only. (#104)
 - Stream: the documentation of `ACLEntry.uri` and `EventAccess.acl` now
   says what elephant-stream v1.2.1 accepts, any URI matched exactly against
   the caller's `sub` and `units`, such as `keycloak://user/{id}`, rather than
