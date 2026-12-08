@@ -4,7 +4,7 @@ Everything from v0.25.0 onwards is documented here; earlier releases are not
 reconstructed. The entries are derived from the release tags, and the linked
 pull requests hold the detail.
 
-## [v0.35.0] - Unreleased
+## [v0.35.0] - 2026-12-08
 
 **Breaking (user API):** `Comments` and `Configuration` leave
 `elephant.user`. They are now `elephant.user.v1.CommentsService` and
