@@ -4,7 +4,7 @@ Everything from v0.25.0 onwards is documented here; earlier releases are not
 reconstructed. The entries are derived from the release tags, and the linked
 pull requests hold the detail.
 
-## Unreleased
+## [v0.34.3] - 2026-12-08
 
 - Delegate: `PublicKey` gains `alg` and `pub`, so a device key can be a
   composite AKP key (`kty` `AKP`, `alg` `ML-DSA-65-ES256`, `pub` the
