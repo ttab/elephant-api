@@ -392,9 +392,9 @@ message HideMessageRequest {
 message HideMessageResponse {}
 
 // ConfigurationService manages the revisor schemas that the user service
-// validates settings documents and inbox messages against. Schemas are
-// grouped into config generations that are registered and switched
-// atomically.
+// validates settings documents, inbox messages and comments against.
+// Schemas are grouped into config generations that are registered and
+// switched atomically.
 service ConfigurationService {
   // Registers a new config generation. Registration is idempotent: a
   // generation containing the same set of schemas returns the already
