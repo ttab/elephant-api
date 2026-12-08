@@ -4,6 +4,22 @@ Everything from v0.25.0 onwards is documented here; earlier releases are not
 reconstructed. The entries are derived from the release tags, and the linked
 pull requests hold the detail.
 
+## [v0.35.0] - Unreleased
+
+**Breaking (user API):** `Comments` and `Configuration` leave
+`elephant.user`. They are now `elephant.user.v1.CommentsService` and
+`elephant.user.v1.ConfigurationService`, on Connect only, with the same
+RPCs, messages and field numbers, and `SchemaUsage` moves with them. The old
+package keeps `Settings` and `Messages`. Switch to `userv1connect`'s
+`NewCommentsServiceClient` and `NewConfigurationServiceClient` (and the
+matching handlers), served under `/elephant.user.v1.CommentsService/` and
+`/elephant.user.v1.ConfigurationService/`.
+
+Changes:
+
+- `Comments` and `Configuration` move from `elephant.user` to
+  `elephant.user.v1` as `CommentsService` and `ConfigurationService`. (#105)
+
 ## [v0.34.3] - 2026-12-08
 
 - Delegate: `PublicKey` gains `alg` and `pub`, so a device key can be a
