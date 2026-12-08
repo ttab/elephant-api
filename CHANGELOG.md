@@ -18,7 +18,7 @@ matching handlers), served under `/elephant.user.v1.CommentsService/` and
 Changes:
 
 - `Comments` and `Configuration` move from `elephant.user` to
-  `elephant.user.v1` as `CommentsService` and `ConfigurationService`.
+  `elephant.user.v1` as `CommentsService` and `ConfigurationService`. (#105)
 
 ## [v0.34.3] - 2026-12-08
 
