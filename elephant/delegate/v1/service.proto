@@ -76,15 +76,23 @@ message MintDocumentTokenResponse {
   string token_type = 3;
 }
 
-// PublicKey is an elliptic curve public key in JWK form (RFC 7517). Only P-256
-// keys are accepted.
+// PublicKey is a device public key in JWK form (RFC 7517). An AKP key (RFC
+// 9964) sets kty, alg and pub; an EC key sets kty, crv, x and y.
+// elephant-delegate binds tokens to composite ML-DSA-65 + ECDSA P-256 keys
+// only: kty "AKP" and alg "ML-DSA-65-ES256". It refuses EC keys.
 message PublicKey {
-  // Key type, "EC".
+  // Key type: "AKP", or "EC".
   string kty = 1;
-  // Curve, "P-256".
+  // Curve of an EC key, "P-256". Empty for an AKP key.
   string crv = 2;
-  // X coordinate, base64url without padding.
+  // X coordinate of an EC key, base64url without padding.
   string x = 3;
-  // Y coordinate, base64url without padding.
+  // Y coordinate of an EC key, base64url without padding.
   string y = 4;
+  // Algorithm of an AKP key, "ML-DSA-65-ES256". Empty for an EC key.
+  string alg = 5;
+  // Public key of an AKP key, base64url without padding: for
+  // ML-DSA-65-ES256 the 1952-byte ML-DSA-65 public key followed by the
+  // uncompressed P-256 point (04 || X || Y), 2017 bytes in all.
+  string pub = 6;
 }
