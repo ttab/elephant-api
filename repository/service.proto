@@ -99,6 +99,18 @@ service Documents {
   // documents: read the eventlog head, page through the listing until the
   // cursor is exhausted, then tail the eventlog from that head.
   rpc ListDocuments(ListDocumentsRequest) returns (ListDocumentsResponse);
+  // EvaluateSets evaluates the eventlog against document set specs, so
+  // that a caller can maintain persistent document sets without the
+  // repository holding any state for them. Each spec is evaluated as its
+  // principal, and the caller sends the full specs with every call. A
+  // spec's membership is the snapshot that ListDocuments gives for the
+  // same type, status, labels and principal, followed by the verdicts of
+  // this method from the eventlog head the snapshot started at.
+  //
+  // Requires the docset_evaluate scope. Every principal must be the
+  // caller's own subject or one of its units, unless the caller also has
+  // doc_read_all or doc_admin.
+  rpc EvaluateSets(EvaluateSetsRequest) returns (EvaluateSetsResponse);
 }
 
 service Schemas {
@@ -1586,6 +1598,19 @@ message ListDocumentsRequest {
   // documents, so a short page does not mean the listing is complete: only
   // an empty `next` does.
   int64 limit                              = 6;
+  // Principal lists the documents as the given grantee URI, such as a
+  // unit, rather than as the caller: a document is listed when the
+  // principal can read it. Scopes that let the caller read every
+  // document, doc_read_all and doc_admin, are not applied to a listing
+  // as a principal. Requires the docset_evaluate scope, and the principal
+  // must be the caller's own subject or one of its units, unless the
+  // caller also has doc_read_all or doc_admin.
+  string principal                         = 7;
+  // RequireBounded refuses the request with failed_precondition if a
+  // selector's type is not configured as a bounded collection. A sanity
+  // check for callers that hold whole listings in memory; listing an
+  // unbounded type is otherwise allowed.
+  bool require_bounded                     = 8;
 }
 
 message ListDocumentsSelector {
@@ -1601,6 +1626,12 @@ message ListDocumentsSelector {
   // type's negative checkpoint, such as "unpublished", requires
   // LIST_VERSION_CURRENT. Can not be combined with status.
   string workflow_checkpoint = 3;
+  // Labels narrows the selection to the documents that carry all the
+  // given labels. With a status the labels are those of the version the
+  // status head points at, whichever version is returned, and without one
+  // they are the labels of the current version. Can not be combined with
+  // workflow_checkpoint.
+  repeated string labels     = 4;
 }
 
 enum ListVersion {
@@ -1642,4 +1673,100 @@ message ListDocumentsItem {
   // so an item for the version a status head points at carries the current
   // version and heads alongside it.
   DocumentMeta meta               = 7;
+}
+
+message EvaluateSetsRequest {
+  // Specs are the document sets to evaluate, at least one and at most
+  // 1000. Verdicts are returned in the same order.
+  repeated DocumentSetSpec specs = 1;
+  // WaitMs is how long to wait for an event after the lowest `after`
+  // among the specs when there is none yet, in milliseconds. Capped by
+  // the server. Zero returns at once.
+  int64 wait_ms                  = 2;
+}
+
+message DocumentSetSpec {
+  // After is the ID of the last event that has been evaluated for the
+  // spec. Only events after it get verdicts for this spec. Every spec
+  // carries its own position, so that a set that has just been
+  // snapshotted can be evaluated in the same call as the sets that are
+  // already following the eventlog.
+  int64 after             = 1;
+  // Type of the documents in the set. Required.
+  string type             = 2;
+  // Labels that a document must all carry to be a member of the set. For
+  // a spec with a status they are the labels of the version the status
+  // head points at, otherwise those of the current version.
+  repeated string labels  = 3;
+  // Status makes the set track the version that the status head points
+  // at, rather than the current version. A document whose head for the
+  // status is missing or an unpublish (version -1) is not a member. The
+  // labels, timespans and subset of a member are then those of the
+  // version the head points at.
+  string status           = 4;
+  // Timespan is the inclusive time range that one of a document's
+  // timespans must overlap for it to be a member. Optional.
+  Timespan timespan       = 5;
+  // Subset is a list of newsdoc value extractors whose values are
+  // returned with each match. Optional.
+  repeated string subset  = 6;
+  // Principal is the grantee URI, such as a unit, that membership is
+  // evaluated as: a document is only a member if the principal can read
+  // it. Scopes that let the caller read every document are not applied.
+  // Required.
+  string principal        = 7;
+  // RequireBounded fails the spec, but not the rest of the request, if
+  // its type is not configured as a bounded collection.
+  bool require_bounded    = 8;
+}
+
+message EvaluateSetsResponse {
+  // Events are the events that verdicts were given for, in eventlog
+  // order. Events of types that no spec names are left out, and so are
+  // events emitted by restores, which are followed by a restore_finished
+  // event.
+  repeated EventlogItem events          = 1;
+  // Specs holds the evaluation of each spec in the request, in request
+  // order.
+  repeated DocumentSetEvaluation specs  = 2;
+  // Position is the ID of the last event that was considered, which can
+  // be past the last returned event, as events that no spec cares about
+  // are left out. After applying the verdicts a spec is at the higher of
+  // its `after` and the position.
+  int64 position                        = 3;
+}
+
+message DocumentSetEvaluation {
+  // Verdicts for the events after the spec's `after` that concern
+  // documents of the spec's type, in eventlog order.
+  repeated DocumentSetVerdict verdicts = 1;
+  // Error is set when the spec could not be evaluated. The spec has no
+  // verdicts then, and its position must not be advanced.
+  DocumentSetError error               = 2;
+}
+
+message DocumentSetVerdict {
+  // EventId is the ID of the event that the verdict is for.
+  int64 event_id                  = 1;
+  // Uuid of the document.
+  string uuid                     = 2;
+  // Match is true when the document is a member of the set after the
+  // event, false when it is not: removed if it was a member, absent if
+  // it was not.
+  bool match                      = 3;
+  // Version of the document that is a member: the current version, or
+  // for a spec with a status, the version the status head points at.
+  // Only set for a match.
+  int64 version                   = 4;
+  // Subset is the extracted subset of the member version. Only set for a
+  // match.
+  repeated ExtractedValues subset = 5;
+}
+
+message DocumentSetError {
+  // Code is the error code, using the same vocabulary as the RPC error
+  // codes, such as "failed_precondition".
+  string code    = 1;
+  // Message describes the error.
+  string message = 2;
 }

@@ -21,7 +21,7 @@ Consuming the Go code needs Go 1.27 or later.
 | **Spell** | `elephant.spell` | Spelling and language tooling. Check text and get suggestions, manage custom dictionaries (words and phrases) and pattern-matching rules. | [proto](spell/service.proto) |
 | **Replicant** | `elephant.replicant` | Document replication between repository instances. Configure replication targets that follow a source repository's event log and replicate documents onward. | [proto](replicant/service.proto) |
 | **User** | `elephant.user` | Per-user settings, messaging and document comments. Store user settings documents and key-value properties, push and poll user messages, and keep comment threads on repository documents. The target user is taken from the bearer token's `sub` claim. | [proto](user/service.proto) |
-| **Collab** | `elephant.collab.v1` | Collaborative editing. Materialize live Y.Doc state into repository versions, manage freezes and sketches, inspect and administer sessions, and edit live over the `Collaborate` stream. | [proto](elephant/collab/v1/service.proto) |
+| **Collab** | `elephant.collab.v1` | Collaborative editing. Materialize live Y.Doc state into repository versions, manage freezes and sketches, inspect and administer sessions, and edit live over the `Collaborate` stream (`CollaborationService`); poll persistent document sets, shared lists of the documents of a bounded type kept up to date by collab (`DocumentSetService`). | [protos](elephant/collab/v1/) |
 | **Tables** | `elephant.tables.v1` | Tabular data owned by documents: databases, schemas, rows and read-only SQL, live changes over `Watch`, snapshots and publications, imports, and a coarse event log. | [proto](elephant/tables/v1/service.proto) |
 | **Stream** | `elephant.stream.v1` | Live events and their media, served by elephant-stream. The event lifecycle (`ControlService`), signed playback URLs and downloads (`PlaybackService`), clips (`ClipService`), audio for transcription (`AudioService`), transcripts (`TranscriptService`), chunked uploads (`UploadService`) and the photo outbox (`PhotoService`). | [protos](elephant/stream/v1/) |
 | **Delegate** | `elephant.delegate.v1` | Tokens for the Elephant CMS app's native shell, served by elephant-delegate. Every token is derived from the caller's own and carries no more power than it. | [proto](elephant/delegate/v1/service.proto) |
@@ -120,6 +120,9 @@ connect-go's, there is no plain interface to adapt to, and a caller reads and
 writes `*connect.Request[T]` and `*connect.Response[T]` directly. The
 `Collaborate` stream is bidirectional, so a client for it needs an HTTP/2
 transport; the unary RPCs on the same service do not.
+`NewDocumentSetServiceClient` and `NewDocumentSetServiceHandler` are the same
+shape. `Poll` streams from the server only, so it works over HTTP/1.1 as well,
+and from a browser with connect-web.
 `elephant/user/v1/userv1connect` is the same shape, with
 `NewNotificationsServiceClient` and `NewNotificationsServiceHandler`, and
 `NewInboxServiceClient` and `NewInboxServiceHandler`.

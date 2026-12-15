@@ -116,6 +116,8 @@ const (
 	DocumentsGetSocketTokenProcedure = "/elephant.repository.Documents/GetSocketToken"
 	// DocumentsListDocumentsProcedure is the fully-qualified name of the Documents's ListDocuments RPC.
 	DocumentsListDocumentsProcedure = "/elephant.repository.Documents/ListDocuments"
+	// DocumentsEvaluateSetsProcedure is the fully-qualified name of the Documents's EvaluateSets RPC.
+	DocumentsEvaluateSetsProcedure = "/elephant.repository.Documents/EvaluateSets"
 	// SchemasRegisterGenerationProcedure is the fully-qualified name of the Schemas's
 	// RegisterGeneration RPC.
 	SchemasRegisterGenerationProcedure = "/elephant.repository.Schemas/RegisterGeneration"
@@ -278,6 +280,18 @@ type DocumentsClient interface {
 	// documents: read the eventlog head, page through the listing until the
 	// cursor is exhausted, then tail the eventlog from that head.
 	ListDocuments(context.Context, *connect.Request[repository.ListDocumentsRequest]) (*connect.Response[repository.ListDocumentsResponse], error)
+	// EvaluateSets evaluates the eventlog against document set specs, so
+	// that a caller can maintain persistent document sets without the
+	// repository holding any state for them. Each spec is evaluated as its
+	// principal, and the caller sends the full specs with every call. A
+	// spec's membership is the snapshot that ListDocuments gives for the
+	// same type, status, labels and principal, followed by the verdicts of
+	// this method from the eventlog head the snapshot started at.
+	//
+	// Requires the docset_evaluate scope. Every principal must be the
+	// caller's own subject or one of its units, unless the caller also has
+	// doc_read_all or doc_admin.
+	EvaluateSets(context.Context, *connect.Request[repository.EvaluateSetsRequest]) (*connect.Response[repository.EvaluateSetsResponse], error)
 }
 
 // NewDocumentsClient constructs a client for the elephant.repository.Documents service. By default,
@@ -489,6 +503,12 @@ func NewDocumentsClient(httpClient connect.HTTPClient, baseURL string, opts ...c
 			connect.WithSchema(documentsMethods.ByName("ListDocuments")),
 			connect.WithClientOptions(opts...),
 		),
+		evaluateSets: connect.NewClient[repository.EvaluateSetsRequest, repository.EvaluateSetsResponse](
+			httpClient,
+			baseURL+DocumentsEvaluateSetsProcedure,
+			connect.WithSchema(documentsMethods.ByName("EvaluateSets")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
@@ -527,6 +547,7 @@ type documentsClient struct {
 	getMatching            *connect.Client[repository.GetMatchingRequest, repository.GetMatchingResponse]
 	getSocketToken         *connect.Client[repository.GetSocketTokenRequest, repository.GetSocketTokenResponse]
 	listDocuments          *connect.Client[repository.ListDocumentsRequest, repository.ListDocumentsResponse]
+	evaluateSets           *connect.Client[repository.EvaluateSetsRequest, repository.EvaluateSetsResponse]
 }
 
 // Get calls elephant.repository.Documents.Get.
@@ -694,6 +715,11 @@ func (c *documentsClient) ListDocuments(ctx context.Context, req *connect.Reques
 	return c.listDocuments.CallUnary(ctx, req)
 }
 
+// EvaluateSets calls elephant.repository.Documents.EvaluateSets.
+func (c *documentsClient) EvaluateSets(ctx context.Context, req *connect.Request[repository.EvaluateSetsRequest]) (*connect.Response[repository.EvaluateSetsResponse], error) {
+	return c.evaluateSets.CallUnary(ctx, req)
+}
+
 // DocumentsHandler is an implementation of the elephant.repository.Documents service.
 type DocumentsHandler interface {
 	// Get retrieves a document version.
@@ -788,6 +814,18 @@ type DocumentsHandler interface {
 	// documents: read the eventlog head, page through the listing until the
 	// cursor is exhausted, then tail the eventlog from that head.
 	ListDocuments(context.Context, *connect.Request[repository.ListDocumentsRequest]) (*connect.Response[repository.ListDocumentsResponse], error)
+	// EvaluateSets evaluates the eventlog against document set specs, so
+	// that a caller can maintain persistent document sets without the
+	// repository holding any state for them. Each spec is evaluated as its
+	// principal, and the caller sends the full specs with every call. A
+	// spec's membership is the snapshot that ListDocuments gives for the
+	// same type, status, labels and principal, followed by the verdicts of
+	// this method from the eventlog head the snapshot started at.
+	//
+	// Requires the docset_evaluate scope. Every principal must be the
+	// caller's own subject or one of its units, unless the caller also has
+	// doc_read_all or doc_admin.
+	EvaluateSets(context.Context, *connect.Request[repository.EvaluateSetsRequest]) (*connect.Response[repository.EvaluateSetsResponse], error)
 }
 
 // NewDocumentsHandler builds an HTTP handler from the service implementation. It returns the path
@@ -995,6 +1033,12 @@ func NewDocumentsHandler(svc DocumentsHandler, opts ...connect.HandlerOption) (s
 		connect.WithSchema(documentsMethods.ByName("ListDocuments")),
 		connect.WithHandlerOptions(opts...),
 	)
+	documentsEvaluateSetsHandler := connect.NewUnaryHandler(
+		DocumentsEvaluateSetsProcedure,
+		svc.EvaluateSets,
+		connect.WithSchema(documentsMethods.ByName("EvaluateSets")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/elephant.repository.Documents/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case DocumentsGetProcedure:
@@ -1063,6 +1107,8 @@ func NewDocumentsHandler(svc DocumentsHandler, opts ...connect.HandlerOption) (s
 			documentsGetSocketTokenHandler.ServeHTTP(w, r)
 		case DocumentsListDocumentsProcedure:
 			documentsListDocumentsHandler.ServeHTTP(w, r)
+		case DocumentsEvaluateSetsProcedure:
+			documentsEvaluateSetsHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -1202,6 +1248,10 @@ func (UnimplementedDocumentsHandler) GetSocketToken(context.Context, *connect.Re
 
 func (UnimplementedDocumentsHandler) ListDocuments(context.Context, *connect.Request[repository.ListDocumentsRequest]) (*connect.Response[repository.ListDocumentsResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("elephant.repository.Documents.ListDocuments is not implemented"))
+}
+
+func (UnimplementedDocumentsHandler) EvaluateSets(context.Context, *connect.Request[repository.EvaluateSetsRequest]) (*connect.Response[repository.EvaluateSetsResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("elephant.repository.Documents.EvaluateSets is not implemented"))
 }
 
 // SchemasClient is a client for the elephant.repository.Schemas service.
