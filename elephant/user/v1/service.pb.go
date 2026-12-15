@@ -22,6 +22,68 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
+// SchemaUsage declares what a schema is used for. The values mirror the
+// ecosystem-wide schema usage categorisation; the user service only
+// accepts SCHEMA_USAGE_SETTINGS, SCHEMA_USAGE_INBOX and
+// SCHEMA_USAGE_COMMENTS.
+type SchemaUsage int32
+
+const (
+	SchemaUsage_SCHEMA_USAGE_UNSPECIFIED  SchemaUsage = 0
+	SchemaUsage_SCHEMA_USAGE_EDITORIAL    SchemaUsage = 1
+	SchemaUsage_SCHEMA_USAGE_DISTRIBUTION SchemaUsage = 2
+	SchemaUsage_SCHEMA_USAGE_SETTINGS     SchemaUsage = 3
+	SchemaUsage_SCHEMA_USAGE_INBOX        SchemaUsage = 4
+	SchemaUsage_SCHEMA_USAGE_COMMENTS     SchemaUsage = 5
+)
+
+// Enum value maps for SchemaUsage.
+var (
+	SchemaUsage_name = map[int32]string{
+		0: "SCHEMA_USAGE_UNSPECIFIED",
+		1: "SCHEMA_USAGE_EDITORIAL",
+		2: "SCHEMA_USAGE_DISTRIBUTION",
+		3: "SCHEMA_USAGE_SETTINGS",
+		4: "SCHEMA_USAGE_INBOX",
+		5: "SCHEMA_USAGE_COMMENTS",
+	}
+	SchemaUsage_value = map[string]int32{
+		"SCHEMA_USAGE_UNSPECIFIED":  0,
+		"SCHEMA_USAGE_EDITORIAL":    1,
+		"SCHEMA_USAGE_DISTRIBUTION": 2,
+		"SCHEMA_USAGE_SETTINGS":     3,
+		"SCHEMA_USAGE_INBOX":        4,
+		"SCHEMA_USAGE_COMMENTS":     5,
+	}
+)
+
+func (x SchemaUsage) Enum() *SchemaUsage {
+	p := new(SchemaUsage)
+	*p = x
+	return p
+}
+
+func (x SchemaUsage) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (SchemaUsage) Descriptor() protoreflect.EnumDescriptor {
+	return file_elephant_user_v1_service_proto_enumTypes[0].Descriptor()
+}
+
+func (SchemaUsage) Type() protoreflect.EnumType {
+	return &file_elephant_user_v1_service_proto_enumTypes[0]
+}
+
+func (x SchemaUsage) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use SchemaUsage.Descriptor instead.
+func (SchemaUsage) EnumDescriptor() ([]byte, []int) {
+	return file_elephant_user_v1_service_proto_rawDescGZIP(), []int{0}
+}
+
 // Notification is one row, identified by key and id. The same event under
 // several of the caller's keys is several rows with one event_uuid.
 type Notification struct {
@@ -1868,6 +1930,2114 @@ func (*HideMessageResponse) Descriptor() ([]byte, []int) {
 	return file_elephant_user_v1_service_proto_rawDescGZIP(), []int{28}
 }
 
+// ConfigGenerationSchema references a schema included in a generation.
+type ConfigGenerationSchema struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Name of the schema.
+	Name string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	// Version of the schema.
+	Version string `protobuf:"bytes,2,opt,name=version,proto3" json:"version,omitempty"`
+	// Spec is the JSON-encoded revisor constraint set. Optional when the
+	// (name, version) pair is already stored; when supplied for a stored
+	// schema it must match the stored spec.
+	Spec string `protobuf:"bytes,3,opt,name=spec,proto3" json:"spec,omitempty"`
+	// Usage the schema is accepted for.
+	Usage         SchemaUsage `protobuf:"varint,4,opt,name=usage,proto3,enum=elephant.user.v1.SchemaUsage" json:"usage,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ConfigGenerationSchema) Reset() {
+	*x = ConfigGenerationSchema{}
+	mi := &file_elephant_user_v1_service_proto_msgTypes[29]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ConfigGenerationSchema) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ConfigGenerationSchema) ProtoMessage() {}
+
+func (x *ConfigGenerationSchema) ProtoReflect() protoreflect.Message {
+	mi := &file_elephant_user_v1_service_proto_msgTypes[29]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ConfigGenerationSchema.ProtoReflect.Descriptor instead.
+func (*ConfigGenerationSchema) Descriptor() ([]byte, []int) {
+	return file_elephant_user_v1_service_proto_rawDescGZIP(), []int{29}
+}
+
+func (x *ConfigGenerationSchema) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *ConfigGenerationSchema) GetVersion() string {
+	if x != nil {
+		return x.Version
+	}
+	return ""
+}
+
+func (x *ConfigGenerationSchema) GetSpec() string {
+	if x != nil {
+		return x.Spec
+	}
+	return ""
+}
+
+func (x *ConfigGenerationSchema) GetUsage() SchemaUsage {
+	if x != nil {
+		return x.Usage
+	}
+	return SchemaUsage_SCHEMA_USAGE_UNSPECIFIED
+}
+
+type ConfigGeneration struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// ID is assigned by the server on registration.
+	Id int64 `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
+	// Description is an optional human-readable tag.
+	Description string `protobuf:"bytes,2,opt,name=description,proto3" json:"description,omitempty"`
+	// Active is true for the currently active generation.
+	Active bool `protobuf:"varint,3,opt,name=active,proto3" json:"active,omitempty"`
+	// Created is the RFC3339 timestamp of registration.
+	Created string `protobuf:"bytes,4,opt,name=created,proto3" json:"created,omitempty"`
+	// Activated is the RFC3339 timestamp of the last activation, or
+	// empty if the generation never has been activated.
+	Activated string `protobuf:"bytes,5,opt,name=activated,proto3" json:"activated,omitempty"`
+	// Schemas in the generation, in registration order. Specs are
+	// omitted in list responses.
+	Schemas       []*ConfigGenerationSchema `protobuf:"bytes,6,rep,name=schemas,proto3" json:"schemas,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ConfigGeneration) Reset() {
+	*x = ConfigGeneration{}
+	mi := &file_elephant_user_v1_service_proto_msgTypes[30]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ConfigGeneration) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ConfigGeneration) ProtoMessage() {}
+
+func (x *ConfigGeneration) ProtoReflect() protoreflect.Message {
+	mi := &file_elephant_user_v1_service_proto_msgTypes[30]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ConfigGeneration.ProtoReflect.Descriptor instead.
+func (*ConfigGeneration) Descriptor() ([]byte, []int) {
+	return file_elephant_user_v1_service_proto_rawDescGZIP(), []int{30}
+}
+
+func (x *ConfigGeneration) GetId() int64 {
+	if x != nil {
+		return x.Id
+	}
+	return 0
+}
+
+func (x *ConfigGeneration) GetDescription() string {
+	if x != nil {
+		return x.Description
+	}
+	return ""
+}
+
+func (x *ConfigGeneration) GetActive() bool {
+	if x != nil {
+		return x.Active
+	}
+	return false
+}
+
+func (x *ConfigGeneration) GetCreated() string {
+	if x != nil {
+		return x.Created
+	}
+	return ""
+}
+
+func (x *ConfigGeneration) GetActivated() string {
+	if x != nil {
+		return x.Activated
+	}
+	return ""
+}
+
+func (x *ConfigGeneration) GetSchemas() []*ConfigGenerationSchema {
+	if x != nil {
+		return x.Schemas
+	}
+	return nil
+}
+
+type RegisterConfigGenerationRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Description is an optional human-readable tag for the generation.
+	Description string `protobuf:"bytes,1,opt,name=description,proto3" json:"description,omitempty"`
+	// Schemas the generation should contain. Order is preserved.
+	Schemas []*ConfigGenerationSchema `protobuf:"bytes,2,rep,name=schemas,proto3" json:"schemas,omitempty"`
+	// Activate the generation immediately.
+	Activate      bool `protobuf:"varint,3,opt,name=activate,proto3" json:"activate,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RegisterConfigGenerationRequest) Reset() {
+	*x = RegisterConfigGenerationRequest{}
+	mi := &file_elephant_user_v1_service_proto_msgTypes[31]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RegisterConfigGenerationRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RegisterConfigGenerationRequest) ProtoMessage() {}
+
+func (x *RegisterConfigGenerationRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_elephant_user_v1_service_proto_msgTypes[31]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RegisterConfigGenerationRequest.ProtoReflect.Descriptor instead.
+func (*RegisterConfigGenerationRequest) Descriptor() ([]byte, []int) {
+	return file_elephant_user_v1_service_proto_rawDescGZIP(), []int{31}
+}
+
+func (x *RegisterConfigGenerationRequest) GetDescription() string {
+	if x != nil {
+		return x.Description
+	}
+	return ""
+}
+
+func (x *RegisterConfigGenerationRequest) GetSchemas() []*ConfigGenerationSchema {
+	if x != nil {
+		return x.Schemas
+	}
+	return nil
+}
+
+func (x *RegisterConfigGenerationRequest) GetActivate() bool {
+	if x != nil {
+		return x.Activate
+	}
+	return false
+}
+
+type RegisterConfigGenerationResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Generation is the persisted generation, with its assigned ID.
+	Generation    *ConfigGeneration `protobuf:"bytes,1,opt,name=generation,proto3" json:"generation,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RegisterConfigGenerationResponse) Reset() {
+	*x = RegisterConfigGenerationResponse{}
+	mi := &file_elephant_user_v1_service_proto_msgTypes[32]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RegisterConfigGenerationResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RegisterConfigGenerationResponse) ProtoMessage() {}
+
+func (x *RegisterConfigGenerationResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_elephant_user_v1_service_proto_msgTypes[32]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RegisterConfigGenerationResponse.ProtoReflect.Descriptor instead.
+func (*RegisterConfigGenerationResponse) Descriptor() ([]byte, []int) {
+	return file_elephant_user_v1_service_proto_rawDescGZIP(), []int{32}
+}
+
+func (x *RegisterConfigGenerationResponse) GetGeneration() *ConfigGeneration {
+	if x != nil {
+		return x.Generation
+	}
+	return nil
+}
+
+type ActivateConfigGenerationRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// ID of the generation to activate.
+	Id            int64 `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ActivateConfigGenerationRequest) Reset() {
+	*x = ActivateConfigGenerationRequest{}
+	mi := &file_elephant_user_v1_service_proto_msgTypes[33]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ActivateConfigGenerationRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ActivateConfigGenerationRequest) ProtoMessage() {}
+
+func (x *ActivateConfigGenerationRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_elephant_user_v1_service_proto_msgTypes[33]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ActivateConfigGenerationRequest.ProtoReflect.Descriptor instead.
+func (*ActivateConfigGenerationRequest) Descriptor() ([]byte, []int) {
+	return file_elephant_user_v1_service_proto_rawDescGZIP(), []int{33}
+}
+
+func (x *ActivateConfigGenerationRequest) GetId() int64 {
+	if x != nil {
+		return x.Id
+	}
+	return 0
+}
+
+type ActivateConfigGenerationResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Generation is the activated generation.
+	Generation    *ConfigGeneration `protobuf:"bytes,1,opt,name=generation,proto3" json:"generation,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ActivateConfigGenerationResponse) Reset() {
+	*x = ActivateConfigGenerationResponse{}
+	mi := &file_elephant_user_v1_service_proto_msgTypes[34]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ActivateConfigGenerationResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ActivateConfigGenerationResponse) ProtoMessage() {}
+
+func (x *ActivateConfigGenerationResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_elephant_user_v1_service_proto_msgTypes[34]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ActivateConfigGenerationResponse.ProtoReflect.Descriptor instead.
+func (*ActivateConfigGenerationResponse) Descriptor() ([]byte, []int) {
+	return file_elephant_user_v1_service_proto_rawDescGZIP(), []int{34}
+}
+
+func (x *ActivateConfigGenerationResponse) GetGeneration() *ConfigGeneration {
+	if x != nil {
+		return x.Generation
+	}
+	return nil
+}
+
+type GetActiveConfigGenerationRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// WaitSeconds is the maximum number of seconds to wait for the
+	// active generation to differ from KnownId. Clamped to a maximum of
+	// 10, defaults to 10. Optional.
+	WaitSeconds int64 `protobuf:"varint,1,opt,name=wait_seconds,json=waitSeconds,proto3" json:"wait_seconds,omitempty"`
+	// KnownId is the generation ID the client already has; the call
+	// returns as soon as the active generation differs. Optional.
+	KnownId int64 `protobuf:"varint,2,opt,name=known_id,json=knownId,proto3" json:"known_id,omitempty"`
+	// OnlyChanged returns an empty response (with unchanged set to true)
+	// if the active generation still matches KnownId.
+	OnlyChanged   bool `protobuf:"varint,3,opt,name=only_changed,json=onlyChanged,proto3" json:"only_changed,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetActiveConfigGenerationRequest) Reset() {
+	*x = GetActiveConfigGenerationRequest{}
+	mi := &file_elephant_user_v1_service_proto_msgTypes[35]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetActiveConfigGenerationRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetActiveConfigGenerationRequest) ProtoMessage() {}
+
+func (x *GetActiveConfigGenerationRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_elephant_user_v1_service_proto_msgTypes[35]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetActiveConfigGenerationRequest.ProtoReflect.Descriptor instead.
+func (*GetActiveConfigGenerationRequest) Descriptor() ([]byte, []int) {
+	return file_elephant_user_v1_service_proto_rawDescGZIP(), []int{35}
+}
+
+func (x *GetActiveConfigGenerationRequest) GetWaitSeconds() int64 {
+	if x != nil {
+		return x.WaitSeconds
+	}
+	return 0
+}
+
+func (x *GetActiveConfigGenerationRequest) GetKnownId() int64 {
+	if x != nil {
+		return x.KnownId
+	}
+	return 0
+}
+
+func (x *GetActiveConfigGenerationRequest) GetOnlyChanged() bool {
+	if x != nil {
+		return x.OnlyChanged
+	}
+	return false
+}
+
+type GetActiveConfigGenerationResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Generation is the active generation, populated with schema specs.
+	// Unset when no generation is active.
+	Generation *ConfigGeneration `protobuf:"bytes,1,opt,name=generation,proto3" json:"generation,omitempty"`
+	// Unchanged is true if KnownId matched the active generation and
+	// OnlyChanged was set.
+	Unchanged     bool `protobuf:"varint,2,opt,name=unchanged,proto3" json:"unchanged,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetActiveConfigGenerationResponse) Reset() {
+	*x = GetActiveConfigGenerationResponse{}
+	mi := &file_elephant_user_v1_service_proto_msgTypes[36]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetActiveConfigGenerationResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetActiveConfigGenerationResponse) ProtoMessage() {}
+
+func (x *GetActiveConfigGenerationResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_elephant_user_v1_service_proto_msgTypes[36]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetActiveConfigGenerationResponse.ProtoReflect.Descriptor instead.
+func (*GetActiveConfigGenerationResponse) Descriptor() ([]byte, []int) {
+	return file_elephant_user_v1_service_proto_rawDescGZIP(), []int{36}
+}
+
+func (x *GetActiveConfigGenerationResponse) GetGeneration() *ConfigGeneration {
+	if x != nil {
+		return x.Generation
+	}
+	return nil
+}
+
+func (x *GetActiveConfigGenerationResponse) GetUnchanged() bool {
+	if x != nil {
+		return x.Unchanged
+	}
+	return false
+}
+
+type ListConfigGenerationsRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Before is the highest generation ID to return; defaults to the
+	// latest. Use the smallest returned ID to paginate further into the
+	// past.
+	Before int64 `protobuf:"varint,1,opt,name=before,proto3" json:"before,omitempty"`
+	// PageSize defaults to 50, max 200.
+	PageSize      int64 `protobuf:"varint,2,opt,name=page_size,json=pageSize,proto3" json:"page_size,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListConfigGenerationsRequest) Reset() {
+	*x = ListConfigGenerationsRequest{}
+	mi := &file_elephant_user_v1_service_proto_msgTypes[37]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListConfigGenerationsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListConfigGenerationsRequest) ProtoMessage() {}
+
+func (x *ListConfigGenerationsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_elephant_user_v1_service_proto_msgTypes[37]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListConfigGenerationsRequest.ProtoReflect.Descriptor instead.
+func (*ListConfigGenerationsRequest) Descriptor() ([]byte, []int) {
+	return file_elephant_user_v1_service_proto_rawDescGZIP(), []int{37}
+}
+
+func (x *ListConfigGenerationsRequest) GetBefore() int64 {
+	if x != nil {
+		return x.Before
+	}
+	return 0
+}
+
+func (x *ListConfigGenerationsRequest) GetPageSize() int64 {
+	if x != nil {
+		return x.PageSize
+	}
+	return 0
+}
+
+type ListConfigGenerationsResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Generations sorted in descending order by ID (newest first).
+	// Schema specs are not populated.
+	Generations   []*ConfigGeneration `protobuf:"bytes,1,rep,name=generations,proto3" json:"generations,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListConfigGenerationsResponse) Reset() {
+	*x = ListConfigGenerationsResponse{}
+	mi := &file_elephant_user_v1_service_proto_msgTypes[38]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListConfigGenerationsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListConfigGenerationsResponse) ProtoMessage() {}
+
+func (x *ListConfigGenerationsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_elephant_user_v1_service_proto_msgTypes[38]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListConfigGenerationsResponse.ProtoReflect.Descriptor instead.
+func (*ListConfigGenerationsResponse) Descriptor() ([]byte, []int) {
+	return file_elephant_user_v1_service_proto_rawDescGZIP(), []int{38}
+}
+
+func (x *ListConfigGenerationsResponse) GetGenerations() []*ConfigGeneration {
+	if x != nil {
+		return x.Generations
+	}
+	return nil
+}
+
+type GetSchemaRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Name of the schema.
+	Name string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	// Version of the schema. When empty the version from the active
+	// generation is returned.
+	Version       string `protobuf:"bytes,2,opt,name=version,proto3" json:"version,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetSchemaRequest) Reset() {
+	*x = GetSchemaRequest{}
+	mi := &file_elephant_user_v1_service_proto_msgTypes[39]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetSchemaRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetSchemaRequest) ProtoMessage() {}
+
+func (x *GetSchemaRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_elephant_user_v1_service_proto_msgTypes[39]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetSchemaRequest.ProtoReflect.Descriptor instead.
+func (*GetSchemaRequest) Descriptor() ([]byte, []int) {
+	return file_elephant_user_v1_service_proto_rawDescGZIP(), []int{39}
+}
+
+func (x *GetSchemaRequest) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *GetSchemaRequest) GetVersion() string {
+	if x != nil {
+		return x.Version
+	}
+	return ""
+}
+
+type GetSchemaResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Version of the returned schema.
+	Version string `protobuf:"bytes,1,opt,name=version,proto3" json:"version,omitempty"`
+	// Spec is the JSON-encoded revisor constraint set.
+	Spec string `protobuf:"bytes,2,opt,name=spec,proto3" json:"spec,omitempty"`
+	// Usage the schema is accepted for.
+	Usage         SchemaUsage `protobuf:"varint,3,opt,name=usage,proto3,enum=elephant.user.v1.SchemaUsage" json:"usage,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetSchemaResponse) Reset() {
+	*x = GetSchemaResponse{}
+	mi := &file_elephant_user_v1_service_proto_msgTypes[40]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetSchemaResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetSchemaResponse) ProtoMessage() {}
+
+func (x *GetSchemaResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_elephant_user_v1_service_proto_msgTypes[40]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetSchemaResponse.ProtoReflect.Descriptor instead.
+func (*GetSchemaResponse) Descriptor() ([]byte, []int) {
+	return file_elephant_user_v1_service_proto_rawDescGZIP(), []int{40}
+}
+
+func (x *GetSchemaResponse) GetVersion() string {
+	if x != nil {
+		return x.Version
+	}
+	return ""
+}
+
+func (x *GetSchemaResponse) GetSpec() string {
+	if x != nil {
+		return x.Spec
+	}
+	return ""
+}
+
+func (x *GetSchemaResponse) GetUsage() SchemaUsage {
+	if x != nil {
+		return x.Usage
+	}
+	return SchemaUsage_SCHEMA_USAGE_UNSPECIFIED
+}
+
+// Deprecation is the enforcement status for a deprecation label used
+// in schemas.
+type Deprecation struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Label identifying the deprecation.
+	Label string `protobuf:"bytes,1,opt,name=label,proto3" json:"label,omitempty"`
+	// Enforced deprecations block writes that use the deprecated
+	// construct; unenforced deprecations are only logged and counted.
+	Enforced      bool `protobuf:"varint,2,opt,name=enforced,proto3" json:"enforced,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Deprecation) Reset() {
+	*x = Deprecation{}
+	mi := &file_elephant_user_v1_service_proto_msgTypes[41]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Deprecation) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Deprecation) ProtoMessage() {}
+
+func (x *Deprecation) ProtoReflect() protoreflect.Message {
+	mi := &file_elephant_user_v1_service_proto_msgTypes[41]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Deprecation.ProtoReflect.Descriptor instead.
+func (*Deprecation) Descriptor() ([]byte, []int) {
+	return file_elephant_user_v1_service_proto_rawDescGZIP(), []int{41}
+}
+
+func (x *Deprecation) GetLabel() string {
+	if x != nil {
+		return x.Label
+	}
+	return ""
+}
+
+func (x *Deprecation) GetEnforced() bool {
+	if x != nil {
+		return x.Enforced
+	}
+	return false
+}
+
+type GetDeprecationsRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetDeprecationsRequest) Reset() {
+	*x = GetDeprecationsRequest{}
+	mi := &file_elephant_user_v1_service_proto_msgTypes[42]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetDeprecationsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetDeprecationsRequest) ProtoMessage() {}
+
+func (x *GetDeprecationsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_elephant_user_v1_service_proto_msgTypes[42]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetDeprecationsRequest.ProtoReflect.Descriptor instead.
+func (*GetDeprecationsRequest) Descriptor() ([]byte, []int) {
+	return file_elephant_user_v1_service_proto_rawDescGZIP(), []int{42}
+}
+
+type GetDeprecationsResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Deprecations sorted by label.
+	Deprecations  []*Deprecation `protobuf:"bytes,1,rep,name=deprecations,proto3" json:"deprecations,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetDeprecationsResponse) Reset() {
+	*x = GetDeprecationsResponse{}
+	mi := &file_elephant_user_v1_service_proto_msgTypes[43]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetDeprecationsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetDeprecationsResponse) ProtoMessage() {}
+
+func (x *GetDeprecationsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_elephant_user_v1_service_proto_msgTypes[43]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetDeprecationsResponse.ProtoReflect.Descriptor instead.
+func (*GetDeprecationsResponse) Descriptor() ([]byte, []int) {
+	return file_elephant_user_v1_service_proto_rawDescGZIP(), []int{43}
+}
+
+func (x *GetDeprecationsResponse) GetDeprecations() []*Deprecation {
+	if x != nil {
+		return x.Deprecations
+	}
+	return nil
+}
+
+type UpdateDeprecationRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Deprecation to create or update.
+	Deprecation   *Deprecation `protobuf:"bytes,1,opt,name=deprecation,proto3" json:"deprecation,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UpdateDeprecationRequest) Reset() {
+	*x = UpdateDeprecationRequest{}
+	mi := &file_elephant_user_v1_service_proto_msgTypes[44]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UpdateDeprecationRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UpdateDeprecationRequest) ProtoMessage() {}
+
+func (x *UpdateDeprecationRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_elephant_user_v1_service_proto_msgTypes[44]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UpdateDeprecationRequest.ProtoReflect.Descriptor instead.
+func (*UpdateDeprecationRequest) Descriptor() ([]byte, []int) {
+	return file_elephant_user_v1_service_proto_rawDescGZIP(), []int{44}
+}
+
+func (x *UpdateDeprecationRequest) GetDeprecation() *Deprecation {
+	if x != nil {
+		return x.Deprecation
+	}
+	return nil
+}
+
+type UpdateDeprecationResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UpdateDeprecationResponse) Reset() {
+	*x = UpdateDeprecationResponse{}
+	mi := &file_elephant_user_v1_service_proto_msgTypes[45]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UpdateDeprecationResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UpdateDeprecationResponse) ProtoMessage() {}
+
+func (x *UpdateDeprecationResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_elephant_user_v1_service_proto_msgTypes[45]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UpdateDeprecationResponse.ProtoReflect.Descriptor instead.
+func (*UpdateDeprecationResponse) Descriptor() ([]byte, []int) {
+	return file_elephant_user_v1_service_proto_rawDescGZIP(), []int{45}
+}
+
+// CommentThread is a thread of comments on a document.
+type CommentThread struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// UUID of the thread, chosen by the client that created it. An anchored
+	// thread is referenced from the document text by this uuid.
+	Uuid string `protobuf:"bytes,1,opt,name=uuid,proto3" json:"uuid,omitempty"`
+	// UUID of the repository document the thread is on.
+	DocumentUuid string `protobuf:"bytes,2,opt,name=document_uuid,json=documentUuid,proto3" json:"document_uuid,omitempty"`
+	// Kind of the thread in reverse domain notation, such as
+	// "se.ecms.user.comments.factcheck". Set when the thread is created; may
+	// be empty. A non-empty kind is lowercase ASCII labels that start with a
+	// letter and may contain digits and hyphens, at least three of them
+	// joined by single dots:
+	// ^[a-z][a-z0-9-]*(\.[a-z][a-z0-9-]*){2,}$
+	Kind string `protobuf:"bytes,3,opt,name=kind,proto3" json:"kind,omitempty"`
+	// Created timestamp is the RFC3339 timestamp for when the thread was
+	// created with its first comment.
+	Created string `protobuf:"bytes,4,opt,name=created,proto3" json:"created,omitempty"`
+	// Subject URI of the first commenter, as the token yields it:
+	// core://user/<sub> for a user, core://application/<client_id> for an
+	// application.
+	CreatedBy string `protobuf:"bytes,5,opt,name=created_by,json=createdBy,proto3" json:"created_by,omitempty"`
+	// Updated timestamp is the RFC3339 timestamp of the last comment write,
+	// resolve or reopen in the thread.
+	Updated string `protobuf:"bytes,6,opt,name=updated,proto3" json:"updated,omitempty"`
+	// Resolved timestamp is the RFC3339 timestamp for when the thread was
+	// resolved. Empty while the thread is open.
+	Resolved string `protobuf:"bytes,7,opt,name=resolved,proto3" json:"resolved,omitempty"`
+	// Subject URI of the party that resolved the thread, as the token
+	// yields it: core://user/<sub> for a user,
+	// core://application/<client_id> for an application. Empty while the
+	// thread is open.
+	ResolvedBy string `protobuf:"bytes,8,opt,name=resolved_by,json=resolvedBy,proto3" json:"resolved_by,omitempty"`
+	// Number of comments in the thread that are not deleted. Zero means
+	// every comment is deleted and the anchor can be removed from the
+	// document.
+	LiveComments int64 `protobuf:"varint,9,opt,name=live_comments,json=liveComments,proto3" json:"live_comments,omitempty"`
+	// Comments in the thread, oldest first. Populated by GetThread and
+	// ListThreads, empty elsewhere.
+	Comments      []*Comment `protobuf:"bytes,10,rep,name=comments,proto3" json:"comments,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CommentThread) Reset() {
+	*x = CommentThread{}
+	mi := &file_elephant_user_v1_service_proto_msgTypes[46]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CommentThread) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CommentThread) ProtoMessage() {}
+
+func (x *CommentThread) ProtoReflect() protoreflect.Message {
+	mi := &file_elephant_user_v1_service_proto_msgTypes[46]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CommentThread.ProtoReflect.Descriptor instead.
+func (*CommentThread) Descriptor() ([]byte, []int) {
+	return file_elephant_user_v1_service_proto_rawDescGZIP(), []int{46}
+}
+
+func (x *CommentThread) GetUuid() string {
+	if x != nil {
+		return x.Uuid
+	}
+	return ""
+}
+
+func (x *CommentThread) GetDocumentUuid() string {
+	if x != nil {
+		return x.DocumentUuid
+	}
+	return ""
+}
+
+func (x *CommentThread) GetKind() string {
+	if x != nil {
+		return x.Kind
+	}
+	return ""
+}
+
+func (x *CommentThread) GetCreated() string {
+	if x != nil {
+		return x.Created
+	}
+	return ""
+}
+
+func (x *CommentThread) GetCreatedBy() string {
+	if x != nil {
+		return x.CreatedBy
+	}
+	return ""
+}
+
+func (x *CommentThread) GetUpdated() string {
+	if x != nil {
+		return x.Updated
+	}
+	return ""
+}
+
+func (x *CommentThread) GetResolved() string {
+	if x != nil {
+		return x.Resolved
+	}
+	return ""
+}
+
+func (x *CommentThread) GetResolvedBy() string {
+	if x != nil {
+		return x.ResolvedBy
+	}
+	return ""
+}
+
+func (x *CommentThread) GetLiveComments() int64 {
+	if x != nil {
+		return x.LiveComments
+	}
+	return 0
+}
+
+func (x *CommentThread) GetComments() []*Comment {
+	if x != nil {
+		return x.Comments
+	}
+	return nil
+}
+
+// Comment is one comment in a thread.
+type Comment struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// UUID of the comment, chosen by the client that created it.
+	Uuid string `protobuf:"bytes,1,opt,name=uuid,proto3" json:"uuid,omitempty"`
+	// UUID of the thread the comment belongs to.
+	ThreadUuid string `protobuf:"bytes,2,opt,name=thread_uuid,json=threadUuid,proto3" json:"thread_uuid,omitempty"`
+	// Subject URI of the author, as the token yields it: core://user/<sub>
+	// for a user, core://application/<client_id> for an application.
+	Author string `protobuf:"bytes,3,opt,name=author,proto3" json:"author,omitempty"`
+	// Name of the author from the token's `sub_name` claim at the time of
+	// writing. May be empty. It is not the title of the author document.
+	AuthorName string `protobuf:"bytes,4,opt,name=author_name,json=authorName,proto3" json:"author_name,omitempty"`
+	// Created timestamp is the RFC3339 timestamp for when the comment was
+	// created.
+	Created string `protobuf:"bytes,5,opt,name=created,proto3" json:"created,omitempty"`
+	// Updated timestamp is the RFC3339 timestamp for when the comment was
+	// last written. Later than created once the comment has been edited.
+	Updated string `protobuf:"bytes,6,opt,name=updated,proto3" json:"updated,omitempty"`
+	// Deleted timestamp is the RFC3339 timestamp for when the comment was
+	// deleted. Empty while the comment is live.
+	Deleted string `protobuf:"bytes,7,opt,name=deleted,proto3" json:"deleted,omitempty"`
+	// Subject URI of the party that deleted the comment, as the token
+	// yields it: core://user/<sub> for a user,
+	// core://application/<client_id> for an application. Empty while the
+	// comment is live.
+	DeletedBy string `protobuf:"bytes,8,opt,name=deleted_by,json=deletedBy,proto3" json:"deleted_by,omitempty"`
+	// Subject URIs mentioned in the comment. Derived by the service from the
+	// payload's links with `rel: mention`, never taken from the request.
+	Mentioned []string `protobuf:"bytes,9,rep,name=mentioned,proto3" json:"mentioned,omitempty"`
+	// Payload is the body of the comment, a newsdoc document of type
+	// core/comment validated by the service. Empty once the comment is
+	// deleted.
+	Payload       *newsdoc.Document `protobuf:"bytes,10,opt,name=payload,proto3" json:"payload,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Comment) Reset() {
+	*x = Comment{}
+	mi := &file_elephant_user_v1_service_proto_msgTypes[47]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Comment) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Comment) ProtoMessage() {}
+
+func (x *Comment) ProtoReflect() protoreflect.Message {
+	mi := &file_elephant_user_v1_service_proto_msgTypes[47]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Comment.ProtoReflect.Descriptor instead.
+func (*Comment) Descriptor() ([]byte, []int) {
+	return file_elephant_user_v1_service_proto_rawDescGZIP(), []int{47}
+}
+
+func (x *Comment) GetUuid() string {
+	if x != nil {
+		return x.Uuid
+	}
+	return ""
+}
+
+func (x *Comment) GetThreadUuid() string {
+	if x != nil {
+		return x.ThreadUuid
+	}
+	return ""
+}
+
+func (x *Comment) GetAuthor() string {
+	if x != nil {
+		return x.Author
+	}
+	return ""
+}
+
+func (x *Comment) GetAuthorName() string {
+	if x != nil {
+		return x.AuthorName
+	}
+	return ""
+}
+
+func (x *Comment) GetCreated() string {
+	if x != nil {
+		return x.Created
+	}
+	return ""
+}
+
+func (x *Comment) GetUpdated() string {
+	if x != nil {
+		return x.Updated
+	}
+	return ""
+}
+
+func (x *Comment) GetDeleted() string {
+	if x != nil {
+		return x.Deleted
+	}
+	return ""
+}
+
+func (x *Comment) GetDeletedBy() string {
+	if x != nil {
+		return x.DeletedBy
+	}
+	return ""
+}
+
+func (x *Comment) GetMentioned() []string {
+	if x != nil {
+		return x.Mentioned
+	}
+	return nil
+}
+
+func (x *Comment) GetPayload() *newsdoc.Document {
+	if x != nil {
+		return x.Payload
+	}
+	return nil
+}
+
+type CreateCommentRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// UUID of the comment, chosen by the caller. Required.
+	Uuid string `protobuf:"bytes,1,opt,name=uuid,proto3" json:"uuid,omitempty"`
+	// UUID of the thread, chosen by the caller when the thread is new.
+	// Required. A uuid that does not exist yet creates the thread.
+	ThreadUuid string `protobuf:"bytes,2,opt,name=thread_uuid,json=threadUuid,proto3" json:"thread_uuid,omitempty"`
+	// UUID of the repository document the thread is on. Required when the
+	// thread is new. For an existing thread it may be left empty; a value
+	// that is not the thread's document is refused with invalid_argument.
+	DocumentUuid string `protobuf:"bytes,3,opt,name=document_uuid,json=documentUuid,proto3" json:"document_uuid,omitempty"`
+	// Kind of the thread in reverse domain notation, such as
+	// "se.ecms.user.comments.factcheck"; may be empty. Used when the thread is
+	// new, ignored otherwise. A non-empty kind must be lowercase ASCII labels
+	// that start with a letter and may contain digits and hyphens, at least
+	// three of them joined by single dots:
+	// ^[a-z][a-z0-9-]*(\.[a-z][a-z0-9-]*){2,}$
+	// Anything else is refused with invalid_argument, also when the thread
+	// exists.
+	Kind string `protobuf:"bytes,4,opt,name=kind,proto3" json:"kind,omitempty"`
+	// Payload is the body of the comment, a newsdoc document of type
+	// core/comment. The service validates it and derives the mentioned
+	// subjects from its links with `rel: mention`.
+	Payload       *newsdoc.Document `protobuf:"bytes,5,opt,name=payload,proto3" json:"payload,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CreateCommentRequest) Reset() {
+	*x = CreateCommentRequest{}
+	mi := &file_elephant_user_v1_service_proto_msgTypes[48]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CreateCommentRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CreateCommentRequest) ProtoMessage() {}
+
+func (x *CreateCommentRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_elephant_user_v1_service_proto_msgTypes[48]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CreateCommentRequest.ProtoReflect.Descriptor instead.
+func (*CreateCommentRequest) Descriptor() ([]byte, []int) {
+	return file_elephant_user_v1_service_proto_rawDescGZIP(), []int{48}
+}
+
+func (x *CreateCommentRequest) GetUuid() string {
+	if x != nil {
+		return x.Uuid
+	}
+	return ""
+}
+
+func (x *CreateCommentRequest) GetThreadUuid() string {
+	if x != nil {
+		return x.ThreadUuid
+	}
+	return ""
+}
+
+func (x *CreateCommentRequest) GetDocumentUuid() string {
+	if x != nil {
+		return x.DocumentUuid
+	}
+	return ""
+}
+
+func (x *CreateCommentRequest) GetKind() string {
+	if x != nil {
+		return x.Kind
+	}
+	return ""
+}
+
+func (x *CreateCommentRequest) GetPayload() *newsdoc.Document {
+	if x != nil {
+		return x.Payload
+	}
+	return nil
+}
+
+type CreateCommentResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Comment is the created comment, or the existing one for a repeated
+	// request.
+	Comment *Comment `protobuf:"bytes,1,opt,name=comment,proto3" json:"comment,omitempty"`
+	// Thread is the thread the comment belongs to, without its comments.
+	Thread        *CommentThread `protobuf:"bytes,2,opt,name=thread,proto3" json:"thread,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CreateCommentResponse) Reset() {
+	*x = CreateCommentResponse{}
+	mi := &file_elephant_user_v1_service_proto_msgTypes[49]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CreateCommentResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CreateCommentResponse) ProtoMessage() {}
+
+func (x *CreateCommentResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_elephant_user_v1_service_proto_msgTypes[49]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CreateCommentResponse.ProtoReflect.Descriptor instead.
+func (*CreateCommentResponse) Descriptor() ([]byte, []int) {
+	return file_elephant_user_v1_service_proto_rawDescGZIP(), []int{49}
+}
+
+func (x *CreateCommentResponse) GetComment() *Comment {
+	if x != nil {
+		return x.Comment
+	}
+	return nil
+}
+
+func (x *CreateCommentResponse) GetThread() *CommentThread {
+	if x != nil {
+		return x.Thread
+	}
+	return nil
+}
+
+type UpdateCommentRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// UUID of the comment to update.
+	Uuid string `protobuf:"bytes,1,opt,name=uuid,proto3" json:"uuid,omitempty"`
+	// Payload replaces the body of the comment, a newsdoc document of type
+	// core/comment. The service validates it and derives the mentioned
+	// subjects from its links with `rel: mention` again.
+	Payload       *newsdoc.Document `protobuf:"bytes,2,opt,name=payload,proto3" json:"payload,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UpdateCommentRequest) Reset() {
+	*x = UpdateCommentRequest{}
+	mi := &file_elephant_user_v1_service_proto_msgTypes[50]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UpdateCommentRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UpdateCommentRequest) ProtoMessage() {}
+
+func (x *UpdateCommentRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_elephant_user_v1_service_proto_msgTypes[50]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UpdateCommentRequest.ProtoReflect.Descriptor instead.
+func (*UpdateCommentRequest) Descriptor() ([]byte, []int) {
+	return file_elephant_user_v1_service_proto_rawDescGZIP(), []int{50}
+}
+
+func (x *UpdateCommentRequest) GetUuid() string {
+	if x != nil {
+		return x.Uuid
+	}
+	return ""
+}
+
+func (x *UpdateCommentRequest) GetPayload() *newsdoc.Document {
+	if x != nil {
+		return x.Payload
+	}
+	return nil
+}
+
+type UpdateCommentResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Comment is the updated comment.
+	Comment       *Comment `protobuf:"bytes,1,opt,name=comment,proto3" json:"comment,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UpdateCommentResponse) Reset() {
+	*x = UpdateCommentResponse{}
+	mi := &file_elephant_user_v1_service_proto_msgTypes[51]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UpdateCommentResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UpdateCommentResponse) ProtoMessage() {}
+
+func (x *UpdateCommentResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_elephant_user_v1_service_proto_msgTypes[51]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UpdateCommentResponse.ProtoReflect.Descriptor instead.
+func (*UpdateCommentResponse) Descriptor() ([]byte, []int) {
+	return file_elephant_user_v1_service_proto_rawDescGZIP(), []int{51}
+}
+
+func (x *UpdateCommentResponse) GetComment() *Comment {
+	if x != nil {
+		return x.Comment
+	}
+	return nil
+}
+
+type DeleteCommentRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// UUID of the comment to delete.
+	Uuid          string `protobuf:"bytes,1,opt,name=uuid,proto3" json:"uuid,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DeleteCommentRequest) Reset() {
+	*x = DeleteCommentRequest{}
+	mi := &file_elephant_user_v1_service_proto_msgTypes[52]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeleteCommentRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeleteCommentRequest) ProtoMessage() {}
+
+func (x *DeleteCommentRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_elephant_user_v1_service_proto_msgTypes[52]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeleteCommentRequest.ProtoReflect.Descriptor instead.
+func (*DeleteCommentRequest) Descriptor() ([]byte, []int) {
+	return file_elephant_user_v1_service_proto_rawDescGZIP(), []int{52}
+}
+
+func (x *DeleteCommentRequest) GetUuid() string {
+	if x != nil {
+		return x.Uuid
+	}
+	return ""
+}
+
+type DeleteCommentResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DeleteCommentResponse) Reset() {
+	*x = DeleteCommentResponse{}
+	mi := &file_elephant_user_v1_service_proto_msgTypes[53]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeleteCommentResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeleteCommentResponse) ProtoMessage() {}
+
+func (x *DeleteCommentResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_elephant_user_v1_service_proto_msgTypes[53]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeleteCommentResponse.ProtoReflect.Descriptor instead.
+func (*DeleteCommentResponse) Descriptor() ([]byte, []int) {
+	return file_elephant_user_v1_service_proto_rawDescGZIP(), []int{53}
+}
+
+type GetThreadRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// UUID of the thread.
+	Uuid          string `protobuf:"bytes,1,opt,name=uuid,proto3" json:"uuid,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetThreadRequest) Reset() {
+	*x = GetThreadRequest{}
+	mi := &file_elephant_user_v1_service_proto_msgTypes[54]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetThreadRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetThreadRequest) ProtoMessage() {}
+
+func (x *GetThreadRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_elephant_user_v1_service_proto_msgTypes[54]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetThreadRequest.ProtoReflect.Descriptor instead.
+func (*GetThreadRequest) Descriptor() ([]byte, []int) {
+	return file_elephant_user_v1_service_proto_rawDescGZIP(), []int{54}
+}
+
+func (x *GetThreadRequest) GetUuid() string {
+	if x != nil {
+		return x.Uuid
+	}
+	return ""
+}
+
+type GetThreadResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Thread with its comments, oldest first.
+	Thread        *CommentThread `protobuf:"bytes,1,opt,name=thread,proto3" json:"thread,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetThreadResponse) Reset() {
+	*x = GetThreadResponse{}
+	mi := &file_elephant_user_v1_service_proto_msgTypes[55]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetThreadResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetThreadResponse) ProtoMessage() {}
+
+func (x *GetThreadResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_elephant_user_v1_service_proto_msgTypes[55]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetThreadResponse.ProtoReflect.Descriptor instead.
+func (*GetThreadResponse) Descriptor() ([]byte, []int) {
+	return file_elephant_user_v1_service_proto_rawDescGZIP(), []int{55}
+}
+
+func (x *GetThreadResponse) GetThread() *CommentThread {
+	if x != nil {
+		return x.Thread
+	}
+	return nil
+}
+
+type ListThreadsRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// UUID of the repository document to list threads for.
+	DocumentUuid string `protobuf:"bytes,1,opt,name=document_uuid,json=documentUuid,proto3" json:"document_uuid,omitempty"`
+	// If true, include resolved threads. If false (default), only open
+	// threads are returned.
+	IncludeResolved bool `protobuf:"varint,2,opt,name=include_resolved,json=includeResolved,proto3" json:"include_resolved,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
+}
+
+func (x *ListThreadsRequest) Reset() {
+	*x = ListThreadsRequest{}
+	mi := &file_elephant_user_v1_service_proto_msgTypes[56]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListThreadsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListThreadsRequest) ProtoMessage() {}
+
+func (x *ListThreadsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_elephant_user_v1_service_proto_msgTypes[56]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListThreadsRequest.ProtoReflect.Descriptor instead.
+func (*ListThreadsRequest) Descriptor() ([]byte, []int) {
+	return file_elephant_user_v1_service_proto_rawDescGZIP(), []int{56}
+}
+
+func (x *ListThreadsRequest) GetDocumentUuid() string {
+	if x != nil {
+		return x.DocumentUuid
+	}
+	return ""
+}
+
+func (x *ListThreadsRequest) GetIncludeResolved() bool {
+	if x != nil {
+		return x.IncludeResolved
+	}
+	return false
+}
+
+type ListThreadsResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Threads sorted by their updated timestamp, most recent first, each
+	// with its comments oldest first.
+	Threads       []*CommentThread `protobuf:"bytes,1,rep,name=threads,proto3" json:"threads,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListThreadsResponse) Reset() {
+	*x = ListThreadsResponse{}
+	mi := &file_elephant_user_v1_service_proto_msgTypes[57]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListThreadsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListThreadsResponse) ProtoMessage() {}
+
+func (x *ListThreadsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_elephant_user_v1_service_proto_msgTypes[57]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListThreadsResponse.ProtoReflect.Descriptor instead.
+func (*ListThreadsResponse) Descriptor() ([]byte, []int) {
+	return file_elephant_user_v1_service_proto_rawDescGZIP(), []int{57}
+}
+
+func (x *ListThreadsResponse) GetThreads() []*CommentThread {
+	if x != nil {
+		return x.Threads
+	}
+	return nil
+}
+
+type ResolveThreadRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// UUID of the thread to resolve.
+	Uuid          string `protobuf:"bytes,1,opt,name=uuid,proto3" json:"uuid,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ResolveThreadRequest) Reset() {
+	*x = ResolveThreadRequest{}
+	mi := &file_elephant_user_v1_service_proto_msgTypes[58]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ResolveThreadRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ResolveThreadRequest) ProtoMessage() {}
+
+func (x *ResolveThreadRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_elephant_user_v1_service_proto_msgTypes[58]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ResolveThreadRequest.ProtoReflect.Descriptor instead.
+func (*ResolveThreadRequest) Descriptor() ([]byte, []int) {
+	return file_elephant_user_v1_service_proto_rawDescGZIP(), []int{58}
+}
+
+func (x *ResolveThreadRequest) GetUuid() string {
+	if x != nil {
+		return x.Uuid
+	}
+	return ""
+}
+
+type ResolveThreadResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Thread is the resolved thread, without its comments.
+	Thread        *CommentThread `protobuf:"bytes,1,opt,name=thread,proto3" json:"thread,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ResolveThreadResponse) Reset() {
+	*x = ResolveThreadResponse{}
+	mi := &file_elephant_user_v1_service_proto_msgTypes[59]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ResolveThreadResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ResolveThreadResponse) ProtoMessage() {}
+
+func (x *ResolveThreadResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_elephant_user_v1_service_proto_msgTypes[59]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ResolveThreadResponse.ProtoReflect.Descriptor instead.
+func (*ResolveThreadResponse) Descriptor() ([]byte, []int) {
+	return file_elephant_user_v1_service_proto_rawDescGZIP(), []int{59}
+}
+
+func (x *ResolveThreadResponse) GetThread() *CommentThread {
+	if x != nil {
+		return x.Thread
+	}
+	return nil
+}
+
+type ReopenThreadRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// UUID of the thread to reopen.
+	Uuid          string `protobuf:"bytes,1,opt,name=uuid,proto3" json:"uuid,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ReopenThreadRequest) Reset() {
+	*x = ReopenThreadRequest{}
+	mi := &file_elephant_user_v1_service_proto_msgTypes[60]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ReopenThreadRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ReopenThreadRequest) ProtoMessage() {}
+
+func (x *ReopenThreadRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_elephant_user_v1_service_proto_msgTypes[60]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ReopenThreadRequest.ProtoReflect.Descriptor instead.
+func (*ReopenThreadRequest) Descriptor() ([]byte, []int) {
+	return file_elephant_user_v1_service_proto_rawDescGZIP(), []int{60}
+}
+
+func (x *ReopenThreadRequest) GetUuid() string {
+	if x != nil {
+		return x.Uuid
+	}
+	return ""
+}
+
+type ReopenThreadResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Thread is the reopened thread, without its comments.
+	Thread        *CommentThread `protobuf:"bytes,1,opt,name=thread,proto3" json:"thread,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ReopenThreadResponse) Reset() {
+	*x = ReopenThreadResponse{}
+	mi := &file_elephant_user_v1_service_proto_msgTypes[61]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ReopenThreadResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ReopenThreadResponse) ProtoMessage() {}
+
+func (x *ReopenThreadResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_elephant_user_v1_service_proto_msgTypes[61]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ReopenThreadResponse.ProtoReflect.Descriptor instead.
+func (*ReopenThreadResponse) Descriptor() ([]byte, []int) {
+	return file_elephant_user_v1_service_proto_rawDescGZIP(), []int{61}
+}
+
+func (x *ReopenThreadResponse) GetThread() *CommentThread {
+	if x != nil {
+		return x.Thread
+	}
+	return nil
+}
+
+// Mention is a reference to a comment that mentions the caller. It carries
+// no payload; use GetThread to read the comment.
+type Mention struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// UUID of the comment.
+	CommentUuid string `protobuf:"bytes,1,opt,name=comment_uuid,json=commentUuid,proto3" json:"comment_uuid,omitempty"`
+	// UUID of the thread the comment belongs to.
+	ThreadUuid string `protobuf:"bytes,2,opt,name=thread_uuid,json=threadUuid,proto3" json:"thread_uuid,omitempty"`
+	// UUID of the repository document the thread is on.
+	DocumentUuid string `protobuf:"bytes,3,opt,name=document_uuid,json=documentUuid,proto3" json:"document_uuid,omitempty"`
+	// Subject URI of the comment's author, as the token yields it:
+	// core://user/<sub> for a user, core://application/<client_id> for an
+	// application.
+	Author string `protobuf:"bytes,4,opt,name=author,proto3" json:"author,omitempty"`
+	// Name of the author from the token's `sub_name` claim at the time of
+	// writing. May be empty. It is not the title of the author document.
+	AuthorName string `protobuf:"bytes,5,opt,name=author_name,json=authorName,proto3" json:"author_name,omitempty"`
+	// Created timestamp is the RFC3339 timestamp for when the comment was
+	// created.
+	Created       string `protobuf:"bytes,6,opt,name=created,proto3" json:"created,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Mention) Reset() {
+	*x = Mention{}
+	mi := &file_elephant_user_v1_service_proto_msgTypes[62]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Mention) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Mention) ProtoMessage() {}
+
+func (x *Mention) ProtoReflect() protoreflect.Message {
+	mi := &file_elephant_user_v1_service_proto_msgTypes[62]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Mention.ProtoReflect.Descriptor instead.
+func (*Mention) Descriptor() ([]byte, []int) {
+	return file_elephant_user_v1_service_proto_rawDescGZIP(), []int{62}
+}
+
+func (x *Mention) GetCommentUuid() string {
+	if x != nil {
+		return x.CommentUuid
+	}
+	return ""
+}
+
+func (x *Mention) GetThreadUuid() string {
+	if x != nil {
+		return x.ThreadUuid
+	}
+	return ""
+}
+
+func (x *Mention) GetDocumentUuid() string {
+	if x != nil {
+		return x.DocumentUuid
+	}
+	return ""
+}
+
+func (x *Mention) GetAuthor() string {
+	if x != nil {
+		return x.Author
+	}
+	return ""
+}
+
+func (x *Mention) GetAuthorName() string {
+	if x != nil {
+		return x.AuthorName
+	}
+	return ""
+}
+
+func (x *Mention) GetCreated() string {
+	if x != nil {
+		return x.Created
+	}
+	return ""
+}
+
+type ListMentionsRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// RFC3339 timestamp; lists mentions in comments created before this
+	// time. Empty lists from the newest. Use the created timestamp of the
+	// last returned mention to paginate further into the past.
+	Before string `protobuf:"bytes,1,opt,name=before,proto3" json:"before,omitempty"`
+	// Number of mentions to return. Defaults to 10 when unset; a value over
+	// 100 is treated as 100.
+	Size          int64 `protobuf:"varint,2,opt,name=size,proto3" json:"size,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListMentionsRequest) Reset() {
+	*x = ListMentionsRequest{}
+	mi := &file_elephant_user_v1_service_proto_msgTypes[63]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListMentionsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListMentionsRequest) ProtoMessage() {}
+
+func (x *ListMentionsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_elephant_user_v1_service_proto_msgTypes[63]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListMentionsRequest.ProtoReflect.Descriptor instead.
+func (*ListMentionsRequest) Descriptor() ([]byte, []int) {
+	return file_elephant_user_v1_service_proto_rawDescGZIP(), []int{63}
+}
+
+func (x *ListMentionsRequest) GetBefore() string {
+	if x != nil {
+		return x.Before
+	}
+	return ""
+}
+
+func (x *ListMentionsRequest) GetSize() int64 {
+	if x != nil {
+		return x.Size
+	}
+	return 0
+}
+
+type ListMentionsResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Mentions sorted by their created timestamp, newest first.
+	Mentions      []*Mention `protobuf:"bytes,1,rep,name=mentions,proto3" json:"mentions,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListMentionsResponse) Reset() {
+	*x = ListMentionsResponse{}
+	mi := &file_elephant_user_v1_service_proto_msgTypes[64]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListMentionsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListMentionsResponse) ProtoMessage() {}
+
+func (x *ListMentionsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_elephant_user_v1_service_proto_msgTypes[64]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListMentionsResponse.ProtoReflect.Descriptor instead.
+func (*ListMentionsResponse) Descriptor() ([]byte, []int) {
+	return file_elephant_user_v1_service_proto_rawDescGZIP(), []int{64}
+}
+
+func (x *ListMentionsResponse) GetMentions() []*Mention {
+	if x != nil {
+		return x.Mentions
+	}
+	return nil
+}
+
 var File_elephant_user_v1_service_proto protoreflect.FileDescriptor
 
 const file_elephant_user_v1_service_proto_rawDesc = "" +
@@ -1994,7 +4164,148 @@ const file_elephant_user_v1_service_proto_rawDesc = "" +
 	"\x14SetReadStateResponse\"$\n" +
 	"\x12HideMessageRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x03R\x02id\"\x15\n" +
-	"\x13HideMessageResponse2\xc0\x04\n" +
+	"\x13HideMessageResponse\"\x8f\x01\n" +
+	"\x16ConfigGenerationSchema\x12\x12\n" +
+	"\x04name\x18\x01 \x01(\tR\x04name\x12\x18\n" +
+	"\aversion\x18\x02 \x01(\tR\aversion\x12\x12\n" +
+	"\x04spec\x18\x03 \x01(\tR\x04spec\x123\n" +
+	"\x05usage\x18\x04 \x01(\x0e2\x1d.elephant.user.v1.SchemaUsageR\x05usage\"\xd8\x01\n" +
+	"\x10ConfigGeneration\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\x03R\x02id\x12 \n" +
+	"\vdescription\x18\x02 \x01(\tR\vdescription\x12\x16\n" +
+	"\x06active\x18\x03 \x01(\bR\x06active\x12\x18\n" +
+	"\acreated\x18\x04 \x01(\tR\acreated\x12\x1c\n" +
+	"\tactivated\x18\x05 \x01(\tR\tactivated\x12B\n" +
+	"\aschemas\x18\x06 \x03(\v2(.elephant.user.v1.ConfigGenerationSchemaR\aschemas\"\xa3\x01\n" +
+	"\x1fRegisterConfigGenerationRequest\x12 \n" +
+	"\vdescription\x18\x01 \x01(\tR\vdescription\x12B\n" +
+	"\aschemas\x18\x02 \x03(\v2(.elephant.user.v1.ConfigGenerationSchemaR\aschemas\x12\x1a\n" +
+	"\bactivate\x18\x03 \x01(\bR\bactivate\"f\n" +
+	" RegisterConfigGenerationResponse\x12B\n" +
+	"\n" +
+	"generation\x18\x01 \x01(\v2\".elephant.user.v1.ConfigGenerationR\n" +
+	"generation\"1\n" +
+	"\x1fActivateConfigGenerationRequest\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\x03R\x02id\"f\n" +
+	" ActivateConfigGenerationResponse\x12B\n" +
+	"\n" +
+	"generation\x18\x01 \x01(\v2\".elephant.user.v1.ConfigGenerationR\n" +
+	"generation\"\x83\x01\n" +
+	" GetActiveConfigGenerationRequest\x12!\n" +
+	"\fwait_seconds\x18\x01 \x01(\x03R\vwaitSeconds\x12\x19\n" +
+	"\bknown_id\x18\x02 \x01(\x03R\aknownId\x12!\n" +
+	"\fonly_changed\x18\x03 \x01(\bR\vonlyChanged\"\x85\x01\n" +
+	"!GetActiveConfigGenerationResponse\x12B\n" +
+	"\n" +
+	"generation\x18\x01 \x01(\v2\".elephant.user.v1.ConfigGenerationR\n" +
+	"generation\x12\x1c\n" +
+	"\tunchanged\x18\x02 \x01(\bR\tunchanged\"S\n" +
+	"\x1cListConfigGenerationsRequest\x12\x16\n" +
+	"\x06before\x18\x01 \x01(\x03R\x06before\x12\x1b\n" +
+	"\tpage_size\x18\x02 \x01(\x03R\bpageSize\"e\n" +
+	"\x1dListConfigGenerationsResponse\x12D\n" +
+	"\vgenerations\x18\x01 \x03(\v2\".elephant.user.v1.ConfigGenerationR\vgenerations\"@\n" +
+	"\x10GetSchemaRequest\x12\x12\n" +
+	"\x04name\x18\x01 \x01(\tR\x04name\x12\x18\n" +
+	"\aversion\x18\x02 \x01(\tR\aversion\"v\n" +
+	"\x11GetSchemaResponse\x12\x18\n" +
+	"\aversion\x18\x01 \x01(\tR\aversion\x12\x12\n" +
+	"\x04spec\x18\x02 \x01(\tR\x04spec\x123\n" +
+	"\x05usage\x18\x03 \x01(\x0e2\x1d.elephant.user.v1.SchemaUsageR\x05usage\"?\n" +
+	"\vDeprecation\x12\x14\n" +
+	"\x05label\x18\x01 \x01(\tR\x05label\x12\x1a\n" +
+	"\benforced\x18\x02 \x01(\bR\benforced\"\x18\n" +
+	"\x16GetDeprecationsRequest\"\\\n" +
+	"\x17GetDeprecationsResponse\x12A\n" +
+	"\fdeprecations\x18\x01 \x03(\v2\x1d.elephant.user.v1.DeprecationR\fdeprecations\"[\n" +
+	"\x18UpdateDeprecationRequest\x12?\n" +
+	"\vdeprecation\x18\x01 \x01(\v2\x1d.elephant.user.v1.DeprecationR\vdeprecation\"\x1b\n" +
+	"\x19UpdateDeprecationResponse\"\xc8\x02\n" +
+	"\rCommentThread\x12\x12\n" +
+	"\x04uuid\x18\x01 \x01(\tR\x04uuid\x12#\n" +
+	"\rdocument_uuid\x18\x02 \x01(\tR\fdocumentUuid\x12\x12\n" +
+	"\x04kind\x18\x03 \x01(\tR\x04kind\x12\x18\n" +
+	"\acreated\x18\x04 \x01(\tR\acreated\x12\x1d\n" +
+	"\n" +
+	"created_by\x18\x05 \x01(\tR\tcreatedBy\x12\x18\n" +
+	"\aupdated\x18\x06 \x01(\tR\aupdated\x12\x1a\n" +
+	"\bresolved\x18\a \x01(\tR\bresolved\x12\x1f\n" +
+	"\vresolved_by\x18\b \x01(\tR\n" +
+	"resolvedBy\x12#\n" +
+	"\rlive_comments\x18\t \x01(\x03R\fliveComments\x125\n" +
+	"\bcomments\x18\n" +
+	" \x03(\v2\x19.elephant.user.v1.CommentR\bcomments\"\xaf\x02\n" +
+	"\aComment\x12\x12\n" +
+	"\x04uuid\x18\x01 \x01(\tR\x04uuid\x12\x1f\n" +
+	"\vthread_uuid\x18\x02 \x01(\tR\n" +
+	"threadUuid\x12\x16\n" +
+	"\x06author\x18\x03 \x01(\tR\x06author\x12\x1f\n" +
+	"\vauthor_name\x18\x04 \x01(\tR\n" +
+	"authorName\x12\x18\n" +
+	"\acreated\x18\x05 \x01(\tR\acreated\x12\x18\n" +
+	"\aupdated\x18\x06 \x01(\tR\aupdated\x12\x18\n" +
+	"\adeleted\x18\a \x01(\tR\adeleted\x12\x1d\n" +
+	"\n" +
+	"deleted_by\x18\b \x01(\tR\tdeletedBy\x12\x1c\n" +
+	"\tmentioned\x18\t \x03(\tR\tmentioned\x12+\n" +
+	"\apayload\x18\n" +
+	" \x01(\v2\x11.newsdoc.DocumentR\apayload\"\xb1\x01\n" +
+	"\x14CreateCommentRequest\x12\x12\n" +
+	"\x04uuid\x18\x01 \x01(\tR\x04uuid\x12\x1f\n" +
+	"\vthread_uuid\x18\x02 \x01(\tR\n" +
+	"threadUuid\x12#\n" +
+	"\rdocument_uuid\x18\x03 \x01(\tR\fdocumentUuid\x12\x12\n" +
+	"\x04kind\x18\x04 \x01(\tR\x04kind\x12+\n" +
+	"\apayload\x18\x05 \x01(\v2\x11.newsdoc.DocumentR\apayload\"\x85\x01\n" +
+	"\x15CreateCommentResponse\x123\n" +
+	"\acomment\x18\x01 \x01(\v2\x19.elephant.user.v1.CommentR\acomment\x127\n" +
+	"\x06thread\x18\x02 \x01(\v2\x1f.elephant.user.v1.CommentThreadR\x06thread\"W\n" +
+	"\x14UpdateCommentRequest\x12\x12\n" +
+	"\x04uuid\x18\x01 \x01(\tR\x04uuid\x12+\n" +
+	"\apayload\x18\x02 \x01(\v2\x11.newsdoc.DocumentR\apayload\"L\n" +
+	"\x15UpdateCommentResponse\x123\n" +
+	"\acomment\x18\x01 \x01(\v2\x19.elephant.user.v1.CommentR\acomment\"*\n" +
+	"\x14DeleteCommentRequest\x12\x12\n" +
+	"\x04uuid\x18\x01 \x01(\tR\x04uuid\"\x17\n" +
+	"\x15DeleteCommentResponse\"&\n" +
+	"\x10GetThreadRequest\x12\x12\n" +
+	"\x04uuid\x18\x01 \x01(\tR\x04uuid\"L\n" +
+	"\x11GetThreadResponse\x127\n" +
+	"\x06thread\x18\x01 \x01(\v2\x1f.elephant.user.v1.CommentThreadR\x06thread\"d\n" +
+	"\x12ListThreadsRequest\x12#\n" +
+	"\rdocument_uuid\x18\x01 \x01(\tR\fdocumentUuid\x12)\n" +
+	"\x10include_resolved\x18\x02 \x01(\bR\x0fincludeResolved\"P\n" +
+	"\x13ListThreadsResponse\x129\n" +
+	"\athreads\x18\x01 \x03(\v2\x1f.elephant.user.v1.CommentThreadR\athreads\"*\n" +
+	"\x14ResolveThreadRequest\x12\x12\n" +
+	"\x04uuid\x18\x01 \x01(\tR\x04uuid\"P\n" +
+	"\x15ResolveThreadResponse\x127\n" +
+	"\x06thread\x18\x01 \x01(\v2\x1f.elephant.user.v1.CommentThreadR\x06thread\")\n" +
+	"\x13ReopenThreadRequest\x12\x12\n" +
+	"\x04uuid\x18\x01 \x01(\tR\x04uuid\"O\n" +
+	"\x14ReopenThreadResponse\x127\n" +
+	"\x06thread\x18\x01 \x01(\v2\x1f.elephant.user.v1.CommentThreadR\x06thread\"\xc5\x01\n" +
+	"\aMention\x12!\n" +
+	"\fcomment_uuid\x18\x01 \x01(\tR\vcommentUuid\x12\x1f\n" +
+	"\vthread_uuid\x18\x02 \x01(\tR\n" +
+	"threadUuid\x12#\n" +
+	"\rdocument_uuid\x18\x03 \x01(\tR\fdocumentUuid\x12\x16\n" +
+	"\x06author\x18\x04 \x01(\tR\x06author\x12\x1f\n" +
+	"\vauthor_name\x18\x05 \x01(\tR\n" +
+	"authorName\x12\x18\n" +
+	"\acreated\x18\x06 \x01(\tR\acreated\"A\n" +
+	"\x13ListMentionsRequest\x12\x16\n" +
+	"\x06before\x18\x01 \x01(\tR\x06before\x12\x12\n" +
+	"\x04size\x18\x02 \x01(\x03R\x04size\"M\n" +
+	"\x14ListMentionsResponse\x125\n" +
+	"\bmentions\x18\x01 \x03(\v2\x19.elephant.user.v1.MentionR\bmentions*\xb4\x01\n" +
+	"\vSchemaUsage\x12\x1c\n" +
+	"\x18SCHEMA_USAGE_UNSPECIFIED\x10\x00\x12\x1a\n" +
+	"\x16SCHEMA_USAGE_EDITORIAL\x10\x01\x12\x1d\n" +
+	"\x19SCHEMA_USAGE_DISTRIBUTION\x10\x02\x12\x19\n" +
+	"\x15SCHEMA_USAGE_SETTINGS\x10\x03\x12\x16\n" +
+	"\x12SCHEMA_USAGE_INBOX\x10\x04\x12\x19\n" +
+	"\x15SCHEMA_USAGE_COMMENTS\x10\x052\xc0\x04\n" +
 	"\x14NotificationsService\x12M\n" +
 	"\x06Stream\x12\x1f.elephant.user.v1.StreamRequest\x1a .elephant.user.v1.StreamResponse0\x01\x12l\n" +
 	"\x11ListNotifications\x12*.elephant.user.v1.ListNotificationsRequest\x1a+.elephant.user.v1.ListNotificationsResponse\x12T\n" +
@@ -2008,7 +4319,24 @@ const file_elephant_user_v1_service_proto_rawDesc = "" +
 	"GetMessage\x12#.elephant.user.v1.GetMessageRequest\x1a$.elephant.user.v1.GetMessageResponse\x12]\n" +
 	"\fListMessages\x12%.elephant.user.v1.ListMessagesRequest\x1a&.elephant.user.v1.ListMessagesResponse\x12]\n" +
 	"\fSetReadState\x12%.elephant.user.v1.SetReadStateRequest\x1a&.elephant.user.v1.SetReadStateResponse\x12Z\n" +
-	"\vHideMessage\x12$.elephant.user.v1.HideMessageRequest\x1a%.elephant.user.v1.HideMessageResponseB6Z4github.com/ttab/elephant-api/elephant/user/v1;userv1b\x06proto3"
+	"\vHideMessage\x12$.elephant.user.v1.HideMessageRequest\x1a%.elephant.user.v1.HideMessageResponse2\xcb\x06\n" +
+	"\x14ConfigurationService\x12\x81\x01\n" +
+	"\x18RegisterConfigGeneration\x121.elephant.user.v1.RegisterConfigGenerationRequest\x1a2.elephant.user.v1.RegisterConfigGenerationResponse\x12\x81\x01\n" +
+	"\x18ActivateConfigGeneration\x121.elephant.user.v1.ActivateConfigGenerationRequest\x1a2.elephant.user.v1.ActivateConfigGenerationResponse\x12\x84\x01\n" +
+	"\x19GetActiveConfigGeneration\x122.elephant.user.v1.GetActiveConfigGenerationRequest\x1a3.elephant.user.v1.GetActiveConfigGenerationResponse\x12x\n" +
+	"\x15ListConfigGenerations\x12..elephant.user.v1.ListConfigGenerationsRequest\x1a/.elephant.user.v1.ListConfigGenerationsResponse\x12T\n" +
+	"\tGetSchema\x12\".elephant.user.v1.GetSchemaRequest\x1a#.elephant.user.v1.GetSchemaResponse\x12f\n" +
+	"\x0fGetDeprecations\x12(.elephant.user.v1.GetDeprecationsRequest\x1a).elephant.user.v1.GetDeprecationsResponse\x12l\n" +
+	"\x11UpdateDeprecation\x12*.elephant.user.v1.UpdateDeprecationRequest\x1a+.elephant.user.v1.UpdateDeprecationResponse2\x89\x06\n" +
+	"\x0fCommentsService\x12`\n" +
+	"\rCreateComment\x12&.elephant.user.v1.CreateCommentRequest\x1a'.elephant.user.v1.CreateCommentResponse\x12`\n" +
+	"\rUpdateComment\x12&.elephant.user.v1.UpdateCommentRequest\x1a'.elephant.user.v1.UpdateCommentResponse\x12`\n" +
+	"\rDeleteComment\x12&.elephant.user.v1.DeleteCommentRequest\x1a'.elephant.user.v1.DeleteCommentResponse\x12T\n" +
+	"\tGetThread\x12\".elephant.user.v1.GetThreadRequest\x1a#.elephant.user.v1.GetThreadResponse\x12Z\n" +
+	"\vListThreads\x12$.elephant.user.v1.ListThreadsRequest\x1a%.elephant.user.v1.ListThreadsResponse\x12`\n" +
+	"\rResolveThread\x12&.elephant.user.v1.ResolveThreadRequest\x1a'.elephant.user.v1.ResolveThreadResponse\x12]\n" +
+	"\fReopenThread\x12%.elephant.user.v1.ReopenThreadRequest\x1a&.elephant.user.v1.ReopenThreadResponse\x12]\n" +
+	"\fListMentions\x12%.elephant.user.v1.ListMentionsRequest\x1a&.elephant.user.v1.ListMentionsResponseB6Z4github.com/ttab/elephant-api/elephant/user/v1;userv1b\x06proto3"
 
 var (
 	file_elephant_user_v1_service_proto_rawDescOnce sync.Once
@@ -2022,84 +4350,174 @@ func file_elephant_user_v1_service_proto_rawDescGZIP() []byte {
 	return file_elephant_user_v1_service_proto_rawDescData
 }
 
-var file_elephant_user_v1_service_proto_msgTypes = make([]protoimpl.MessageInfo, 31)
+var file_elephant_user_v1_service_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
+var file_elephant_user_v1_service_proto_msgTypes = make([]protoimpl.MessageInfo, 67)
 var file_elephant_user_v1_service_proto_goTypes = []any{
-	(*Notification)(nil),              // 0: elephant.user.v1.Notification
-	(*Reference)(nil),                 // 1: elephant.user.v1.Reference
-	(*StreamRequest)(nil),             // 2: elephant.user.v1.StreamRequest
-	(*StreamResponse)(nil),            // 3: elephant.user.v1.StreamResponse
-	(*Keepalive)(nil),                 // 4: elephant.user.v1.Keepalive
-	(*ListNotificationsRequest)(nil),  // 5: elephant.user.v1.ListNotificationsRequest
-	(*ListNotificationsResponse)(nil), // 6: elephant.user.v1.ListNotificationsResponse
-	(*SubscribeRequest)(nil),          // 7: elephant.user.v1.SubscribeRequest
-	(*SubscriptionItem)(nil),          // 8: elephant.user.v1.SubscriptionItem
-	(*SubscribeResponse)(nil),         // 9: elephant.user.v1.SubscribeResponse
-	(*Subscription)(nil),              // 10: elephant.user.v1.Subscription
-	(*UnsubscribeRequest)(nil),        // 11: elephant.user.v1.UnsubscribeRequest
-	(*SubscriptionSelector)(nil),      // 12: elephant.user.v1.SubscriptionSelector
-	(*UnsubscribeResponse)(nil),       // 13: elephant.user.v1.UnsubscribeResponse
-	(*ListSubscriptionsRequest)(nil),  // 14: elephant.user.v1.ListSubscriptionsRequest
-	(*ListSubscriptionsResponse)(nil), // 15: elephant.user.v1.ListSubscriptionsResponse
-	(*IngestRequest)(nil),             // 16: elephant.user.v1.IngestRequest
-	(*IngestResponse)(nil),            // 17: elephant.user.v1.IngestResponse
-	(*InboxMessage)(nil),              // 18: elephant.user.v1.InboxMessage
-	(*SendMessageRequest)(nil),        // 19: elephant.user.v1.SendMessageRequest
-	(*SendMessageResponse)(nil),       // 20: elephant.user.v1.SendMessageResponse
-	(*GetMessageRequest)(nil),         // 21: elephant.user.v1.GetMessageRequest
-	(*GetMessageResponse)(nil),        // 22: elephant.user.v1.GetMessageResponse
-	(*ListMessagesRequest)(nil),       // 23: elephant.user.v1.ListMessagesRequest
-	(*ListMessagesResponse)(nil),      // 24: elephant.user.v1.ListMessagesResponse
-	(*SetReadStateRequest)(nil),       // 25: elephant.user.v1.SetReadStateRequest
-	(*SetReadStateResponse)(nil),      // 26: elephant.user.v1.SetReadStateResponse
-	(*HideMessageRequest)(nil),        // 27: elephant.user.v1.HideMessageRequest
-	(*HideMessageResponse)(nil),       // 28: elephant.user.v1.HideMessageResponse
-	nil,                               // 29: elephant.user.v1.Notification.MetaEntry
-	nil,                               // 30: elephant.user.v1.IngestRequest.MetaEntry
-	(*newsdoc.Document)(nil),          // 31: newsdoc.Document
+	(SchemaUsage)(0),                          // 0: elephant.user.v1.SchemaUsage
+	(*Notification)(nil),                      // 1: elephant.user.v1.Notification
+	(*Reference)(nil),                         // 2: elephant.user.v1.Reference
+	(*StreamRequest)(nil),                     // 3: elephant.user.v1.StreamRequest
+	(*StreamResponse)(nil),                    // 4: elephant.user.v1.StreamResponse
+	(*Keepalive)(nil),                         // 5: elephant.user.v1.Keepalive
+	(*ListNotificationsRequest)(nil),          // 6: elephant.user.v1.ListNotificationsRequest
+	(*ListNotificationsResponse)(nil),         // 7: elephant.user.v1.ListNotificationsResponse
+	(*SubscribeRequest)(nil),                  // 8: elephant.user.v1.SubscribeRequest
+	(*SubscriptionItem)(nil),                  // 9: elephant.user.v1.SubscriptionItem
+	(*SubscribeResponse)(nil),                 // 10: elephant.user.v1.SubscribeResponse
+	(*Subscription)(nil),                      // 11: elephant.user.v1.Subscription
+	(*UnsubscribeRequest)(nil),                // 12: elephant.user.v1.UnsubscribeRequest
+	(*SubscriptionSelector)(nil),              // 13: elephant.user.v1.SubscriptionSelector
+	(*UnsubscribeResponse)(nil),               // 14: elephant.user.v1.UnsubscribeResponse
+	(*ListSubscriptionsRequest)(nil),          // 15: elephant.user.v1.ListSubscriptionsRequest
+	(*ListSubscriptionsResponse)(nil),         // 16: elephant.user.v1.ListSubscriptionsResponse
+	(*IngestRequest)(nil),                     // 17: elephant.user.v1.IngestRequest
+	(*IngestResponse)(nil),                    // 18: elephant.user.v1.IngestResponse
+	(*InboxMessage)(nil),                      // 19: elephant.user.v1.InboxMessage
+	(*SendMessageRequest)(nil),                // 20: elephant.user.v1.SendMessageRequest
+	(*SendMessageResponse)(nil),               // 21: elephant.user.v1.SendMessageResponse
+	(*GetMessageRequest)(nil),                 // 22: elephant.user.v1.GetMessageRequest
+	(*GetMessageResponse)(nil),                // 23: elephant.user.v1.GetMessageResponse
+	(*ListMessagesRequest)(nil),               // 24: elephant.user.v1.ListMessagesRequest
+	(*ListMessagesResponse)(nil),              // 25: elephant.user.v1.ListMessagesResponse
+	(*SetReadStateRequest)(nil),               // 26: elephant.user.v1.SetReadStateRequest
+	(*SetReadStateResponse)(nil),              // 27: elephant.user.v1.SetReadStateResponse
+	(*HideMessageRequest)(nil),                // 28: elephant.user.v1.HideMessageRequest
+	(*HideMessageResponse)(nil),               // 29: elephant.user.v1.HideMessageResponse
+	(*ConfigGenerationSchema)(nil),            // 30: elephant.user.v1.ConfigGenerationSchema
+	(*ConfigGeneration)(nil),                  // 31: elephant.user.v1.ConfigGeneration
+	(*RegisterConfigGenerationRequest)(nil),   // 32: elephant.user.v1.RegisterConfigGenerationRequest
+	(*RegisterConfigGenerationResponse)(nil),  // 33: elephant.user.v1.RegisterConfigGenerationResponse
+	(*ActivateConfigGenerationRequest)(nil),   // 34: elephant.user.v1.ActivateConfigGenerationRequest
+	(*ActivateConfigGenerationResponse)(nil),  // 35: elephant.user.v1.ActivateConfigGenerationResponse
+	(*GetActiveConfigGenerationRequest)(nil),  // 36: elephant.user.v1.GetActiveConfigGenerationRequest
+	(*GetActiveConfigGenerationResponse)(nil), // 37: elephant.user.v1.GetActiveConfigGenerationResponse
+	(*ListConfigGenerationsRequest)(nil),      // 38: elephant.user.v1.ListConfigGenerationsRequest
+	(*ListConfigGenerationsResponse)(nil),     // 39: elephant.user.v1.ListConfigGenerationsResponse
+	(*GetSchemaRequest)(nil),                  // 40: elephant.user.v1.GetSchemaRequest
+	(*GetSchemaResponse)(nil),                 // 41: elephant.user.v1.GetSchemaResponse
+	(*Deprecation)(nil),                       // 42: elephant.user.v1.Deprecation
+	(*GetDeprecationsRequest)(nil),            // 43: elephant.user.v1.GetDeprecationsRequest
+	(*GetDeprecationsResponse)(nil),           // 44: elephant.user.v1.GetDeprecationsResponse
+	(*UpdateDeprecationRequest)(nil),          // 45: elephant.user.v1.UpdateDeprecationRequest
+	(*UpdateDeprecationResponse)(nil),         // 46: elephant.user.v1.UpdateDeprecationResponse
+	(*CommentThread)(nil),                     // 47: elephant.user.v1.CommentThread
+	(*Comment)(nil),                           // 48: elephant.user.v1.Comment
+	(*CreateCommentRequest)(nil),              // 49: elephant.user.v1.CreateCommentRequest
+	(*CreateCommentResponse)(nil),             // 50: elephant.user.v1.CreateCommentResponse
+	(*UpdateCommentRequest)(nil),              // 51: elephant.user.v1.UpdateCommentRequest
+	(*UpdateCommentResponse)(nil),             // 52: elephant.user.v1.UpdateCommentResponse
+	(*DeleteCommentRequest)(nil),              // 53: elephant.user.v1.DeleteCommentRequest
+	(*DeleteCommentResponse)(nil),             // 54: elephant.user.v1.DeleteCommentResponse
+	(*GetThreadRequest)(nil),                  // 55: elephant.user.v1.GetThreadRequest
+	(*GetThreadResponse)(nil),                 // 56: elephant.user.v1.GetThreadResponse
+	(*ListThreadsRequest)(nil),                // 57: elephant.user.v1.ListThreadsRequest
+	(*ListThreadsResponse)(nil),               // 58: elephant.user.v1.ListThreadsResponse
+	(*ResolveThreadRequest)(nil),              // 59: elephant.user.v1.ResolveThreadRequest
+	(*ResolveThreadResponse)(nil),             // 60: elephant.user.v1.ResolveThreadResponse
+	(*ReopenThreadRequest)(nil),               // 61: elephant.user.v1.ReopenThreadRequest
+	(*ReopenThreadResponse)(nil),              // 62: elephant.user.v1.ReopenThreadResponse
+	(*Mention)(nil),                           // 63: elephant.user.v1.Mention
+	(*ListMentionsRequest)(nil),               // 64: elephant.user.v1.ListMentionsRequest
+	(*ListMentionsResponse)(nil),              // 65: elephant.user.v1.ListMentionsResponse
+	nil,                                       // 66: elephant.user.v1.Notification.MetaEntry
+	nil,                                       // 67: elephant.user.v1.IngestRequest.MetaEntry
+	(*newsdoc.Document)(nil),                  // 68: newsdoc.Document
 }
 var file_elephant_user_v1_service_proto_depIdxs = []int32{
-	1,  // 0: elephant.user.v1.Notification.refs:type_name -> elephant.user.v1.Reference
-	29, // 1: elephant.user.v1.Notification.meta:type_name -> elephant.user.v1.Notification.MetaEntry
-	0,  // 2: elephant.user.v1.StreamResponse.notification:type_name -> elephant.user.v1.Notification
-	4,  // 3: elephant.user.v1.StreamResponse.keepalive:type_name -> elephant.user.v1.Keepalive
-	0,  // 4: elephant.user.v1.ListNotificationsResponse.notifications:type_name -> elephant.user.v1.Notification
-	8,  // 5: elephant.user.v1.SubscribeRequest.items:type_name -> elephant.user.v1.SubscriptionItem
-	10, // 6: elephant.user.v1.SubscribeResponse.subscriptions:type_name -> elephant.user.v1.Subscription
-	12, // 7: elephant.user.v1.UnsubscribeRequest.items:type_name -> elephant.user.v1.SubscriptionSelector
-	10, // 8: elephant.user.v1.ListSubscriptionsResponse.subscriptions:type_name -> elephant.user.v1.Subscription
-	1,  // 9: elephant.user.v1.IngestRequest.refs:type_name -> elephant.user.v1.Reference
-	30, // 10: elephant.user.v1.IngestRequest.meta:type_name -> elephant.user.v1.IngestRequest.MetaEntry
-	31, // 11: elephant.user.v1.InboxMessage.payload:type_name -> newsdoc.Document
-	31, // 12: elephant.user.v1.SendMessageRequest.payload:type_name -> newsdoc.Document
-	18, // 13: elephant.user.v1.GetMessageResponse.message:type_name -> elephant.user.v1.InboxMessage
-	18, // 14: elephant.user.v1.ListMessagesResponse.messages:type_name -> elephant.user.v1.InboxMessage
-	2,  // 15: elephant.user.v1.NotificationsService.Stream:input_type -> elephant.user.v1.StreamRequest
-	5,  // 16: elephant.user.v1.NotificationsService.ListNotifications:input_type -> elephant.user.v1.ListNotificationsRequest
-	7,  // 17: elephant.user.v1.NotificationsService.Subscribe:input_type -> elephant.user.v1.SubscribeRequest
-	11, // 18: elephant.user.v1.NotificationsService.Unsubscribe:input_type -> elephant.user.v1.UnsubscribeRequest
-	14, // 19: elephant.user.v1.NotificationsService.ListSubscriptions:input_type -> elephant.user.v1.ListSubscriptionsRequest
-	16, // 20: elephant.user.v1.NotificationsService.Ingest:input_type -> elephant.user.v1.IngestRequest
-	19, // 21: elephant.user.v1.InboxService.SendMessage:input_type -> elephant.user.v1.SendMessageRequest
-	21, // 22: elephant.user.v1.InboxService.GetMessage:input_type -> elephant.user.v1.GetMessageRequest
-	23, // 23: elephant.user.v1.InboxService.ListMessages:input_type -> elephant.user.v1.ListMessagesRequest
-	25, // 24: elephant.user.v1.InboxService.SetReadState:input_type -> elephant.user.v1.SetReadStateRequest
-	27, // 25: elephant.user.v1.InboxService.HideMessage:input_type -> elephant.user.v1.HideMessageRequest
-	3,  // 26: elephant.user.v1.NotificationsService.Stream:output_type -> elephant.user.v1.StreamResponse
-	6,  // 27: elephant.user.v1.NotificationsService.ListNotifications:output_type -> elephant.user.v1.ListNotificationsResponse
-	9,  // 28: elephant.user.v1.NotificationsService.Subscribe:output_type -> elephant.user.v1.SubscribeResponse
-	13, // 29: elephant.user.v1.NotificationsService.Unsubscribe:output_type -> elephant.user.v1.UnsubscribeResponse
-	15, // 30: elephant.user.v1.NotificationsService.ListSubscriptions:output_type -> elephant.user.v1.ListSubscriptionsResponse
-	17, // 31: elephant.user.v1.NotificationsService.Ingest:output_type -> elephant.user.v1.IngestResponse
-	20, // 32: elephant.user.v1.InboxService.SendMessage:output_type -> elephant.user.v1.SendMessageResponse
-	22, // 33: elephant.user.v1.InboxService.GetMessage:output_type -> elephant.user.v1.GetMessageResponse
-	24, // 34: elephant.user.v1.InboxService.ListMessages:output_type -> elephant.user.v1.ListMessagesResponse
-	26, // 35: elephant.user.v1.InboxService.SetReadState:output_type -> elephant.user.v1.SetReadStateResponse
-	28, // 36: elephant.user.v1.InboxService.HideMessage:output_type -> elephant.user.v1.HideMessageResponse
-	26, // [26:37] is the sub-list for method output_type
-	15, // [15:26] is the sub-list for method input_type
-	15, // [15:15] is the sub-list for extension type_name
-	15, // [15:15] is the sub-list for extension extendee
-	0,  // [0:15] is the sub-list for field type_name
+	2,  // 0: elephant.user.v1.Notification.refs:type_name -> elephant.user.v1.Reference
+	66, // 1: elephant.user.v1.Notification.meta:type_name -> elephant.user.v1.Notification.MetaEntry
+	1,  // 2: elephant.user.v1.StreamResponse.notification:type_name -> elephant.user.v1.Notification
+	5,  // 3: elephant.user.v1.StreamResponse.keepalive:type_name -> elephant.user.v1.Keepalive
+	1,  // 4: elephant.user.v1.ListNotificationsResponse.notifications:type_name -> elephant.user.v1.Notification
+	9,  // 5: elephant.user.v1.SubscribeRequest.items:type_name -> elephant.user.v1.SubscriptionItem
+	11, // 6: elephant.user.v1.SubscribeResponse.subscriptions:type_name -> elephant.user.v1.Subscription
+	13, // 7: elephant.user.v1.UnsubscribeRequest.items:type_name -> elephant.user.v1.SubscriptionSelector
+	11, // 8: elephant.user.v1.ListSubscriptionsResponse.subscriptions:type_name -> elephant.user.v1.Subscription
+	2,  // 9: elephant.user.v1.IngestRequest.refs:type_name -> elephant.user.v1.Reference
+	67, // 10: elephant.user.v1.IngestRequest.meta:type_name -> elephant.user.v1.IngestRequest.MetaEntry
+	68, // 11: elephant.user.v1.InboxMessage.payload:type_name -> newsdoc.Document
+	68, // 12: elephant.user.v1.SendMessageRequest.payload:type_name -> newsdoc.Document
+	19, // 13: elephant.user.v1.GetMessageResponse.message:type_name -> elephant.user.v1.InboxMessage
+	19, // 14: elephant.user.v1.ListMessagesResponse.messages:type_name -> elephant.user.v1.InboxMessage
+	0,  // 15: elephant.user.v1.ConfigGenerationSchema.usage:type_name -> elephant.user.v1.SchemaUsage
+	30, // 16: elephant.user.v1.ConfigGeneration.schemas:type_name -> elephant.user.v1.ConfigGenerationSchema
+	30, // 17: elephant.user.v1.RegisterConfigGenerationRequest.schemas:type_name -> elephant.user.v1.ConfigGenerationSchema
+	31, // 18: elephant.user.v1.RegisterConfigGenerationResponse.generation:type_name -> elephant.user.v1.ConfigGeneration
+	31, // 19: elephant.user.v1.ActivateConfigGenerationResponse.generation:type_name -> elephant.user.v1.ConfigGeneration
+	31, // 20: elephant.user.v1.GetActiveConfigGenerationResponse.generation:type_name -> elephant.user.v1.ConfigGeneration
+	31, // 21: elephant.user.v1.ListConfigGenerationsResponse.generations:type_name -> elephant.user.v1.ConfigGeneration
+	0,  // 22: elephant.user.v1.GetSchemaResponse.usage:type_name -> elephant.user.v1.SchemaUsage
+	42, // 23: elephant.user.v1.GetDeprecationsResponse.deprecations:type_name -> elephant.user.v1.Deprecation
+	42, // 24: elephant.user.v1.UpdateDeprecationRequest.deprecation:type_name -> elephant.user.v1.Deprecation
+	48, // 25: elephant.user.v1.CommentThread.comments:type_name -> elephant.user.v1.Comment
+	68, // 26: elephant.user.v1.Comment.payload:type_name -> newsdoc.Document
+	68, // 27: elephant.user.v1.CreateCommentRequest.payload:type_name -> newsdoc.Document
+	48, // 28: elephant.user.v1.CreateCommentResponse.comment:type_name -> elephant.user.v1.Comment
+	47, // 29: elephant.user.v1.CreateCommentResponse.thread:type_name -> elephant.user.v1.CommentThread
+	68, // 30: elephant.user.v1.UpdateCommentRequest.payload:type_name -> newsdoc.Document
+	48, // 31: elephant.user.v1.UpdateCommentResponse.comment:type_name -> elephant.user.v1.Comment
+	47, // 32: elephant.user.v1.GetThreadResponse.thread:type_name -> elephant.user.v1.CommentThread
+	47, // 33: elephant.user.v1.ListThreadsResponse.threads:type_name -> elephant.user.v1.CommentThread
+	47, // 34: elephant.user.v1.ResolveThreadResponse.thread:type_name -> elephant.user.v1.CommentThread
+	47, // 35: elephant.user.v1.ReopenThreadResponse.thread:type_name -> elephant.user.v1.CommentThread
+	63, // 36: elephant.user.v1.ListMentionsResponse.mentions:type_name -> elephant.user.v1.Mention
+	3,  // 37: elephant.user.v1.NotificationsService.Stream:input_type -> elephant.user.v1.StreamRequest
+	6,  // 38: elephant.user.v1.NotificationsService.ListNotifications:input_type -> elephant.user.v1.ListNotificationsRequest
+	8,  // 39: elephant.user.v1.NotificationsService.Subscribe:input_type -> elephant.user.v1.SubscribeRequest
+	12, // 40: elephant.user.v1.NotificationsService.Unsubscribe:input_type -> elephant.user.v1.UnsubscribeRequest
+	15, // 41: elephant.user.v1.NotificationsService.ListSubscriptions:input_type -> elephant.user.v1.ListSubscriptionsRequest
+	17, // 42: elephant.user.v1.NotificationsService.Ingest:input_type -> elephant.user.v1.IngestRequest
+	20, // 43: elephant.user.v1.InboxService.SendMessage:input_type -> elephant.user.v1.SendMessageRequest
+	22, // 44: elephant.user.v1.InboxService.GetMessage:input_type -> elephant.user.v1.GetMessageRequest
+	24, // 45: elephant.user.v1.InboxService.ListMessages:input_type -> elephant.user.v1.ListMessagesRequest
+	26, // 46: elephant.user.v1.InboxService.SetReadState:input_type -> elephant.user.v1.SetReadStateRequest
+	28, // 47: elephant.user.v1.InboxService.HideMessage:input_type -> elephant.user.v1.HideMessageRequest
+	32, // 48: elephant.user.v1.ConfigurationService.RegisterConfigGeneration:input_type -> elephant.user.v1.RegisterConfigGenerationRequest
+	34, // 49: elephant.user.v1.ConfigurationService.ActivateConfigGeneration:input_type -> elephant.user.v1.ActivateConfigGenerationRequest
+	36, // 50: elephant.user.v1.ConfigurationService.GetActiveConfigGeneration:input_type -> elephant.user.v1.GetActiveConfigGenerationRequest
+	38, // 51: elephant.user.v1.ConfigurationService.ListConfigGenerations:input_type -> elephant.user.v1.ListConfigGenerationsRequest
+	40, // 52: elephant.user.v1.ConfigurationService.GetSchema:input_type -> elephant.user.v1.GetSchemaRequest
+	43, // 53: elephant.user.v1.ConfigurationService.GetDeprecations:input_type -> elephant.user.v1.GetDeprecationsRequest
+	45, // 54: elephant.user.v1.ConfigurationService.UpdateDeprecation:input_type -> elephant.user.v1.UpdateDeprecationRequest
+	49, // 55: elephant.user.v1.CommentsService.CreateComment:input_type -> elephant.user.v1.CreateCommentRequest
+	51, // 56: elephant.user.v1.CommentsService.UpdateComment:input_type -> elephant.user.v1.UpdateCommentRequest
+	53, // 57: elephant.user.v1.CommentsService.DeleteComment:input_type -> elephant.user.v1.DeleteCommentRequest
+	55, // 58: elephant.user.v1.CommentsService.GetThread:input_type -> elephant.user.v1.GetThreadRequest
+	57, // 59: elephant.user.v1.CommentsService.ListThreads:input_type -> elephant.user.v1.ListThreadsRequest
+	59, // 60: elephant.user.v1.CommentsService.ResolveThread:input_type -> elephant.user.v1.ResolveThreadRequest
+	61, // 61: elephant.user.v1.CommentsService.ReopenThread:input_type -> elephant.user.v1.ReopenThreadRequest
+	64, // 62: elephant.user.v1.CommentsService.ListMentions:input_type -> elephant.user.v1.ListMentionsRequest
+	4,  // 63: elephant.user.v1.NotificationsService.Stream:output_type -> elephant.user.v1.StreamResponse
+	7,  // 64: elephant.user.v1.NotificationsService.ListNotifications:output_type -> elephant.user.v1.ListNotificationsResponse
+	10, // 65: elephant.user.v1.NotificationsService.Subscribe:output_type -> elephant.user.v1.SubscribeResponse
+	14, // 66: elephant.user.v1.NotificationsService.Unsubscribe:output_type -> elephant.user.v1.UnsubscribeResponse
+	16, // 67: elephant.user.v1.NotificationsService.ListSubscriptions:output_type -> elephant.user.v1.ListSubscriptionsResponse
+	18, // 68: elephant.user.v1.NotificationsService.Ingest:output_type -> elephant.user.v1.IngestResponse
+	21, // 69: elephant.user.v1.InboxService.SendMessage:output_type -> elephant.user.v1.SendMessageResponse
+	23, // 70: elephant.user.v1.InboxService.GetMessage:output_type -> elephant.user.v1.GetMessageResponse
+	25, // 71: elephant.user.v1.InboxService.ListMessages:output_type -> elephant.user.v1.ListMessagesResponse
+	27, // 72: elephant.user.v1.InboxService.SetReadState:output_type -> elephant.user.v1.SetReadStateResponse
+	29, // 73: elephant.user.v1.InboxService.HideMessage:output_type -> elephant.user.v1.HideMessageResponse
+	33, // 74: elephant.user.v1.ConfigurationService.RegisterConfigGeneration:output_type -> elephant.user.v1.RegisterConfigGenerationResponse
+	35, // 75: elephant.user.v1.ConfigurationService.ActivateConfigGeneration:output_type -> elephant.user.v1.ActivateConfigGenerationResponse
+	37, // 76: elephant.user.v1.ConfigurationService.GetActiveConfigGeneration:output_type -> elephant.user.v1.GetActiveConfigGenerationResponse
+	39, // 77: elephant.user.v1.ConfigurationService.ListConfigGenerations:output_type -> elephant.user.v1.ListConfigGenerationsResponse
+	41, // 78: elephant.user.v1.ConfigurationService.GetSchema:output_type -> elephant.user.v1.GetSchemaResponse
+	44, // 79: elephant.user.v1.ConfigurationService.GetDeprecations:output_type -> elephant.user.v1.GetDeprecationsResponse
+	46, // 80: elephant.user.v1.ConfigurationService.UpdateDeprecation:output_type -> elephant.user.v1.UpdateDeprecationResponse
+	50, // 81: elephant.user.v1.CommentsService.CreateComment:output_type -> elephant.user.v1.CreateCommentResponse
+	52, // 82: elephant.user.v1.CommentsService.UpdateComment:output_type -> elephant.user.v1.UpdateCommentResponse
+	54, // 83: elephant.user.v1.CommentsService.DeleteComment:output_type -> elephant.user.v1.DeleteCommentResponse
+	56, // 84: elephant.user.v1.CommentsService.GetThread:output_type -> elephant.user.v1.GetThreadResponse
+	58, // 85: elephant.user.v1.CommentsService.ListThreads:output_type -> elephant.user.v1.ListThreadsResponse
+	60, // 86: elephant.user.v1.CommentsService.ResolveThread:output_type -> elephant.user.v1.ResolveThreadResponse
+	62, // 87: elephant.user.v1.CommentsService.ReopenThread:output_type -> elephant.user.v1.ReopenThreadResponse
+	65, // 88: elephant.user.v1.CommentsService.ListMentions:output_type -> elephant.user.v1.ListMentionsResponse
+	63, // [63:89] is the sub-list for method output_type
+	37, // [37:63] is the sub-list for method input_type
+	37, // [37:37] is the sub-list for extension type_name
+	37, // [37:37] is the sub-list for extension extendee
+	0,  // [0:37] is the sub-list for field type_name
 }
 
 func init() { file_elephant_user_v1_service_proto_init() }
@@ -2121,13 +4539,14 @@ func file_elephant_user_v1_service_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_elephant_user_v1_service_proto_rawDesc), len(file_elephant_user_v1_service_proto_rawDesc)),
-			NumEnums:      0,
-			NumMessages:   31,
+			NumEnums:      1,
+			NumMessages:   67,
 			NumExtensions: 0,
-			NumServices:   2,
+			NumServices:   4,
 		},
 		GoTypes:           file_elephant_user_v1_service_proto_goTypes,
 		DependencyIndexes: file_elephant_user_v1_service_proto_depIdxs,
+		EnumInfos:         file_elephant_user_v1_service_proto_enumTypes,
 		MessageInfos:      file_elephant_user_v1_service_proto_msgTypes,
 	}.Build()
 	File_elephant_user_v1_service_proto = out.File

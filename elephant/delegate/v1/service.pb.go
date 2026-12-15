@@ -304,18 +304,26 @@ func (x *MintDocumentTokenResponse) GetTokenType() string {
 	return ""
 }
 
-// PublicKey is an elliptic curve public key in JWK form (RFC 7517). Only P-256
-// keys are accepted.
+// PublicKey is a device public key in JWK form (RFC 7517). An AKP key (RFC
+// 9964) sets kty, alg and pub; an EC key sets kty, crv, x and y.
+// elephant-delegate binds tokens to composite ML-DSA-65 + ECDSA P-256 keys
+// only: kty "AKP" and alg "ML-DSA-65-ES256". It refuses EC keys.
 type PublicKey struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// Key type, "EC".
+	// Key type: "AKP", or "EC".
 	Kty string `protobuf:"bytes,1,opt,name=kty,proto3" json:"kty,omitempty"`
-	// Curve, "P-256".
+	// Curve of an EC key, "P-256". Empty for an AKP key.
 	Crv string `protobuf:"bytes,2,opt,name=crv,proto3" json:"crv,omitempty"`
-	// X coordinate, base64url without padding.
+	// X coordinate of an EC key, base64url without padding.
 	X string `protobuf:"bytes,3,opt,name=x,proto3" json:"x,omitempty"`
-	// Y coordinate, base64url without padding.
-	Y             string `protobuf:"bytes,4,opt,name=y,proto3" json:"y,omitempty"`
+	// Y coordinate of an EC key, base64url without padding.
+	Y string `protobuf:"bytes,4,opt,name=y,proto3" json:"y,omitempty"`
+	// Algorithm of an AKP key, "ML-DSA-65-ES256". Empty for an EC key.
+	Alg string `protobuf:"bytes,5,opt,name=alg,proto3" json:"alg,omitempty"`
+	// Public key of an AKP key, base64url without padding: for
+	// ML-DSA-65-ES256 the 1952-byte ML-DSA-65 public key followed by the
+	// uncompressed P-256 point (04 || X || Y), 2017 bytes in all.
+	Pub           string `protobuf:"bytes,6,opt,name=pub,proto3" json:"pub,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -378,6 +386,20 @@ func (x *PublicKey) GetY() string {
 	return ""
 }
 
+func (x *PublicKey) GetAlg() string {
+	if x != nil {
+		return x.Alg
+	}
+	return ""
+}
+
+func (x *PublicKey) GetPub() string {
+	if x != nil {
+		return x.Pub
+	}
+	return ""
+}
+
 var File_elephant_delegate_v1_service_proto protoreflect.FileDescriptor
 
 const file_elephant_delegate_v1_service_proto_rawDesc = "" +
@@ -406,12 +428,14 @@ const file_elephant_delegate_v1_service_proto_rawDesc = "" +
 	"\x05token\x18\x01 \x01(\tR\x05token\x12\x18\n" +
 	"\aexpires\x18\x02 \x01(\x03R\aexpires\x12\x1d\n" +
 	"\n" +
-	"token_type\x18\x03 \x01(\tR\ttokenType\"K\n" +
+	"token_type\x18\x03 \x01(\tR\ttokenType\"o\n" +
 	"\tPublicKey\x12\x10\n" +
 	"\x03kty\x18\x01 \x01(\tR\x03kty\x12\x10\n" +
 	"\x03crv\x18\x02 \x01(\tR\x03crv\x12\f\n" +
 	"\x01x\x18\x03 \x01(\tR\x01x\x12\f\n" +
-	"\x01y\x18\x04 \x01(\tR\x01y2\xeb\x01\n" +
+	"\x01y\x18\x04 \x01(\tR\x01y\x12\x10\n" +
+	"\x03alg\x18\x05 \x01(\tR\x03alg\x12\x10\n" +
+	"\x03pub\x18\x06 \x01(\tR\x03pub2\xeb\x01\n" +
 	"\x0fDelegateService\x12b\n" +
 	"\vNarrowToken\x12(.elephant.delegate.v1.NarrowTokenRequest\x1a).elephant.delegate.v1.NarrowTokenResponse\x12t\n" +
 	"\x11MintDocumentToken\x12..elephant.delegate.v1.MintDocumentTokenRequest\x1a/.elephant.delegate.v1.MintDocumentTokenResponseB>Z<github.com/ttab/elephant-api/elephant/delegate/v1;delegatev1b\x06proto3"

@@ -25,6 +25,10 @@ const (
 	NotificationsServiceName = "elephant.user.v1.NotificationsService"
 	// InboxServiceName is the fully-qualified name of the InboxService service.
 	InboxServiceName = "elephant.user.v1.InboxService"
+	// ConfigurationServiceName is the fully-qualified name of the ConfigurationService service.
+	ConfigurationServiceName = "elephant.user.v1.ConfigurationService"
+	// CommentsServiceName is the fully-qualified name of the CommentsService service.
+	CommentsServiceName = "elephant.user.v1.CommentsService"
 )
 
 // These constants are the fully-qualified names of the RPCs defined in this package. They're
@@ -67,6 +71,51 @@ const (
 	// InboxServiceHideMessageProcedure is the fully-qualified name of the InboxService's HideMessage
 	// RPC.
 	InboxServiceHideMessageProcedure = "/elephant.user.v1.InboxService/HideMessage"
+	// ConfigurationServiceRegisterConfigGenerationProcedure is the fully-qualified name of the
+	// ConfigurationService's RegisterConfigGeneration RPC.
+	ConfigurationServiceRegisterConfigGenerationProcedure = "/elephant.user.v1.ConfigurationService/RegisterConfigGeneration"
+	// ConfigurationServiceActivateConfigGenerationProcedure is the fully-qualified name of the
+	// ConfigurationService's ActivateConfigGeneration RPC.
+	ConfigurationServiceActivateConfigGenerationProcedure = "/elephant.user.v1.ConfigurationService/ActivateConfigGeneration"
+	// ConfigurationServiceGetActiveConfigGenerationProcedure is the fully-qualified name of the
+	// ConfigurationService's GetActiveConfigGeneration RPC.
+	ConfigurationServiceGetActiveConfigGenerationProcedure = "/elephant.user.v1.ConfigurationService/GetActiveConfigGeneration"
+	// ConfigurationServiceListConfigGenerationsProcedure is the fully-qualified name of the
+	// ConfigurationService's ListConfigGenerations RPC.
+	ConfigurationServiceListConfigGenerationsProcedure = "/elephant.user.v1.ConfigurationService/ListConfigGenerations"
+	// ConfigurationServiceGetSchemaProcedure is the fully-qualified name of the ConfigurationService's
+	// GetSchema RPC.
+	ConfigurationServiceGetSchemaProcedure = "/elephant.user.v1.ConfigurationService/GetSchema"
+	// ConfigurationServiceGetDeprecationsProcedure is the fully-qualified name of the
+	// ConfigurationService's GetDeprecations RPC.
+	ConfigurationServiceGetDeprecationsProcedure = "/elephant.user.v1.ConfigurationService/GetDeprecations"
+	// ConfigurationServiceUpdateDeprecationProcedure is the fully-qualified name of the
+	// ConfigurationService's UpdateDeprecation RPC.
+	ConfigurationServiceUpdateDeprecationProcedure = "/elephant.user.v1.ConfigurationService/UpdateDeprecation"
+	// CommentsServiceCreateCommentProcedure is the fully-qualified name of the CommentsService's
+	// CreateComment RPC.
+	CommentsServiceCreateCommentProcedure = "/elephant.user.v1.CommentsService/CreateComment"
+	// CommentsServiceUpdateCommentProcedure is the fully-qualified name of the CommentsService's
+	// UpdateComment RPC.
+	CommentsServiceUpdateCommentProcedure = "/elephant.user.v1.CommentsService/UpdateComment"
+	// CommentsServiceDeleteCommentProcedure is the fully-qualified name of the CommentsService's
+	// DeleteComment RPC.
+	CommentsServiceDeleteCommentProcedure = "/elephant.user.v1.CommentsService/DeleteComment"
+	// CommentsServiceGetThreadProcedure is the fully-qualified name of the CommentsService's GetThread
+	// RPC.
+	CommentsServiceGetThreadProcedure = "/elephant.user.v1.CommentsService/GetThread"
+	// CommentsServiceListThreadsProcedure is the fully-qualified name of the CommentsService's
+	// ListThreads RPC.
+	CommentsServiceListThreadsProcedure = "/elephant.user.v1.CommentsService/ListThreads"
+	// CommentsServiceResolveThreadProcedure is the fully-qualified name of the CommentsService's
+	// ResolveThread RPC.
+	CommentsServiceResolveThreadProcedure = "/elephant.user.v1.CommentsService/ResolveThread"
+	// CommentsServiceReopenThreadProcedure is the fully-qualified name of the CommentsService's
+	// ReopenThread RPC.
+	CommentsServiceReopenThreadProcedure = "/elephant.user.v1.CommentsService/ReopenThread"
+	// CommentsServiceListMentionsProcedure is the fully-qualified name of the CommentsService's
+	// ListMentions RPC.
+	CommentsServiceListMentionsProcedure = "/elephant.user.v1.CommentsService/ListMentions"
 )
 
 // NotificationsServiceClient is a client for the elephant.user.v1.NotificationsService service.
@@ -516,4 +565,549 @@ func (UnimplementedInboxServiceHandler) SetReadState(context.Context, *connect.R
 
 func (UnimplementedInboxServiceHandler) HideMessage(context.Context, *connect.Request[v1.HideMessageRequest]) (*connect.Response[v1.HideMessageResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("elephant.user.v1.InboxService.HideMessage is not implemented"))
+}
+
+// ConfigurationServiceClient is a client for the elephant.user.v1.ConfigurationService service.
+type ConfigurationServiceClient interface {
+	// Registers a new config generation. Registration is idempotent: a
+	// generation containing the same set of schemas returns the already
+	// registered generation (its description is left unchanged). If
+	// activate is set and the matched generation is inactive it will be
+	// activated.
+	RegisterConfigGeneration(context.Context, *connect.Request[v1.RegisterConfigGenerationRequest]) (*connect.Response[v1.RegisterConfigGenerationResponse], error)
+	// Activates a registered config generation, deactivating the
+	// previously active generation.
+	ActivateConfigGeneration(context.Context, *connect.Request[v1.ActivateConfigGenerationRequest]) (*connect.Response[v1.ActivateConfigGenerationResponse], error)
+	// Gets the currently active config generation. Supports long-polling
+	// for generation changes.
+	GetActiveConfigGeneration(context.Context, *connect.Request[v1.GetActiveConfigGenerationRequest]) (*connect.Response[v1.GetActiveConfigGenerationResponse], error)
+	// Lists registered config generations, newest first.
+	ListConfigGenerations(context.Context, *connect.Request[v1.ListConfigGenerationsRequest]) (*connect.Response[v1.ListConfigGenerationsResponse], error)
+	// Gets a stored schema.
+	GetSchema(context.Context, *connect.Request[v1.GetSchemaRequest]) (*connect.Response[v1.GetSchemaResponse], error)
+	// Lists the deprecation statuses.
+	GetDeprecations(context.Context, *connect.Request[v1.GetDeprecationsRequest]) (*connect.Response[v1.GetDeprecationsResponse], error)
+	// Creates or updates a deprecation status.
+	UpdateDeprecation(context.Context, *connect.Request[v1.UpdateDeprecationRequest]) (*connect.Response[v1.UpdateDeprecationResponse], error)
+}
+
+// NewConfigurationServiceClient constructs a client for the elephant.user.v1.ConfigurationService
+// service. By default, it uses the Connect protocol with the binary Protobuf Codec, asks for
+// gzipped responses, and sends uncompressed requests. To use the gRPC or gRPC-Web protocols, supply
+// the connect.WithGRPC() or connect.WithGRPCWeb() options.
+//
+// The URL supplied here should be the base URL for the Connect or gRPC server (for example,
+// http://api.acme.com or https://acme.com/grpc).
+func NewConfigurationServiceClient(httpClient connect.HTTPClient, baseURL string, opts ...connect.ClientOption) ConfigurationServiceClient {
+	baseURL = strings.TrimRight(baseURL, "/")
+	configurationServiceMethods := v1.File_elephant_user_v1_service_proto.Services().ByName("ConfigurationService").Methods()
+	return &configurationServiceClient{
+		registerConfigGeneration: connect.NewClient[v1.RegisterConfigGenerationRequest, v1.RegisterConfigGenerationResponse](
+			httpClient,
+			baseURL+ConfigurationServiceRegisterConfigGenerationProcedure,
+			connect.WithSchema(configurationServiceMethods.ByName("RegisterConfigGeneration")),
+			connect.WithClientOptions(opts...),
+		),
+		activateConfigGeneration: connect.NewClient[v1.ActivateConfigGenerationRequest, v1.ActivateConfigGenerationResponse](
+			httpClient,
+			baseURL+ConfigurationServiceActivateConfigGenerationProcedure,
+			connect.WithSchema(configurationServiceMethods.ByName("ActivateConfigGeneration")),
+			connect.WithClientOptions(opts...),
+		),
+		getActiveConfigGeneration: connect.NewClient[v1.GetActiveConfigGenerationRequest, v1.GetActiveConfigGenerationResponse](
+			httpClient,
+			baseURL+ConfigurationServiceGetActiveConfigGenerationProcedure,
+			connect.WithSchema(configurationServiceMethods.ByName("GetActiveConfigGeneration")),
+			connect.WithClientOptions(opts...),
+		),
+		listConfigGenerations: connect.NewClient[v1.ListConfigGenerationsRequest, v1.ListConfigGenerationsResponse](
+			httpClient,
+			baseURL+ConfigurationServiceListConfigGenerationsProcedure,
+			connect.WithSchema(configurationServiceMethods.ByName("ListConfigGenerations")),
+			connect.WithClientOptions(opts...),
+		),
+		getSchema: connect.NewClient[v1.GetSchemaRequest, v1.GetSchemaResponse](
+			httpClient,
+			baseURL+ConfigurationServiceGetSchemaProcedure,
+			connect.WithSchema(configurationServiceMethods.ByName("GetSchema")),
+			connect.WithClientOptions(opts...),
+		),
+		getDeprecations: connect.NewClient[v1.GetDeprecationsRequest, v1.GetDeprecationsResponse](
+			httpClient,
+			baseURL+ConfigurationServiceGetDeprecationsProcedure,
+			connect.WithSchema(configurationServiceMethods.ByName("GetDeprecations")),
+			connect.WithClientOptions(opts...),
+		),
+		updateDeprecation: connect.NewClient[v1.UpdateDeprecationRequest, v1.UpdateDeprecationResponse](
+			httpClient,
+			baseURL+ConfigurationServiceUpdateDeprecationProcedure,
+			connect.WithSchema(configurationServiceMethods.ByName("UpdateDeprecation")),
+			connect.WithClientOptions(opts...),
+		),
+	}
+}
+
+// configurationServiceClient implements ConfigurationServiceClient.
+type configurationServiceClient struct {
+	registerConfigGeneration  *connect.Client[v1.RegisterConfigGenerationRequest, v1.RegisterConfigGenerationResponse]
+	activateConfigGeneration  *connect.Client[v1.ActivateConfigGenerationRequest, v1.ActivateConfigGenerationResponse]
+	getActiveConfigGeneration *connect.Client[v1.GetActiveConfigGenerationRequest, v1.GetActiveConfigGenerationResponse]
+	listConfigGenerations     *connect.Client[v1.ListConfigGenerationsRequest, v1.ListConfigGenerationsResponse]
+	getSchema                 *connect.Client[v1.GetSchemaRequest, v1.GetSchemaResponse]
+	getDeprecations           *connect.Client[v1.GetDeprecationsRequest, v1.GetDeprecationsResponse]
+	updateDeprecation         *connect.Client[v1.UpdateDeprecationRequest, v1.UpdateDeprecationResponse]
+}
+
+// RegisterConfigGeneration calls elephant.user.v1.ConfigurationService.RegisterConfigGeneration.
+func (c *configurationServiceClient) RegisterConfigGeneration(ctx context.Context, req *connect.Request[v1.RegisterConfigGenerationRequest]) (*connect.Response[v1.RegisterConfigGenerationResponse], error) {
+	return c.registerConfigGeneration.CallUnary(ctx, req)
+}
+
+// ActivateConfigGeneration calls elephant.user.v1.ConfigurationService.ActivateConfigGeneration.
+func (c *configurationServiceClient) ActivateConfigGeneration(ctx context.Context, req *connect.Request[v1.ActivateConfigGenerationRequest]) (*connect.Response[v1.ActivateConfigGenerationResponse], error) {
+	return c.activateConfigGeneration.CallUnary(ctx, req)
+}
+
+// GetActiveConfigGeneration calls elephant.user.v1.ConfigurationService.GetActiveConfigGeneration.
+func (c *configurationServiceClient) GetActiveConfigGeneration(ctx context.Context, req *connect.Request[v1.GetActiveConfigGenerationRequest]) (*connect.Response[v1.GetActiveConfigGenerationResponse], error) {
+	return c.getActiveConfigGeneration.CallUnary(ctx, req)
+}
+
+// ListConfigGenerations calls elephant.user.v1.ConfigurationService.ListConfigGenerations.
+func (c *configurationServiceClient) ListConfigGenerations(ctx context.Context, req *connect.Request[v1.ListConfigGenerationsRequest]) (*connect.Response[v1.ListConfigGenerationsResponse], error) {
+	return c.listConfigGenerations.CallUnary(ctx, req)
+}
+
+// GetSchema calls elephant.user.v1.ConfigurationService.GetSchema.
+func (c *configurationServiceClient) GetSchema(ctx context.Context, req *connect.Request[v1.GetSchemaRequest]) (*connect.Response[v1.GetSchemaResponse], error) {
+	return c.getSchema.CallUnary(ctx, req)
+}
+
+// GetDeprecations calls elephant.user.v1.ConfigurationService.GetDeprecations.
+func (c *configurationServiceClient) GetDeprecations(ctx context.Context, req *connect.Request[v1.GetDeprecationsRequest]) (*connect.Response[v1.GetDeprecationsResponse], error) {
+	return c.getDeprecations.CallUnary(ctx, req)
+}
+
+// UpdateDeprecation calls elephant.user.v1.ConfigurationService.UpdateDeprecation.
+func (c *configurationServiceClient) UpdateDeprecation(ctx context.Context, req *connect.Request[v1.UpdateDeprecationRequest]) (*connect.Response[v1.UpdateDeprecationResponse], error) {
+	return c.updateDeprecation.CallUnary(ctx, req)
+}
+
+// ConfigurationServiceHandler is an implementation of the elephant.user.v1.ConfigurationService
+// service.
+type ConfigurationServiceHandler interface {
+	// Registers a new config generation. Registration is idempotent: a
+	// generation containing the same set of schemas returns the already
+	// registered generation (its description is left unchanged). If
+	// activate is set and the matched generation is inactive it will be
+	// activated.
+	RegisterConfigGeneration(context.Context, *connect.Request[v1.RegisterConfigGenerationRequest]) (*connect.Response[v1.RegisterConfigGenerationResponse], error)
+	// Activates a registered config generation, deactivating the
+	// previously active generation.
+	ActivateConfigGeneration(context.Context, *connect.Request[v1.ActivateConfigGenerationRequest]) (*connect.Response[v1.ActivateConfigGenerationResponse], error)
+	// Gets the currently active config generation. Supports long-polling
+	// for generation changes.
+	GetActiveConfigGeneration(context.Context, *connect.Request[v1.GetActiveConfigGenerationRequest]) (*connect.Response[v1.GetActiveConfigGenerationResponse], error)
+	// Lists registered config generations, newest first.
+	ListConfigGenerations(context.Context, *connect.Request[v1.ListConfigGenerationsRequest]) (*connect.Response[v1.ListConfigGenerationsResponse], error)
+	// Gets a stored schema.
+	GetSchema(context.Context, *connect.Request[v1.GetSchemaRequest]) (*connect.Response[v1.GetSchemaResponse], error)
+	// Lists the deprecation statuses.
+	GetDeprecations(context.Context, *connect.Request[v1.GetDeprecationsRequest]) (*connect.Response[v1.GetDeprecationsResponse], error)
+	// Creates or updates a deprecation status.
+	UpdateDeprecation(context.Context, *connect.Request[v1.UpdateDeprecationRequest]) (*connect.Response[v1.UpdateDeprecationResponse], error)
+}
+
+// NewConfigurationServiceHandler builds an HTTP handler from the service implementation. It returns
+// the path on which to mount the handler and the handler itself.
+//
+// By default, handlers support the Connect, gRPC, and gRPC-Web protocols with the binary Protobuf
+// and JSON codecs. They also support gzip compression.
+func NewConfigurationServiceHandler(svc ConfigurationServiceHandler, opts ...connect.HandlerOption) (string, http.Handler) {
+	configurationServiceMethods := v1.File_elephant_user_v1_service_proto.Services().ByName("ConfigurationService").Methods()
+	configurationServiceRegisterConfigGenerationHandler := connect.NewUnaryHandler(
+		ConfigurationServiceRegisterConfigGenerationProcedure,
+		svc.RegisterConfigGeneration,
+		connect.WithSchema(configurationServiceMethods.ByName("RegisterConfigGeneration")),
+		connect.WithHandlerOptions(opts...),
+	)
+	configurationServiceActivateConfigGenerationHandler := connect.NewUnaryHandler(
+		ConfigurationServiceActivateConfigGenerationProcedure,
+		svc.ActivateConfigGeneration,
+		connect.WithSchema(configurationServiceMethods.ByName("ActivateConfigGeneration")),
+		connect.WithHandlerOptions(opts...),
+	)
+	configurationServiceGetActiveConfigGenerationHandler := connect.NewUnaryHandler(
+		ConfigurationServiceGetActiveConfigGenerationProcedure,
+		svc.GetActiveConfigGeneration,
+		connect.WithSchema(configurationServiceMethods.ByName("GetActiveConfigGeneration")),
+		connect.WithHandlerOptions(opts...),
+	)
+	configurationServiceListConfigGenerationsHandler := connect.NewUnaryHandler(
+		ConfigurationServiceListConfigGenerationsProcedure,
+		svc.ListConfigGenerations,
+		connect.WithSchema(configurationServiceMethods.ByName("ListConfigGenerations")),
+		connect.WithHandlerOptions(opts...),
+	)
+	configurationServiceGetSchemaHandler := connect.NewUnaryHandler(
+		ConfigurationServiceGetSchemaProcedure,
+		svc.GetSchema,
+		connect.WithSchema(configurationServiceMethods.ByName("GetSchema")),
+		connect.WithHandlerOptions(opts...),
+	)
+	configurationServiceGetDeprecationsHandler := connect.NewUnaryHandler(
+		ConfigurationServiceGetDeprecationsProcedure,
+		svc.GetDeprecations,
+		connect.WithSchema(configurationServiceMethods.ByName("GetDeprecations")),
+		connect.WithHandlerOptions(opts...),
+	)
+	configurationServiceUpdateDeprecationHandler := connect.NewUnaryHandler(
+		ConfigurationServiceUpdateDeprecationProcedure,
+		svc.UpdateDeprecation,
+		connect.WithSchema(configurationServiceMethods.ByName("UpdateDeprecation")),
+		connect.WithHandlerOptions(opts...),
+	)
+	return "/elephant.user.v1.ConfigurationService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case ConfigurationServiceRegisterConfigGenerationProcedure:
+			configurationServiceRegisterConfigGenerationHandler.ServeHTTP(w, r)
+		case ConfigurationServiceActivateConfigGenerationProcedure:
+			configurationServiceActivateConfigGenerationHandler.ServeHTTP(w, r)
+		case ConfigurationServiceGetActiveConfigGenerationProcedure:
+			configurationServiceGetActiveConfigGenerationHandler.ServeHTTP(w, r)
+		case ConfigurationServiceListConfigGenerationsProcedure:
+			configurationServiceListConfigGenerationsHandler.ServeHTTP(w, r)
+		case ConfigurationServiceGetSchemaProcedure:
+			configurationServiceGetSchemaHandler.ServeHTTP(w, r)
+		case ConfigurationServiceGetDeprecationsProcedure:
+			configurationServiceGetDeprecationsHandler.ServeHTTP(w, r)
+		case ConfigurationServiceUpdateDeprecationProcedure:
+			configurationServiceUpdateDeprecationHandler.ServeHTTP(w, r)
+		default:
+			http.NotFound(w, r)
+		}
+	})
+}
+
+// UnimplementedConfigurationServiceHandler returns CodeUnimplemented from all methods.
+type UnimplementedConfigurationServiceHandler struct{}
+
+func (UnimplementedConfigurationServiceHandler) RegisterConfigGeneration(context.Context, *connect.Request[v1.RegisterConfigGenerationRequest]) (*connect.Response[v1.RegisterConfigGenerationResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("elephant.user.v1.ConfigurationService.RegisterConfigGeneration is not implemented"))
+}
+
+func (UnimplementedConfigurationServiceHandler) ActivateConfigGeneration(context.Context, *connect.Request[v1.ActivateConfigGenerationRequest]) (*connect.Response[v1.ActivateConfigGenerationResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("elephant.user.v1.ConfigurationService.ActivateConfigGeneration is not implemented"))
+}
+
+func (UnimplementedConfigurationServiceHandler) GetActiveConfigGeneration(context.Context, *connect.Request[v1.GetActiveConfigGenerationRequest]) (*connect.Response[v1.GetActiveConfigGenerationResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("elephant.user.v1.ConfigurationService.GetActiveConfigGeneration is not implemented"))
+}
+
+func (UnimplementedConfigurationServiceHandler) ListConfigGenerations(context.Context, *connect.Request[v1.ListConfigGenerationsRequest]) (*connect.Response[v1.ListConfigGenerationsResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("elephant.user.v1.ConfigurationService.ListConfigGenerations is not implemented"))
+}
+
+func (UnimplementedConfigurationServiceHandler) GetSchema(context.Context, *connect.Request[v1.GetSchemaRequest]) (*connect.Response[v1.GetSchemaResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("elephant.user.v1.ConfigurationService.GetSchema is not implemented"))
+}
+
+func (UnimplementedConfigurationServiceHandler) GetDeprecations(context.Context, *connect.Request[v1.GetDeprecationsRequest]) (*connect.Response[v1.GetDeprecationsResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("elephant.user.v1.ConfigurationService.GetDeprecations is not implemented"))
+}
+
+func (UnimplementedConfigurationServiceHandler) UpdateDeprecation(context.Context, *connect.Request[v1.UpdateDeprecationRequest]) (*connect.Response[v1.UpdateDeprecationResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("elephant.user.v1.ConfigurationService.UpdateDeprecation is not implemented"))
+}
+
+// CommentsServiceClient is a client for the elephant.user.v1.CommentsService service.
+type CommentsServiceClient interface {
+	// Creates a comment. A thread_uuid that does not exist yet creates the
+	// thread, which then requires document_uuid and may carry a kind. Comment
+	// and thread uuids are chosen by the caller: repeating a request with the
+	// same uuid and payload answers with the existing comment, and the same
+	// uuid with a different thread or payload is refused with already_exists.
+	// A comment posted to a resolved thread reopens it.
+	CreateComment(context.Context, *connect.Request[v1.CreateCommentRequest]) (*connect.Response[v1.CreateCommentResponse], error)
+	// Replaces the payload of the caller's own comment. Editing another
+	// author's comment is refused with permission_denied, and editing a
+	// deleted comment with failed_precondition.
+	UpdateComment(context.Context, *connect.Request[v1.UpdateCommentRequest]) (*connect.Response[v1.UpdateCommentResponse], error)
+	// Deletes a comment: the caller's own, or any comment with the
+	// `doc_admin` scope. The comment stays in its thread without its payload.
+	DeleteComment(context.Context, *connect.Request[v1.DeleteCommentRequest]) (*connect.Response[v1.DeleteCommentResponse], error)
+	// Gets a thread with its comments, oldest first.
+	GetThread(context.Context, *connect.Request[v1.GetThreadRequest]) (*connect.Response[v1.GetThreadResponse], error)
+	// Lists the threads on a document, most recently updated first, each
+	// with its comments.
+	ListThreads(context.Context, *connect.Request[v1.ListThreadsRequest]) (*connect.Response[v1.ListThreadsResponse], error)
+	// Marks a thread as resolved. A comment posted to a resolved thread
+	// reopens it.
+	ResolveThread(context.Context, *connect.Request[v1.ResolveThreadRequest]) (*connect.Response[v1.ResolveThreadResponse], error)
+	// Reopens a resolved thread.
+	ReopenThread(context.Context, *connect.Request[v1.ReopenThreadRequest]) (*connect.Response[v1.ReopenThreadResponse], error)
+	// Lists the comments that mention the caller, newest first, as
+	// references without payloads. Use GetThread to read them, which checks
+	// that the caller may read the document.
+	ListMentions(context.Context, *connect.Request[v1.ListMentionsRequest]) (*connect.Response[v1.ListMentionsResponse], error)
+}
+
+// NewCommentsServiceClient constructs a client for the elephant.user.v1.CommentsService service. By
+// default, it uses the Connect protocol with the binary Protobuf Codec, asks for gzipped responses,
+// and sends uncompressed requests. To use the gRPC or gRPC-Web protocols, supply the
+// connect.WithGRPC() or connect.WithGRPCWeb() options.
+//
+// The URL supplied here should be the base URL for the Connect or gRPC server (for example,
+// http://api.acme.com or https://acme.com/grpc).
+func NewCommentsServiceClient(httpClient connect.HTTPClient, baseURL string, opts ...connect.ClientOption) CommentsServiceClient {
+	baseURL = strings.TrimRight(baseURL, "/")
+	commentsServiceMethods := v1.File_elephant_user_v1_service_proto.Services().ByName("CommentsService").Methods()
+	return &commentsServiceClient{
+		createComment: connect.NewClient[v1.CreateCommentRequest, v1.CreateCommentResponse](
+			httpClient,
+			baseURL+CommentsServiceCreateCommentProcedure,
+			connect.WithSchema(commentsServiceMethods.ByName("CreateComment")),
+			connect.WithClientOptions(opts...),
+		),
+		updateComment: connect.NewClient[v1.UpdateCommentRequest, v1.UpdateCommentResponse](
+			httpClient,
+			baseURL+CommentsServiceUpdateCommentProcedure,
+			connect.WithSchema(commentsServiceMethods.ByName("UpdateComment")),
+			connect.WithClientOptions(opts...),
+		),
+		deleteComment: connect.NewClient[v1.DeleteCommentRequest, v1.DeleteCommentResponse](
+			httpClient,
+			baseURL+CommentsServiceDeleteCommentProcedure,
+			connect.WithSchema(commentsServiceMethods.ByName("DeleteComment")),
+			connect.WithClientOptions(opts...),
+		),
+		getThread: connect.NewClient[v1.GetThreadRequest, v1.GetThreadResponse](
+			httpClient,
+			baseURL+CommentsServiceGetThreadProcedure,
+			connect.WithSchema(commentsServiceMethods.ByName("GetThread")),
+			connect.WithClientOptions(opts...),
+		),
+		listThreads: connect.NewClient[v1.ListThreadsRequest, v1.ListThreadsResponse](
+			httpClient,
+			baseURL+CommentsServiceListThreadsProcedure,
+			connect.WithSchema(commentsServiceMethods.ByName("ListThreads")),
+			connect.WithClientOptions(opts...),
+		),
+		resolveThread: connect.NewClient[v1.ResolveThreadRequest, v1.ResolveThreadResponse](
+			httpClient,
+			baseURL+CommentsServiceResolveThreadProcedure,
+			connect.WithSchema(commentsServiceMethods.ByName("ResolveThread")),
+			connect.WithClientOptions(opts...),
+		),
+		reopenThread: connect.NewClient[v1.ReopenThreadRequest, v1.ReopenThreadResponse](
+			httpClient,
+			baseURL+CommentsServiceReopenThreadProcedure,
+			connect.WithSchema(commentsServiceMethods.ByName("ReopenThread")),
+			connect.WithClientOptions(opts...),
+		),
+		listMentions: connect.NewClient[v1.ListMentionsRequest, v1.ListMentionsResponse](
+			httpClient,
+			baseURL+CommentsServiceListMentionsProcedure,
+			connect.WithSchema(commentsServiceMethods.ByName("ListMentions")),
+			connect.WithClientOptions(opts...),
+		),
+	}
+}
+
+// commentsServiceClient implements CommentsServiceClient.
+type commentsServiceClient struct {
+	createComment *connect.Client[v1.CreateCommentRequest, v1.CreateCommentResponse]
+	updateComment *connect.Client[v1.UpdateCommentRequest, v1.UpdateCommentResponse]
+	deleteComment *connect.Client[v1.DeleteCommentRequest, v1.DeleteCommentResponse]
+	getThread     *connect.Client[v1.GetThreadRequest, v1.GetThreadResponse]
+	listThreads   *connect.Client[v1.ListThreadsRequest, v1.ListThreadsResponse]
+	resolveThread *connect.Client[v1.ResolveThreadRequest, v1.ResolveThreadResponse]
+	reopenThread  *connect.Client[v1.ReopenThreadRequest, v1.ReopenThreadResponse]
+	listMentions  *connect.Client[v1.ListMentionsRequest, v1.ListMentionsResponse]
+}
+
+// CreateComment calls elephant.user.v1.CommentsService.CreateComment.
+func (c *commentsServiceClient) CreateComment(ctx context.Context, req *connect.Request[v1.CreateCommentRequest]) (*connect.Response[v1.CreateCommentResponse], error) {
+	return c.createComment.CallUnary(ctx, req)
+}
+
+// UpdateComment calls elephant.user.v1.CommentsService.UpdateComment.
+func (c *commentsServiceClient) UpdateComment(ctx context.Context, req *connect.Request[v1.UpdateCommentRequest]) (*connect.Response[v1.UpdateCommentResponse], error) {
+	return c.updateComment.CallUnary(ctx, req)
+}
+
+// DeleteComment calls elephant.user.v1.CommentsService.DeleteComment.
+func (c *commentsServiceClient) DeleteComment(ctx context.Context, req *connect.Request[v1.DeleteCommentRequest]) (*connect.Response[v1.DeleteCommentResponse], error) {
+	return c.deleteComment.CallUnary(ctx, req)
+}
+
+// GetThread calls elephant.user.v1.CommentsService.GetThread.
+func (c *commentsServiceClient) GetThread(ctx context.Context, req *connect.Request[v1.GetThreadRequest]) (*connect.Response[v1.GetThreadResponse], error) {
+	return c.getThread.CallUnary(ctx, req)
+}
+
+// ListThreads calls elephant.user.v1.CommentsService.ListThreads.
+func (c *commentsServiceClient) ListThreads(ctx context.Context, req *connect.Request[v1.ListThreadsRequest]) (*connect.Response[v1.ListThreadsResponse], error) {
+	return c.listThreads.CallUnary(ctx, req)
+}
+
+// ResolveThread calls elephant.user.v1.CommentsService.ResolveThread.
+func (c *commentsServiceClient) ResolveThread(ctx context.Context, req *connect.Request[v1.ResolveThreadRequest]) (*connect.Response[v1.ResolveThreadResponse], error) {
+	return c.resolveThread.CallUnary(ctx, req)
+}
+
+// ReopenThread calls elephant.user.v1.CommentsService.ReopenThread.
+func (c *commentsServiceClient) ReopenThread(ctx context.Context, req *connect.Request[v1.ReopenThreadRequest]) (*connect.Response[v1.ReopenThreadResponse], error) {
+	return c.reopenThread.CallUnary(ctx, req)
+}
+
+// ListMentions calls elephant.user.v1.CommentsService.ListMentions.
+func (c *commentsServiceClient) ListMentions(ctx context.Context, req *connect.Request[v1.ListMentionsRequest]) (*connect.Response[v1.ListMentionsResponse], error) {
+	return c.listMentions.CallUnary(ctx, req)
+}
+
+// CommentsServiceHandler is an implementation of the elephant.user.v1.CommentsService service.
+type CommentsServiceHandler interface {
+	// Creates a comment. A thread_uuid that does not exist yet creates the
+	// thread, which then requires document_uuid and may carry a kind. Comment
+	// and thread uuids are chosen by the caller: repeating a request with the
+	// same uuid and payload answers with the existing comment, and the same
+	// uuid with a different thread or payload is refused with already_exists.
+	// A comment posted to a resolved thread reopens it.
+	CreateComment(context.Context, *connect.Request[v1.CreateCommentRequest]) (*connect.Response[v1.CreateCommentResponse], error)
+	// Replaces the payload of the caller's own comment. Editing another
+	// author's comment is refused with permission_denied, and editing a
+	// deleted comment with failed_precondition.
+	UpdateComment(context.Context, *connect.Request[v1.UpdateCommentRequest]) (*connect.Response[v1.UpdateCommentResponse], error)
+	// Deletes a comment: the caller's own, or any comment with the
+	// `doc_admin` scope. The comment stays in its thread without its payload.
+	DeleteComment(context.Context, *connect.Request[v1.DeleteCommentRequest]) (*connect.Response[v1.DeleteCommentResponse], error)
+	// Gets a thread with its comments, oldest first.
+	GetThread(context.Context, *connect.Request[v1.GetThreadRequest]) (*connect.Response[v1.GetThreadResponse], error)
+	// Lists the threads on a document, most recently updated first, each
+	// with its comments.
+	ListThreads(context.Context, *connect.Request[v1.ListThreadsRequest]) (*connect.Response[v1.ListThreadsResponse], error)
+	// Marks a thread as resolved. A comment posted to a resolved thread
+	// reopens it.
+	ResolveThread(context.Context, *connect.Request[v1.ResolveThreadRequest]) (*connect.Response[v1.ResolveThreadResponse], error)
+	// Reopens a resolved thread.
+	ReopenThread(context.Context, *connect.Request[v1.ReopenThreadRequest]) (*connect.Response[v1.ReopenThreadResponse], error)
+	// Lists the comments that mention the caller, newest first, as
+	// references without payloads. Use GetThread to read them, which checks
+	// that the caller may read the document.
+	ListMentions(context.Context, *connect.Request[v1.ListMentionsRequest]) (*connect.Response[v1.ListMentionsResponse], error)
+}
+
+// NewCommentsServiceHandler builds an HTTP handler from the service implementation. It returns the
+// path on which to mount the handler and the handler itself.
+//
+// By default, handlers support the Connect, gRPC, and gRPC-Web protocols with the binary Protobuf
+// and JSON codecs. They also support gzip compression.
+func NewCommentsServiceHandler(svc CommentsServiceHandler, opts ...connect.HandlerOption) (string, http.Handler) {
+	commentsServiceMethods := v1.File_elephant_user_v1_service_proto.Services().ByName("CommentsService").Methods()
+	commentsServiceCreateCommentHandler := connect.NewUnaryHandler(
+		CommentsServiceCreateCommentProcedure,
+		svc.CreateComment,
+		connect.WithSchema(commentsServiceMethods.ByName("CreateComment")),
+		connect.WithHandlerOptions(opts...),
+	)
+	commentsServiceUpdateCommentHandler := connect.NewUnaryHandler(
+		CommentsServiceUpdateCommentProcedure,
+		svc.UpdateComment,
+		connect.WithSchema(commentsServiceMethods.ByName("UpdateComment")),
+		connect.WithHandlerOptions(opts...),
+	)
+	commentsServiceDeleteCommentHandler := connect.NewUnaryHandler(
+		CommentsServiceDeleteCommentProcedure,
+		svc.DeleteComment,
+		connect.WithSchema(commentsServiceMethods.ByName("DeleteComment")),
+		connect.WithHandlerOptions(opts...),
+	)
+	commentsServiceGetThreadHandler := connect.NewUnaryHandler(
+		CommentsServiceGetThreadProcedure,
+		svc.GetThread,
+		connect.WithSchema(commentsServiceMethods.ByName("GetThread")),
+		connect.WithHandlerOptions(opts...),
+	)
+	commentsServiceListThreadsHandler := connect.NewUnaryHandler(
+		CommentsServiceListThreadsProcedure,
+		svc.ListThreads,
+		connect.WithSchema(commentsServiceMethods.ByName("ListThreads")),
+		connect.WithHandlerOptions(opts...),
+	)
+	commentsServiceResolveThreadHandler := connect.NewUnaryHandler(
+		CommentsServiceResolveThreadProcedure,
+		svc.ResolveThread,
+		connect.WithSchema(commentsServiceMethods.ByName("ResolveThread")),
+		connect.WithHandlerOptions(opts...),
+	)
+	commentsServiceReopenThreadHandler := connect.NewUnaryHandler(
+		CommentsServiceReopenThreadProcedure,
+		svc.ReopenThread,
+		connect.WithSchema(commentsServiceMethods.ByName("ReopenThread")),
+		connect.WithHandlerOptions(opts...),
+	)
+	commentsServiceListMentionsHandler := connect.NewUnaryHandler(
+		CommentsServiceListMentionsProcedure,
+		svc.ListMentions,
+		connect.WithSchema(commentsServiceMethods.ByName("ListMentions")),
+		connect.WithHandlerOptions(opts...),
+	)
+	return "/elephant.user.v1.CommentsService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case CommentsServiceCreateCommentProcedure:
+			commentsServiceCreateCommentHandler.ServeHTTP(w, r)
+		case CommentsServiceUpdateCommentProcedure:
+			commentsServiceUpdateCommentHandler.ServeHTTP(w, r)
+		case CommentsServiceDeleteCommentProcedure:
+			commentsServiceDeleteCommentHandler.ServeHTTP(w, r)
+		case CommentsServiceGetThreadProcedure:
+			commentsServiceGetThreadHandler.ServeHTTP(w, r)
+		case CommentsServiceListThreadsProcedure:
+			commentsServiceListThreadsHandler.ServeHTTP(w, r)
+		case CommentsServiceResolveThreadProcedure:
+			commentsServiceResolveThreadHandler.ServeHTTP(w, r)
+		case CommentsServiceReopenThreadProcedure:
+			commentsServiceReopenThreadHandler.ServeHTTP(w, r)
+		case CommentsServiceListMentionsProcedure:
+			commentsServiceListMentionsHandler.ServeHTTP(w, r)
+		default:
+			http.NotFound(w, r)
+		}
+	})
+}
+
+// UnimplementedCommentsServiceHandler returns CodeUnimplemented from all methods.
+type UnimplementedCommentsServiceHandler struct{}
+
+func (UnimplementedCommentsServiceHandler) CreateComment(context.Context, *connect.Request[v1.CreateCommentRequest]) (*connect.Response[v1.CreateCommentResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("elephant.user.v1.CommentsService.CreateComment is not implemented"))
+}
+
+func (UnimplementedCommentsServiceHandler) UpdateComment(context.Context, *connect.Request[v1.UpdateCommentRequest]) (*connect.Response[v1.UpdateCommentResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("elephant.user.v1.CommentsService.UpdateComment is not implemented"))
+}
+
+func (UnimplementedCommentsServiceHandler) DeleteComment(context.Context, *connect.Request[v1.DeleteCommentRequest]) (*connect.Response[v1.DeleteCommentResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("elephant.user.v1.CommentsService.DeleteComment is not implemented"))
+}
+
+func (UnimplementedCommentsServiceHandler) GetThread(context.Context, *connect.Request[v1.GetThreadRequest]) (*connect.Response[v1.GetThreadResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("elephant.user.v1.CommentsService.GetThread is not implemented"))
+}
+
+func (UnimplementedCommentsServiceHandler) ListThreads(context.Context, *connect.Request[v1.ListThreadsRequest]) (*connect.Response[v1.ListThreadsResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("elephant.user.v1.CommentsService.ListThreads is not implemented"))
+}
+
+func (UnimplementedCommentsServiceHandler) ResolveThread(context.Context, *connect.Request[v1.ResolveThreadRequest]) (*connect.Response[v1.ResolveThreadResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("elephant.user.v1.CommentsService.ResolveThread is not implemented"))
+}
+
+func (UnimplementedCommentsServiceHandler) ReopenThread(context.Context, *connect.Request[v1.ReopenThreadRequest]) (*connect.Response[v1.ReopenThreadResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("elephant.user.v1.CommentsService.ReopenThread is not implemented"))
+}
+
+func (UnimplementedCommentsServiceHandler) ListMentions(context.Context, *connect.Request[v1.ListMentionsRequest]) (*connect.Response[v1.ListMentionsResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("elephant.user.v1.CommentsService.ListMentions is not implemented"))
 }

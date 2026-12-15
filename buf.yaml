@@ -57,13 +57,12 @@ breaking:
   # against the package.
   use:
     - FILE
-  # Covers the inbox handles in elephant/user/v1/service.proto changing from
-  # the payload uuid to the message id before the package's first release:
-  # main holds the uuid fields, no tag does. Removed in the next change.
+  # Covers the comments and configuration services leaving user/service.proto
+  # for elephant/user/v1/service.proto. Removed in the next change.
   ignore_only:
-    FIELD_SAME_JSON_NAME:
-      - elephant/user/v1/service.proto
-    FIELD_SAME_NAME:
-      - elephant/user/v1/service.proto
-    FIELD_SAME_TYPE:
-      - elephant/user/v1/service.proto
+    ENUM_NO_DELETE:
+      - user/service.proto
+    MESSAGE_NO_DELETE:
+      - user/service.proto
+    SERVICE_NO_DELETE:
+      - user/service.proto

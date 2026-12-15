@@ -24,6 +24,29 @@ every consumer asking for the same definition. `Poll` is a
 server-streaming long poll: a header per set, then a reset and member
 pages or changes, with a cursor after each batch.
 
+## [v0.35.0] - 2026-12-08
+
+**Breaking (user API):** `Comments` and `Configuration` leave
+`elephant.user`. They are now `elephant.user.v1.CommentsService` and
+`elephant.user.v1.ConfigurationService`, on Connect only, with the same
+RPCs, messages and field numbers, and `SchemaUsage` moves with them. The old
+package keeps `Settings` and `Messages`. Switch to `userv1connect`'s
+`NewCommentsServiceClient` and `NewConfigurationServiceClient` (and the
+matching handlers), served under `/elephant.user.v1.CommentsService/` and
+`/elephant.user.v1.ConfigurationService/`.
+
+Changes:
+
+- `Comments` and `Configuration` move from `elephant.user` to
+  `elephant.user.v1` as `CommentsService` and `ConfigurationService`. (#105)
+
+## [v0.34.3] - 2026-12-08
+
+- Delegate: `PublicKey` gains `alg` and `pub`, so a device key can be a
+  composite AKP key (`kty` `AKP`, `alg` `ML-DSA-65-ES256`, `pub` the
+  base64url ML-DSA-65 public key followed by the P-256 point). An EC key
+  still sets `kty`, `crv`, `x` and `y`. elephant-delegate binds tokens to
+  `ML-DSA-65-ES256` keys only. (#104)
 - Stream: the documentation of `ACLEntry.uri` and `EventAccess.acl` now
   says what elephant-stream v1.2.1 accepts, any URI matched exactly against
   the caller's `sub` and `units`, such as `keycloak://user/{id}`, rather than
