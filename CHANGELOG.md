@@ -4,6 +4,26 @@ Everything from v0.25.0 onwards is documented here; earlier releases are not
 reconstructed. The entries are derived from the release tags, and the linked
 pull requests hold the detail.
 
+## Unreleased
+
+**Repository, persistent document sets:** `Documents` gains
+`EvaluateSets`, a stateless long poll that evaluates the eventlog against
+document set specs, each with its own `after`, type, labels, optional
+status, timespan, subset and principal. It answers with a match or no
+match per event and spec, and per-spec errors such as
+`require_bounded` refusing a type that is not a bounded collection. It
+requires the new `docset_evaluate` scope, and every principal must be the
+caller's own subject or unit unless the caller has `doc_read_all` or
+`doc_admin`. `ListDocumentsSelector` gains `labels`, and
+`ListDocumentsRequest` gains `principal`, to list as a grantee under the
+same rules, and `require_bounded`.
+
+**Collab, persistent document sets:** the new `DocumentSetService` serves
+sets that elephant-collab keeps up to date in Redis and shares between
+every consumer asking for the same definition. `Poll` is a
+server-streaming long poll: a header per set, then a reset and member
+pages or changes, with a cursor after each batch.
+
 ## [v0.35.0] - 2026-12-08
 
 **Breaking (user API):** `Comments` and `Configuration` leave

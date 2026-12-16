@@ -1,0 +1,204 @@
+syntax = "proto3";
+
+package elephant.collab.v1;
+
+import "newsdoc/newsdoc.proto";
+
+option go_package = "github.com/ttab/elephant-api/elephant/collab/v1;collabv1";
+
+// DocumentSetService serves persistent document sets: lists of the
+// documents of a bounded collection type, such as authors, categories or
+// stories, that elephant-collab keeps up to date and shares between every
+// consumer asking for the same set.
+//
+// A set is immutable and identified by its definition, so consumers never
+// register sets: they poll them. A set is created the first time it is
+// polled and lives for as long as someone polls it within its TTL. Nothing
+// is held for a consumer between calls; the cursors it gets are the whole
+// of its state on the server.
+service DocumentSetService {
+  // Poll returns the members of the requested sets, or the changes to
+  // them since the consumer's cursors, and then keeps the call open for
+  // further changes until wait_ms runs out.
+  //
+  // Every response message names the set it is about by its index in the
+  // request. For each set a header comes first. It is followed by a reset
+  // and the full member list when the consumer has no usable cursor, and
+  // then by changes. A cursor follows the member list and every batch of
+  // changes. A consumer saves a cursor only once it has applied
+  // everything before it, so that a call that breaks off can be resumed
+  // from the last saved cursor.
+  //
+  // Requires doc_read. The token must also carry each set's principal
+  // among its subject and units, unless it has doc_read_all or doc_admin.
+  rpc Poll(PollRequest) returns (stream PollResponse);
+}
+
+message PollRequest {
+  // Sets to poll, at least one.
+  repeated SetPoll sets = 1;
+  // WaitMs is how long to keep the call open for changes after the
+  // pending ones have been sent, in milliseconds. Capped by the server.
+  // Zero sends what is pending and ends the call.
+  int64 wait_ms         = 2;
+}
+
+message SetPoll {
+  // Definition of the set. Always sent in full, so that a set that has
+  // been evicted since it was last polled can be created again.
+  DocumentSetDefinition definition = 1;
+  // TtlSeconds is how long the set should be kept after this poll if
+  // nobody polls it again, between one hour and 72 hours. A poll never
+  // shortens the time a set is kept. Ask for at least twice the interval
+  // between polls.
+  int64 ttl_seconds                = 2;
+  // After is the cursor from an earlier response. Optional, the full
+  // member list is sent without it.
+  string after                     = 3;
+}
+
+message DocumentSetDefinition {
+  // Type of the documents in the set. Must be a bounded collection type.
+  string type            = 1;
+  // Labels that a document must all carry to be a member.
+  repeated string labels = 2;
+  // Subset is a list of newsdoc value extractors whose values each member
+  // carries. Members never carry the full document.
+  repeated string subset = 3;
+  // Status makes members carry the version that the status head points
+  // at, rather than the current version. A document whose head for the
+  // status is missing or an unpublish is not a member. The labels are
+  // then those of the version the head points at.
+  string status          = 4;
+  // Principal is the grantee URI, such as a unit, that membership is
+  // evaluated as: a document is only a member if the principal can read
+  // it. Required.
+  string principal       = 5;
+}
+
+message PollResponse {
+  // Set is the index in the request of the set the message is about.
+  int64 set = 1;
+
+  oneof message {
+    SetHeader header   = 2;
+    SetReset reset     = 3;
+    SetMembers members = 4;
+    SetChanges changes = 5;
+    SetCursor cursor   = 6;
+  }
+}
+
+// SetHeader is the first message for every set in the request.
+message SetHeader {
+  // Id of the set. Requests for the same definition share a set, and get
+  // the same id.
+  string id            = 1;
+  // State of the set.
+  DocumentSetState state = 2;
+  // FailureReason describes why the set failed, for
+  // DOCUMENT_SET_STATE_FAILED.
+  string failure_reason = 3;
+}
+
+enum DocumentSetState {
+  DOCUMENT_SET_STATE_UNSPECIFIED = 0;
+  // The set is being created, and its member list is sent once the first
+  // snapshot of it is done, if that happens within the call.
+  DOCUMENT_SET_STATE_SYNCING     = 1;
+  // The set is being kept up to date.
+  DOCUMENT_SET_STATE_READY       = 2;
+  // The set could not be kept, such as when it grew past the member cap
+  // or its type stopped being a bounded collection. Polling the same
+  // definition keeps failing for a while, and then creates the set again.
+  DOCUMENT_SET_STATE_FAILED      = 3;
+}
+
+// SetReset tells the consumer to replace its state for the set with the
+// member list that follows. Sent when the poll had no cursor, or the
+// cursor can no longer be resumed from.
+message SetReset {
+  // Reason the member list is sent.
+  SetResetReason reason = 1;
+}
+
+enum SetResetReason {
+  SET_RESET_REASON_UNSPECIFIED = 0;
+  // The poll had no cursor.
+  SET_RESET_REASON_NO_CURSOR   = 1;
+  // The changes after the cursor are no longer kept.
+  SET_RESET_REASON_EXPIRED     = 2;
+  // The cursor came from an earlier incarnation of the set, which has
+  // been evicted and created again since.
+  SET_RESET_REASON_RECREATED   = 3;
+  // The cursor is ahead of the set's changes, which happens when the
+  // changes it had seen were lost.
+  SET_RESET_REASON_AHEAD       = 4;
+}
+
+// SetMembers is a page of the member list. A member list can span many
+// pages, and the cursor after the last of them marks its end.
+message SetMembers {
+  repeated SetMember members = 1;
+}
+
+message SetMember {
+  // Uuid of the document.
+  string uuid                     = 1;
+  // Version of the document that is a member.
+  int64 version                   = 2;
+  // Subset is the values extracted from that version.
+  repeated ExtractedValues subset = 3;
+}
+
+// SetChanges is a batch of changes to apply, in order. Changes are
+// applied as they come: an upsert can carry an older version than the
+// consumer holds, as when a status head moves back to an earlier version.
+message SetChanges {
+  repeated SetChange changes = 1;
+}
+
+message SetChange {
+  // Op is what happened to the member.
+  SetChangeOp op                  = 1;
+  // Uuid of the document.
+  string uuid                     = 2;
+  // Version of the document that is a member, for an upsert.
+  int64 version                   = 3;
+  // Subset is the values extracted from that version, for an upsert.
+  repeated ExtractedValues subset = 4;
+}
+
+enum SetChangeOp {
+  SET_CHANGE_OP_UNSPECIFIED = 0;
+  // The document was added to the set, or its version or subset changed.
+  SET_CHANGE_OP_UPSERT      = 1;
+  // The document left the set.
+  SET_CHANGE_OP_REMOVE      = 2;
+}
+
+// SetCursor is a resume point: everything sent for the set before it has
+// been accounted for.
+message SetCursor {
+  // Cursor to send as `after` in the next poll of the set.
+  string cursor = 1;
+}
+
+message ExtractedValues {
+  // Extractor is the index of the extractor in the definition's subset
+  // that produced the values.
+  int64 extractor                    = 1;
+  // Values that were extracted.
+  map<string, ExtractedValue> values = 2;
+}
+
+message ExtractedValue {
+  // Value is used for extracted attributes and data values.
+  string value        = 1;
+  // Block is used for block extractors.
+  newsdoc.Block block = 2;
+  // Annotation can be used to tell apart different extracted values.
+  string annotation   = 3;
+  // Role can be used to tell apart different extracted values.
+  string role         = 4;
+}

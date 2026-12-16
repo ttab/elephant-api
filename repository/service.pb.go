@@ -9978,9 +9978,22 @@ type ListDocumentsRequest struct {
 	// also be cut short by the server's cap on the size of the returned
 	// documents, so a short page does not mean the listing is complete: only
 	// an empty `next` does.
-	Limit         int64 `protobuf:"varint,6,opt,name=limit,proto3" json:"limit,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	Limit int64 `protobuf:"varint,6,opt,name=limit,proto3" json:"limit,omitempty"`
+	// Principal lists the documents as the given grantee URI, such as a
+	// unit, rather than as the caller: a document is listed when the
+	// principal can read it. Scopes that let the caller read every
+	// document, doc_read_all and doc_admin, are not applied to a listing
+	// as a principal. Requires the docset_evaluate scope, and the principal
+	// must be the caller's own subject or one of its units, unless the
+	// caller also has doc_read_all or doc_admin.
+	Principal string `protobuf:"bytes,7,opt,name=principal,proto3" json:"principal,omitempty"`
+	// RequireBounded refuses the request with failed_precondition if a
+	// selector's type is not configured as a bounded collection. A sanity
+	// check for callers that hold whole listings in memory; listing an
+	// unbounded type is otherwise allowed.
+	RequireBounded bool `protobuf:"varint,8,opt,name=require_bounded,json=requireBounded,proto3" json:"require_bounded,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *ListDocumentsRequest) Reset() {
@@ -10055,6 +10068,20 @@ func (x *ListDocumentsRequest) GetLimit() int64 {
 	return 0
 }
 
+func (x *ListDocumentsRequest) GetPrincipal() string {
+	if x != nil {
+		return x.Principal
+	}
+	return ""
+}
+
+func (x *ListDocumentsRequest) GetRequireBounded() bool {
+	if x != nil {
+		return x.RequireBounded
+	}
+	return false
+}
+
 type ListDocumentsSelector struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Type of the documents to list. Required.
@@ -10069,8 +10096,14 @@ type ListDocumentsSelector struct {
 	// type's negative checkpoint, such as "unpublished", requires
 	// LIST_VERSION_CURRENT. Can not be combined with status.
 	WorkflowCheckpoint string `protobuf:"bytes,3,opt,name=workflow_checkpoint,json=workflowCheckpoint,proto3" json:"workflow_checkpoint,omitempty"`
-	unknownFields      protoimpl.UnknownFields
-	sizeCache          protoimpl.SizeCache
+	// Labels narrows the selection to the documents that carry all the
+	// given labels. With a status the labels are those of the version the
+	// status head points at, whichever version is returned, and without one
+	// they are the labels of the current version. Can not be combined with
+	// workflow_checkpoint.
+	Labels        []string `protobuf:"bytes,4,rep,name=labels,proto3" json:"labels,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *ListDocumentsSelector) Reset() {
@@ -10122,6 +10155,13 @@ func (x *ListDocumentsSelector) GetWorkflowCheckpoint() string {
 		return x.WorkflowCheckpoint
 	}
 	return ""
+}
+
+func (x *ListDocumentsSelector) GetLabels() []string {
+	if x != nil {
+		return x.Labels
+	}
+	return nil
 }
 
 type ListDocumentsResponse struct {
@@ -10281,6 +10321,454 @@ func (x *ListDocumentsItem) GetMeta() *DocumentMeta {
 		return x.Meta
 	}
 	return nil
+}
+
+type EvaluateSetsRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Specs are the document sets to evaluate, at least one and at most
+	// 1000. Verdicts are returned in the same order.
+	Specs []*DocumentSetSpec `protobuf:"bytes,1,rep,name=specs,proto3" json:"specs,omitempty"`
+	// WaitMs is how long to wait for an event after the lowest `after`
+	// among the specs when there is none yet, in milliseconds. Capped by
+	// the server. Zero returns at once.
+	WaitMs        int64 `protobuf:"varint,2,opt,name=wait_ms,json=waitMs,proto3" json:"wait_ms,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *EvaluateSetsRequest) Reset() {
+	*x = EvaluateSetsRequest{}
+	mi := &file_repository_service_proto_msgTypes[169]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *EvaluateSetsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*EvaluateSetsRequest) ProtoMessage() {}
+
+func (x *EvaluateSetsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_repository_service_proto_msgTypes[169]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use EvaluateSetsRequest.ProtoReflect.Descriptor instead.
+func (*EvaluateSetsRequest) Descriptor() ([]byte, []int) {
+	return file_repository_service_proto_rawDescGZIP(), []int{169}
+}
+
+func (x *EvaluateSetsRequest) GetSpecs() []*DocumentSetSpec {
+	if x != nil {
+		return x.Specs
+	}
+	return nil
+}
+
+func (x *EvaluateSetsRequest) GetWaitMs() int64 {
+	if x != nil {
+		return x.WaitMs
+	}
+	return 0
+}
+
+type DocumentSetSpec struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// After is the ID of the last event that has been evaluated for the
+	// spec. Only events after it get verdicts for this spec. Every spec
+	// carries its own position, so that a set that has just been
+	// snapshotted can be evaluated in the same call as the sets that are
+	// already following the eventlog.
+	After int64 `protobuf:"varint,1,opt,name=after,proto3" json:"after,omitempty"`
+	// Type of the documents in the set. Required.
+	Type string `protobuf:"bytes,2,opt,name=type,proto3" json:"type,omitempty"`
+	// Labels that a document must all carry to be a member of the set. For
+	// a spec with a status they are the labels of the version the status
+	// head points at, otherwise those of the current version.
+	Labels []string `protobuf:"bytes,3,rep,name=labels,proto3" json:"labels,omitempty"`
+	// Status makes the set track the version that the status head points
+	// at, rather than the current version. A document whose head for the
+	// status is missing or an unpublish (version -1) is not a member. The
+	// labels, timespans and subset of a member are then those of the
+	// version the head points at.
+	Status string `protobuf:"bytes,4,opt,name=status,proto3" json:"status,omitempty"`
+	// Timespan is the inclusive time range that one of a document's
+	// timespans must overlap for it to be a member. Optional.
+	Timespan *Timespan `protobuf:"bytes,5,opt,name=timespan,proto3" json:"timespan,omitempty"`
+	// Subset is a list of newsdoc value extractors whose values are
+	// returned with each match. Optional.
+	Subset []string `protobuf:"bytes,6,rep,name=subset,proto3" json:"subset,omitempty"`
+	// Principal is the grantee URI, such as a unit, that membership is
+	// evaluated as: a document is only a member if the principal can read
+	// it. Scopes that let the caller read every document are not applied.
+	// Required.
+	Principal string `protobuf:"bytes,7,opt,name=principal,proto3" json:"principal,omitempty"`
+	// RequireBounded fails the spec, but not the rest of the request, if
+	// its type is not configured as a bounded collection.
+	RequireBounded bool `protobuf:"varint,8,opt,name=require_bounded,json=requireBounded,proto3" json:"require_bounded,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
+}
+
+func (x *DocumentSetSpec) Reset() {
+	*x = DocumentSetSpec{}
+	mi := &file_repository_service_proto_msgTypes[170]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DocumentSetSpec) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DocumentSetSpec) ProtoMessage() {}
+
+func (x *DocumentSetSpec) ProtoReflect() protoreflect.Message {
+	mi := &file_repository_service_proto_msgTypes[170]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DocumentSetSpec.ProtoReflect.Descriptor instead.
+func (*DocumentSetSpec) Descriptor() ([]byte, []int) {
+	return file_repository_service_proto_rawDescGZIP(), []int{170}
+}
+
+func (x *DocumentSetSpec) GetAfter() int64 {
+	if x != nil {
+		return x.After
+	}
+	return 0
+}
+
+func (x *DocumentSetSpec) GetType() string {
+	if x != nil {
+		return x.Type
+	}
+	return ""
+}
+
+func (x *DocumentSetSpec) GetLabels() []string {
+	if x != nil {
+		return x.Labels
+	}
+	return nil
+}
+
+func (x *DocumentSetSpec) GetStatus() string {
+	if x != nil {
+		return x.Status
+	}
+	return ""
+}
+
+func (x *DocumentSetSpec) GetTimespan() *Timespan {
+	if x != nil {
+		return x.Timespan
+	}
+	return nil
+}
+
+func (x *DocumentSetSpec) GetSubset() []string {
+	if x != nil {
+		return x.Subset
+	}
+	return nil
+}
+
+func (x *DocumentSetSpec) GetPrincipal() string {
+	if x != nil {
+		return x.Principal
+	}
+	return ""
+}
+
+func (x *DocumentSetSpec) GetRequireBounded() bool {
+	if x != nil {
+		return x.RequireBounded
+	}
+	return false
+}
+
+type EvaluateSetsResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Events are the events that verdicts were given for, in eventlog
+	// order. Events of types that no spec names are left out, and so are
+	// events emitted by restores, which are followed by a restore_finished
+	// event.
+	Events []*EventlogItem `protobuf:"bytes,1,rep,name=events,proto3" json:"events,omitempty"`
+	// Specs holds the evaluation of each spec in the request, in request
+	// order.
+	Specs []*DocumentSetEvaluation `protobuf:"bytes,2,rep,name=specs,proto3" json:"specs,omitempty"`
+	// Position is the ID of the last event that was considered, which can
+	// be past the last returned event, as events that no spec cares about
+	// are left out. After applying the verdicts a spec is at the higher of
+	// its `after` and the position.
+	Position      int64 `protobuf:"varint,3,opt,name=position,proto3" json:"position,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *EvaluateSetsResponse) Reset() {
+	*x = EvaluateSetsResponse{}
+	mi := &file_repository_service_proto_msgTypes[171]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *EvaluateSetsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*EvaluateSetsResponse) ProtoMessage() {}
+
+func (x *EvaluateSetsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_repository_service_proto_msgTypes[171]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use EvaluateSetsResponse.ProtoReflect.Descriptor instead.
+func (*EvaluateSetsResponse) Descriptor() ([]byte, []int) {
+	return file_repository_service_proto_rawDescGZIP(), []int{171}
+}
+
+func (x *EvaluateSetsResponse) GetEvents() []*EventlogItem {
+	if x != nil {
+		return x.Events
+	}
+	return nil
+}
+
+func (x *EvaluateSetsResponse) GetSpecs() []*DocumentSetEvaluation {
+	if x != nil {
+		return x.Specs
+	}
+	return nil
+}
+
+func (x *EvaluateSetsResponse) GetPosition() int64 {
+	if x != nil {
+		return x.Position
+	}
+	return 0
+}
+
+type DocumentSetEvaluation struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Verdicts for the events after the spec's `after` that concern
+	// documents of the spec's type, in eventlog order.
+	Verdicts []*DocumentSetVerdict `protobuf:"bytes,1,rep,name=verdicts,proto3" json:"verdicts,omitempty"`
+	// Error is set when the spec could not be evaluated. The spec has no
+	// verdicts then, and its position must not be advanced.
+	Error         *DocumentSetError `protobuf:"bytes,2,opt,name=error,proto3" json:"error,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DocumentSetEvaluation) Reset() {
+	*x = DocumentSetEvaluation{}
+	mi := &file_repository_service_proto_msgTypes[172]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DocumentSetEvaluation) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DocumentSetEvaluation) ProtoMessage() {}
+
+func (x *DocumentSetEvaluation) ProtoReflect() protoreflect.Message {
+	mi := &file_repository_service_proto_msgTypes[172]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DocumentSetEvaluation.ProtoReflect.Descriptor instead.
+func (*DocumentSetEvaluation) Descriptor() ([]byte, []int) {
+	return file_repository_service_proto_rawDescGZIP(), []int{172}
+}
+
+func (x *DocumentSetEvaluation) GetVerdicts() []*DocumentSetVerdict {
+	if x != nil {
+		return x.Verdicts
+	}
+	return nil
+}
+
+func (x *DocumentSetEvaluation) GetError() *DocumentSetError {
+	if x != nil {
+		return x.Error
+	}
+	return nil
+}
+
+type DocumentSetVerdict struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// EventId is the ID of the event that the verdict is for.
+	EventId int64 `protobuf:"varint,1,opt,name=event_id,json=eventId,proto3" json:"event_id,omitempty"`
+	// Uuid of the document.
+	Uuid string `protobuf:"bytes,2,opt,name=uuid,proto3" json:"uuid,omitempty"`
+	// Match is true when the document is a member of the set after the
+	// event, false when it is not: removed if it was a member, absent if
+	// it was not.
+	Match bool `protobuf:"varint,3,opt,name=match,proto3" json:"match,omitempty"`
+	// Version of the document that is a member: the current version, or
+	// for a spec with a status, the version the status head points at.
+	// Only set for a match.
+	Version int64 `protobuf:"varint,4,opt,name=version,proto3" json:"version,omitempty"`
+	// Subset is the extracted subset of the member version. Only set for a
+	// match.
+	Subset        []*ExtractedValues `protobuf:"bytes,5,rep,name=subset,proto3" json:"subset,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DocumentSetVerdict) Reset() {
+	*x = DocumentSetVerdict{}
+	mi := &file_repository_service_proto_msgTypes[173]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DocumentSetVerdict) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DocumentSetVerdict) ProtoMessage() {}
+
+func (x *DocumentSetVerdict) ProtoReflect() protoreflect.Message {
+	mi := &file_repository_service_proto_msgTypes[173]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DocumentSetVerdict.ProtoReflect.Descriptor instead.
+func (*DocumentSetVerdict) Descriptor() ([]byte, []int) {
+	return file_repository_service_proto_rawDescGZIP(), []int{173}
+}
+
+func (x *DocumentSetVerdict) GetEventId() int64 {
+	if x != nil {
+		return x.EventId
+	}
+	return 0
+}
+
+func (x *DocumentSetVerdict) GetUuid() string {
+	if x != nil {
+		return x.Uuid
+	}
+	return ""
+}
+
+func (x *DocumentSetVerdict) GetMatch() bool {
+	if x != nil {
+		return x.Match
+	}
+	return false
+}
+
+func (x *DocumentSetVerdict) GetVersion() int64 {
+	if x != nil {
+		return x.Version
+	}
+	return 0
+}
+
+func (x *DocumentSetVerdict) GetSubset() []*ExtractedValues {
+	if x != nil {
+		return x.Subset
+	}
+	return nil
+}
+
+type DocumentSetError struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Code is the error code, using the same vocabulary as the RPC error
+	// codes, such as "failed_precondition".
+	Code string `protobuf:"bytes,1,opt,name=code,proto3" json:"code,omitempty"`
+	// Message describes the error.
+	Message       string `protobuf:"bytes,2,opt,name=message,proto3" json:"message,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DocumentSetError) Reset() {
+	*x = DocumentSetError{}
+	mi := &file_repository_service_proto_msgTypes[174]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DocumentSetError) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DocumentSetError) ProtoMessage() {}
+
+func (x *DocumentSetError) ProtoReflect() protoreflect.Message {
+	mi := &file_repository_service_proto_msgTypes[174]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DocumentSetError.ProtoReflect.Descriptor instead.
+func (*DocumentSetError) Descriptor() ([]byte, []int) {
+	return file_repository_service_proto_rawDescGZIP(), []int{174}
+}
+
+func (x *DocumentSetError) GetCode() string {
+	if x != nil {
+		return x.Code
+	}
+	return ""
+}
+
+func (x *DocumentSetError) GetMessage() string {
+	if x != nil {
+		return x.Message
+	}
+	return ""
 }
 
 var File_repository_service_proto protoreflect.FileDescriptor
@@ -10954,18 +11442,21 @@ const file_repository_service_proto_rawDesc = "" +
 	"\x15GetSocketTokenRequest\"H\n" +
 	"\x16GetSocketTokenResponse\x12\x14\n" +
 	"\x05token\x18\x01 \x01(\tR\x05token\x12\x18\n" +
-	"\aexpires\x18\x02 \x01(\tR\aexpires\"\x83\x02\n" +
+	"\aexpires\x18\x02 \x01(\tR\aexpires\"\xca\x02\n" +
 	"\x14ListDocumentsRequest\x12H\n" +
 	"\tselectors\x18\x01 \x03(\v2*.elephant.repository.ListDocumentsSelectorR\tselectors\x12:\n" +
 	"\aversion\x18\x02 \x01(\x0e2 .elephant.repository.ListVersionR\aversion\x12\x16\n" +
 	"\x06subset\x18\x03 \x03(\tR\x06subset\x12!\n" +
 	"\finclude_meta\x18\x04 \x01(\bR\vincludeMeta\x12\x14\n" +
 	"\x05after\x18\x05 \x01(\tR\x05after\x12\x14\n" +
-	"\x05limit\x18\x06 \x01(\x03R\x05limit\"t\n" +
+	"\x05limit\x18\x06 \x01(\x03R\x05limit\x12\x1c\n" +
+	"\tprincipal\x18\a \x01(\tR\tprincipal\x12'\n" +
+	"\x0frequire_bounded\x18\b \x01(\bR\x0erequireBounded\"\x8c\x01\n" +
 	"\x15ListDocumentsSelector\x12\x12\n" +
 	"\x04type\x18\x01 \x01(\tR\x04type\x12\x16\n" +
 	"\x06status\x18\x02 \x01(\tR\x06status\x12/\n" +
-	"\x13workflow_checkpoint\x18\x03 \x01(\tR\x12workflowCheckpoint\"i\n" +
+	"\x13workflow_checkpoint\x18\x03 \x01(\tR\x12workflowCheckpoint\x12\x16\n" +
+	"\x06labels\x18\x04 \x03(\tR\x06labels\"i\n" +
 	"\x15ListDocumentsResponse\x12<\n" +
 	"\x05items\x18\x01 \x03(\v2&.elephant.repository.ListDocumentsItemR\x05items\x12\x12\n" +
 	"\x04next\x18\x02 \x01(\tR\x04next\"\x95\x02\n" +
@@ -10976,7 +11467,35 @@ const file_repository_service_proto_rawDesc = "" +
 	"\bselector\x18\x04 \x01(\x03R\bselector\x12-\n" +
 	"\bdocument\x18\x05 \x01(\v2\x11.newsdoc.DocumentR\bdocument\x12<\n" +
 	"\x06subset\x18\x06 \x03(\v2$.elephant.repository.ExtractedValuesR\x06subset\x125\n" +
-	"\x04meta\x18\a \x01(\v2!.elephant.repository.DocumentMetaR\x04meta*<\n" +
+	"\x04meta\x18\a \x01(\v2!.elephant.repository.DocumentMetaR\x04meta\"j\n" +
+	"\x13EvaluateSetsRequest\x12:\n" +
+	"\x05specs\x18\x01 \x03(\v2$.elephant.repository.DocumentSetSpecR\x05specs\x12\x17\n" +
+	"\await_ms\x18\x02 \x01(\x03R\x06waitMs\"\x85\x02\n" +
+	"\x0fDocumentSetSpec\x12\x14\n" +
+	"\x05after\x18\x01 \x01(\x03R\x05after\x12\x12\n" +
+	"\x04type\x18\x02 \x01(\tR\x04type\x12\x16\n" +
+	"\x06labels\x18\x03 \x03(\tR\x06labels\x12\x16\n" +
+	"\x06status\x18\x04 \x01(\tR\x06status\x129\n" +
+	"\btimespan\x18\x05 \x01(\v2\x1d.elephant.repository.TimespanR\btimespan\x12\x16\n" +
+	"\x06subset\x18\x06 \x03(\tR\x06subset\x12\x1c\n" +
+	"\tprincipal\x18\a \x01(\tR\tprincipal\x12'\n" +
+	"\x0frequire_bounded\x18\b \x01(\bR\x0erequireBounded\"\xaf\x01\n" +
+	"\x14EvaluateSetsResponse\x129\n" +
+	"\x06events\x18\x01 \x03(\v2!.elephant.repository.EventlogItemR\x06events\x12@\n" +
+	"\x05specs\x18\x02 \x03(\v2*.elephant.repository.DocumentSetEvaluationR\x05specs\x12\x1a\n" +
+	"\bposition\x18\x03 \x01(\x03R\bposition\"\x99\x01\n" +
+	"\x15DocumentSetEvaluation\x12C\n" +
+	"\bverdicts\x18\x01 \x03(\v2'.elephant.repository.DocumentSetVerdictR\bverdicts\x12;\n" +
+	"\x05error\x18\x02 \x01(\v2%.elephant.repository.DocumentSetErrorR\x05error\"\xb1\x01\n" +
+	"\x12DocumentSetVerdict\x12\x19\n" +
+	"\bevent_id\x18\x01 \x01(\x03R\aeventId\x12\x12\n" +
+	"\x04uuid\x18\x02 \x01(\tR\x04uuid\x12\x14\n" +
+	"\x05match\x18\x03 \x01(\bR\x05match\x12\x18\n" +
+	"\aversion\x18\x04 \x01(\x03R\aversion\x12<\n" +
+	"\x06subset\x18\x05 \x03(\v2$.elephant.repository.ExtractedValuesR\x06subset\"@\n" +
+	"\x10DocumentSetError\x12\x12\n" +
+	"\x04code\x18\x01 \x01(\tR\x04code\x12\x18\n" +
+	"\amessage\x18\x02 \x01(\tR\amessage*<\n" +
 	"\n" +
 	"GetMetaDoc\x12\r\n" +
 	"\tMETA_NONE\x10\x00\x12\x10\n" +
@@ -11003,7 +11522,7 @@ const file_repository_service_proto_rawDesc = "" +
 	"\x0eFILTER_OP_NONE\x10\x03*B\n" +
 	"\vListVersion\x12\x19\n" +
 	"\x15LIST_VERSION_SELECTED\x10\x00\x12\x18\n" +
-	"\x14LIST_VERSION_CURRENT\x10\x012\xcd\x19\n" +
+	"\x14LIST_VERSION_CURRENT\x10\x012\xb2\x1a\n" +
 	"\tDocuments\x12X\n" +
 	"\x03Get\x12'.elephant.repository.GetDocumentRequest\x1a(.elephant.repository.GetDocumentResponse\x12T\n" +
 	"\aBulkGet\x12#.elephant.repository.BulkGetRequest\x1a$.elephant.repository.BulkGetResponse\x12]\n" +
@@ -11040,7 +11559,8 @@ const file_repository_service_proto_rawDesc = "" +
 	"\x0eGetAttachments\x12*.elephant.repository.GetAttachmentsRequest\x1a+.elephant.repository.GetAttachmentsResponse\x12`\n" +
 	"\vGetMatching\x12'.elephant.repository.GetMatchingRequest\x1a(.elephant.repository.GetMatchingResponse\x12i\n" +
 	"\x0eGetSocketToken\x12*.elephant.repository.GetSocketTokenRequest\x1a+.elephant.repository.GetSocketTokenResponse\x12f\n" +
-	"\rListDocuments\x12).elephant.repository.ListDocumentsRequest\x1a*.elephant.repository.ListDocumentsResponse2\x87\r\n" +
+	"\rListDocuments\x12).elephant.repository.ListDocumentsRequest\x1a*.elephant.repository.ListDocumentsResponse\x12c\n" +
+	"\fEvaluateSets\x12(.elephant.repository.EvaluateSetsRequest\x1a).elephant.repository.EvaluateSetsResponse2\x87\r\n" +
 	"\aSchemas\x12u\n" +
 	"\x12RegisterGeneration\x12..elephant.repository.RegisterGenerationRequest\x1a/.elephant.repository.RegisterGenerationResponse\x12h\n" +
 	"\tSetActive\x12,.elephant.repository.SetActiveSchemasRequest\x1a-.elephant.repository.SetActiveSchemasResponse\x12x\n" +
@@ -11089,7 +11609,7 @@ func file_repository_service_proto_rawDescGZIP() []byte {
 }
 
 var file_repository_service_proto_enumTypes = make([]protoimpl.EnumInfo, 6)
-var file_repository_service_proto_msgTypes = make([]protoimpl.MessageInfo, 188)
+var file_repository_service_proto_msgTypes = make([]protoimpl.MessageInfo, 194)
 var file_repository_service_proto_goTypes = []any{
 	(GetMetaDoc)(0),                        // 0: elephant.repository.GetMetaDoc
 	(LockExclusivity)(0),                   // 1: elephant.repository.LockExclusivity
@@ -11266,35 +11786,41 @@ var file_repository_service_proto_goTypes = []any{
 	(*ListDocumentsSelector)(nil),          // 172: elephant.repository.ListDocumentsSelector
 	(*ListDocumentsResponse)(nil),          // 173: elephant.repository.ListDocumentsResponse
 	(*ListDocumentsItem)(nil),              // 174: elephant.repository.ListDocumentsItem
-	nil,                                    // 175: elephant.repository.GetNilStatusesResponse.StatusesEntry
-	nil,                                    // 176: elephant.repository.StatusOverviewItem.HeadsEntry
-	nil,                                    // 177: elephant.repository.GetPermissionsResponse.PermissionsEntry
-	nil,                                    // 178: elephant.repository.ExtractedValues.ValuesEntry
-	nil,                                    // 179: elephant.repository.DocumentVersion.MetaEntry
-	nil,                                    // 180: elephant.repository.DocumentVersion.StatusesEntry
-	nil,                                    // 181: elephant.repository.UpdateRequest.MetaEntry
-	nil,                                    // 182: elephant.repository.UpdateRequest.IfStatusHeadsEntry
-	nil,                                    // 183: elephant.repository.UpdateRequest.AttachObjectsEntry
-	nil,                                    // 184: elephant.repository.StatusUpdate.MetaEntry
-	nil,                                    // 185: elephant.repository.DeleteDocumentRequest.MetaEntry
-	nil,                                    // 186: elephant.repository.DeleteRecord.MetaEntry
-	nil,                                    // 187: elephant.repository.DocumentMeta.HeadsEntry
-	nil,                                    // 188: elephant.repository.Status.MetaEntry
-	nil,                                    // 189: elephant.repository.GetExemplarsRequest.KnownEntry
-	nil,                                    // 190: elephant.repository.GetAllActiveSchemasRequest.KnownEntry
-	nil,                                    // 191: elephant.repository.GetMetricsResponse.DocumentsEntry
-	nil,                                    // 192: elephant.repository.CreateUploadRequest.MetaEntry
-	nil,                                    // 193: elephant.repository.FilterValues.ValuesEntry
-	(*newsdoc.Document)(nil),               // 194: newsdoc.Document
-	(*newsdoc.Block)(nil),                  // 195: newsdoc.Block
+	(*EvaluateSetsRequest)(nil),            // 175: elephant.repository.EvaluateSetsRequest
+	(*DocumentSetSpec)(nil),                // 176: elephant.repository.DocumentSetSpec
+	(*EvaluateSetsResponse)(nil),           // 177: elephant.repository.EvaluateSetsResponse
+	(*DocumentSetEvaluation)(nil),          // 178: elephant.repository.DocumentSetEvaluation
+	(*DocumentSetVerdict)(nil),             // 179: elephant.repository.DocumentSetVerdict
+	(*DocumentSetError)(nil),               // 180: elephant.repository.DocumentSetError
+	nil,                                    // 181: elephant.repository.GetNilStatusesResponse.StatusesEntry
+	nil,                                    // 182: elephant.repository.StatusOverviewItem.HeadsEntry
+	nil,                                    // 183: elephant.repository.GetPermissionsResponse.PermissionsEntry
+	nil,                                    // 184: elephant.repository.ExtractedValues.ValuesEntry
+	nil,                                    // 185: elephant.repository.DocumentVersion.MetaEntry
+	nil,                                    // 186: elephant.repository.DocumentVersion.StatusesEntry
+	nil,                                    // 187: elephant.repository.UpdateRequest.MetaEntry
+	nil,                                    // 188: elephant.repository.UpdateRequest.IfStatusHeadsEntry
+	nil,                                    // 189: elephant.repository.UpdateRequest.AttachObjectsEntry
+	nil,                                    // 190: elephant.repository.StatusUpdate.MetaEntry
+	nil,                                    // 191: elephant.repository.DeleteDocumentRequest.MetaEntry
+	nil,                                    // 192: elephant.repository.DeleteRecord.MetaEntry
+	nil,                                    // 193: elephant.repository.DocumentMeta.HeadsEntry
+	nil,                                    // 194: elephant.repository.Status.MetaEntry
+	nil,                                    // 195: elephant.repository.GetExemplarsRequest.KnownEntry
+	nil,                                    // 196: elephant.repository.GetAllActiveSchemasRequest.KnownEntry
+	nil,                                    // 197: elephant.repository.GetMetricsResponse.DocumentsEntry
+	nil,                                    // 198: elephant.repository.CreateUploadRequest.MetaEntry
+	nil,                                    // 199: elephant.repository.FilterValues.ValuesEntry
+	(*newsdoc.Document)(nil),               // 200: newsdoc.Document
+	(*newsdoc.Block)(nil),                  // 201: newsdoc.Block
 }
 var file_repository_service_proto_depIdxs = []int32{
 	86,  // 0: elephant.repository.GetStatusResponse.status:type_name -> elephant.repository.Status
 	86,  // 1: elephant.repository.GetStatusHistoryReponse.statuses:type_name -> elephant.repository.Status
-	175, // 2: elephant.repository.GetNilStatusesResponse.statuses:type_name -> elephant.repository.GetNilStatusesResponse.StatusesEntry
+	181, // 2: elephant.repository.GetNilStatusesResponse.statuses:type_name -> elephant.repository.GetNilStatusesResponse.StatusesEntry
 	16,  // 3: elephant.repository.GetStatusOverviewResponse.items:type_name -> elephant.repository.StatusOverviewItem
-	176, // 4: elephant.repository.StatusOverviewItem.heads:type_name -> elephant.repository.StatusOverviewItem.HeadsEntry
-	177, // 5: elephant.repository.GetPermissionsResponse.permissions:type_name -> elephant.repository.GetPermissionsResponse.PermissionsEntry
+	182, // 4: elephant.repository.StatusOverviewItem.heads:type_name -> elephant.repository.StatusOverviewItem.HeadsEntry
+	183, // 5: elephant.repository.GetPermissionsResponse.permissions:type_name -> elephant.repository.GetPermissionsResponse.PermissionsEntry
 	25,  // 6: elephant.repository.GetEventlogResponse.items:type_name -> elephant.repository.EventlogItem
 	25,  // 7: elephant.repository.GetCompactedEventlogResponse.items:type_name -> elephant.repository.EventlogItem
 	87,  // 8: elephant.repository.EventlogItem.acl:type_name -> elephant.repository.ACLEntry
@@ -11306,62 +11832,62 @@ var file_repository_service_proto_depIdxs = []int32{
 	42,  // 14: elephant.repository.CreateStatusRuleRequest.rule:type_name -> elephant.repository.StatusRule
 	136, // 15: elephant.repository.GetDocumentRequest.lock:type_name -> elephant.repository.AcquireLock
 	0,   // 16: elephant.repository.GetDocumentRequest.meta_document:type_name -> elephant.repository.GetMetaDoc
-	194, // 17: elephant.repository.GetDocumentResponse.document:type_name -> newsdoc.Document
+	200, // 17: elephant.repository.GetDocumentResponse.document:type_name -> newsdoc.Document
 	86,  // 18: elephant.repository.GetDocumentResponse.status:type_name -> elephant.repository.Status
 	54,  // 19: elephant.repository.GetDocumentResponse.meta:type_name -> elephant.repository.MetaDocument
 	48,  // 20: elephant.repository.GetDocumentResponse.subset:type_name -> elephant.repository.ExtractedValues
 	137, // 21: elephant.repository.GetDocumentResponse.lock:type_name -> elephant.repository.LockGrant
-	178, // 22: elephant.repository.ExtractedValues.values:type_name -> elephant.repository.ExtractedValues.ValuesEntry
-	195, // 23: elephant.repository.ExtractedValue.block:type_name -> newsdoc.Block
+	184, // 22: elephant.repository.ExtractedValues.values:type_name -> elephant.repository.ExtractedValues.ValuesEntry
+	201, // 23: elephant.repository.ExtractedValue.block:type_name -> newsdoc.Block
 	51,  // 24: elephant.repository.BulkGetRequest.documents:type_name -> elephant.repository.BulkGetReference
 	53,  // 25: elephant.repository.BulkGetResponse.items:type_name -> elephant.repository.BulkGetItem
-	194, // 26: elephant.repository.BulkGetItem.document:type_name -> newsdoc.Document
+	200, // 26: elephant.repository.BulkGetItem.document:type_name -> newsdoc.Document
 	48,  // 27: elephant.repository.BulkGetItem.subset:type_name -> elephant.repository.ExtractedValues
-	194, // 28: elephant.repository.MetaDocument.document:type_name -> newsdoc.Document
+	200, // 28: elephant.repository.MetaDocument.document:type_name -> newsdoc.Document
 	57,  // 29: elephant.repository.GetHistoryResponse.versions:type_name -> elephant.repository.DocumentVersion
-	179, // 30: elephant.repository.DocumentVersion.meta:type_name -> elephant.repository.DocumentVersion.MetaEntry
-	180, // 31: elephant.repository.DocumentVersion.statuses:type_name -> elephant.repository.DocumentVersion.StatusesEntry
+	185, // 30: elephant.repository.DocumentVersion.meta:type_name -> elephant.repository.DocumentVersion.MetaEntry
+	186, // 31: elephant.repository.DocumentVersion.statuses:type_name -> elephant.repository.DocumentVersion.StatusesEntry
 	86,  // 32: elephant.repository.DocumentStatuses.items:type_name -> elephant.repository.Status
-	194, // 33: elephant.repository.UpdateRequest.document:type_name -> newsdoc.Document
-	181, // 34: elephant.repository.UpdateRequest.meta:type_name -> elephant.repository.UpdateRequest.MetaEntry
+	200, // 33: elephant.repository.UpdateRequest.document:type_name -> newsdoc.Document
+	187, // 34: elephant.repository.UpdateRequest.meta:type_name -> elephant.repository.UpdateRequest.MetaEntry
 	70,  // 35: elephant.repository.UpdateRequest.status:type_name -> elephant.repository.StatusUpdate
 	87,  // 36: elephant.repository.UpdateRequest.acl:type_name -> elephant.repository.ACLEntry
 	60,  // 37: elephant.repository.UpdateRequest.import_directive:type_name -> elephant.repository.ImportDirective
-	182, // 38: elephant.repository.UpdateRequest.if_status_heads:type_name -> elephant.repository.UpdateRequest.IfStatusHeadsEntry
-	183, // 39: elephant.repository.UpdateRequest.attach_objects:type_name -> elephant.repository.UpdateRequest.AttachObjectsEntry
+	188, // 38: elephant.repository.UpdateRequest.if_status_heads:type_name -> elephant.repository.UpdateRequest.IfStatusHeadsEntry
+	189, // 39: elephant.repository.UpdateRequest.attach_objects:type_name -> elephant.repository.UpdateRequest.AttachObjectsEntry
 	59,  // 40: elephant.repository.BulkUpdateRequest.updates:type_name -> elephant.repository.UpdateRequest
 	61,  // 41: elephant.repository.BulkUpdateResponse.updates:type_name -> elephant.repository.UpdateResponse
-	194, // 42: elephant.repository.ValidateRequest.document:type_name -> newsdoc.Document
+	200, // 42: elephant.repository.ValidateRequest.document:type_name -> newsdoc.Document
 	68,  // 43: elephant.repository.ValidateResponse.errors:type_name -> elephant.repository.ValidationResult
-	194, // 44: elephant.repository.PruneRequest.document:type_name -> newsdoc.Document
-	194, // 45: elephant.repository.PruneResponse.document:type_name -> newsdoc.Document
+	200, // 44: elephant.repository.PruneRequest.document:type_name -> newsdoc.Document
+	200, // 45: elephant.repository.PruneResponse.document:type_name -> newsdoc.Document
 	68,  // 46: elephant.repository.PruneResponse.errors:type_name -> elephant.repository.ValidationResult
 	69,  // 47: elephant.repository.ValidationResult.entity:type_name -> elephant.repository.EntityRef
-	184, // 48: elephant.repository.StatusUpdate.meta:type_name -> elephant.repository.StatusUpdate.MetaEntry
+	190, // 48: elephant.repository.StatusUpdate.meta:type_name -> elephant.repository.StatusUpdate.MetaEntry
 	87,  // 49: elephant.repository.UpdatePermissionsRequest.list:type_name -> elephant.repository.ACLEntry
-	185, // 50: elephant.repository.DeleteDocumentRequest.meta:type_name -> elephant.repository.DeleteDocumentRequest.MetaEntry
+	191, // 50: elephant.repository.DeleteDocumentRequest.meta:type_name -> elephant.repository.DeleteDocumentRequest.MetaEntry
 	87,  // 51: elephant.repository.RestoreRequest.acl:type_name -> elephant.repository.ACLEntry
 	81,  // 52: elephant.repository.ListDeletedResponse.deletes:type_name -> elephant.repository.DeleteRecord
-	186, // 53: elephant.repository.DeleteRecord.meta:type_name -> elephant.repository.DeleteRecord.MetaEntry
+	192, // 53: elephant.repository.DeleteRecord.meta:type_name -> elephant.repository.DeleteRecord.MetaEntry
 	84,  // 54: elephant.repository.GetMetaResponse.meta:type_name -> elephant.repository.DocumentMeta
-	187, // 55: elephant.repository.DocumentMeta.heads:type_name -> elephant.repository.DocumentMeta.HeadsEntry
+	193, // 55: elephant.repository.DocumentMeta.heads:type_name -> elephant.repository.DocumentMeta.HeadsEntry
 	87,  // 56: elephant.repository.DocumentMeta.acl:type_name -> elephant.repository.ACLEntry
 	88,  // 57: elephant.repository.DocumentMeta.lock:type_name -> elephant.repository.Lock
 	85,  // 58: elephant.repository.DocumentMeta.attachments:type_name -> elephant.repository.AttachmentRef
-	188, // 59: elephant.repository.Status.meta:type_name -> elephant.repository.Status.MetaEntry
+	194, // 59: elephant.repository.Status.meta:type_name -> elephant.repository.Status.MetaEntry
 	1,   // 60: elephant.repository.Lock.exclusivity:type_name -> elephant.repository.LockExclusivity
 	97,  // 61: elephant.repository.GetMetaTypesResponse.types:type_name -> elephant.repository.MetaTypeInfo
 	115, // 62: elephant.repository.RegisterGenerationRequest.schemas:type_name -> elephant.repository.Schema
 	2,   // 63: elephant.repository.RegisterGenerationRequest.activation:type_name -> elephant.repository.SchemaActivation
-	194, // 64: elephant.repository.RegisterGenerationRequest.exemplars:type_name -> newsdoc.Document
+	200, // 64: elephant.repository.RegisterGenerationRequest.exemplars:type_name -> newsdoc.Document
 	2,   // 65: elephant.repository.SetActiveSchemasRequest.activation:type_name -> elephant.repository.SchemaActivation
 	104, // 66: elephant.repository.ListSchemaGenerationsResponse.items:type_name -> elephant.repository.SchemaGeneration
 	2,   // 67: elephant.repository.SchemaGeneration.status:type_name -> elephant.repository.SchemaActivation
 	114, // 68: elephant.repository.SchemaGeneration.schemas:type_name -> elephant.repository.SchemaReference
-	189, // 69: elephant.repository.GetExemplarsRequest.known:type_name -> elephant.repository.GetExemplarsRequest.KnownEntry
+	195, // 69: elephant.repository.GetExemplarsRequest.known:type_name -> elephant.repository.GetExemplarsRequest.KnownEntry
 	107, // 70: elephant.repository.GetExemplarsResponse.exemplars:type_name -> elephant.repository.Exemplar
-	194, // 71: elephant.repository.Exemplar.document:type_name -> newsdoc.Document
-	190, // 72: elephant.repository.GetAllActiveSchemasRequest.known:type_name -> elephant.repository.GetAllActiveSchemasRequest.KnownEntry
+	200, // 71: elephant.repository.Exemplar.document:type_name -> newsdoc.Document
+	196, // 72: elephant.repository.GetAllActiveSchemasRequest.known:type_name -> elephant.repository.GetAllActiveSchemasRequest.KnownEntry
 	115, // 73: elephant.repository.GetAllActiveSchemasResponse.schemas:type_name -> elephant.repository.Schema
 	115, // 74: elephant.repository.ListActiveSchemasResponse.schemas:type_name -> elephant.repository.Schema
 	117, // 75: elephant.repository.GetDeprecationsResponse.deprecations:type_name -> elephant.repository.Deprecation
@@ -11369,14 +11895,14 @@ var file_repository_service_proto_depIdxs = []int32{
 	3,   // 77: elephant.repository.RegisterMetricKindRequest.aggregation:type_name -> elephant.repository.MetricAggregation
 	127, // 78: elephant.repository.GetMetricKindsResponse.kinds:type_name -> elephant.repository.MetricKind
 	3,   // 79: elephant.repository.MetricKind.aggregation:type_name -> elephant.repository.MetricAggregation
-	191, // 80: elephant.repository.GetMetricsResponse.documents:type_name -> elephant.repository.GetMetricsResponse.DocumentsEntry
+	197, // 80: elephant.repository.GetMetricsResponse.documents:type_name -> elephant.repository.GetMetricsResponse.DocumentsEntry
 	133, // 81: elephant.repository.DocumentMetrics.metrics:type_name -> elephant.repository.Metric
 	1,   // 82: elephant.repository.LockRequest.exclusivity:type_name -> elephant.repository.LockExclusivity
 	1,   // 83: elephant.repository.AcquireLock.exclusivity:type_name -> elephant.repository.LockExclusivity
 	143, // 84: elephant.repository.GetWithheldResponse.items:type_name -> elephant.repository.ScheduledDocument
 	148, // 85: elephant.repository.BulkGetDeliverableInfoResponse.items:type_name -> elephant.repository.DeliverableInfo
 	151, // 86: elephant.repository.BulkGetAssignmentInfoResponse.items:type_name -> elephant.repository.AssignmentInfo
-	192, // 87: elephant.repository.CreateUploadRequest.meta:type_name -> elephant.repository.CreateUploadRequest.MetaEntry
+	198, // 87: elephant.repository.CreateUploadRequest.meta:type_name -> elephant.repository.CreateUploadRequest.MetaEntry
 	156, // 88: elephant.repository.GetAttachmentsResponse.attachments:type_name -> elephant.repository.AttachmentDetails
 	158, // 89: elephant.repository.ConfigureTypeRequest.configuration:type_name -> elephant.repository.TypeConfiguration
 	159, // 90: elephant.repository.TypeConfiguration.time_expressions:type_name -> elephant.repository.TypeTimeExpression
@@ -11385,152 +11911,161 @@ var file_repository_service_proto_depIdxs = []int32{
 	26,  // 93: elephant.repository.GetMatchingRequest.timespan:type_name -> elephant.repository.Timespan
 	167, // 94: elephant.repository.GetMatchingRequest.filter:type_name -> elephant.repository.DocumentFilter
 	166, // 95: elephant.repository.GetMatchingResponse.matches:type_name -> elephant.repository.DocumentMatch
-	194, // 96: elephant.repository.DocumentMatch.document:type_name -> newsdoc.Document
+	200, // 96: elephant.repository.DocumentMatch.document:type_name -> newsdoc.Document
 	84,  // 97: elephant.repository.DocumentMatch.meta:type_name -> elephant.repository.DocumentMeta
 	4,   // 98: elephant.repository.DocumentFilter.operator:type_name -> elephant.repository.FilterOperator
 	168, // 99: elephant.repository.DocumentFilter.values:type_name -> elephant.repository.FilterValues
 	167, // 100: elephant.repository.DocumentFilter.and:type_name -> elephant.repository.DocumentFilter
 	167, // 101: elephant.repository.DocumentFilter.or:type_name -> elephant.repository.DocumentFilter
-	193, // 102: elephant.repository.FilterValues.values:type_name -> elephant.repository.FilterValues.ValuesEntry
+	199, // 102: elephant.repository.FilterValues.values:type_name -> elephant.repository.FilterValues.ValuesEntry
 	172, // 103: elephant.repository.ListDocumentsRequest.selectors:type_name -> elephant.repository.ListDocumentsSelector
 	5,   // 104: elephant.repository.ListDocumentsRequest.version:type_name -> elephant.repository.ListVersion
 	174, // 105: elephant.repository.ListDocumentsResponse.items:type_name -> elephant.repository.ListDocumentsItem
-	194, // 106: elephant.repository.ListDocumentsItem.document:type_name -> newsdoc.Document
+	200, // 106: elephant.repository.ListDocumentsItem.document:type_name -> newsdoc.Document
 	48,  // 107: elephant.repository.ListDocumentsItem.subset:type_name -> elephant.repository.ExtractedValues
 	84,  // 108: elephant.repository.ListDocumentsItem.meta:type_name -> elephant.repository.DocumentMeta
-	58,  // 109: elephant.repository.GetNilStatusesResponse.StatusesEntry.value:type_name -> elephant.repository.DocumentStatuses
-	86,  // 110: elephant.repository.StatusOverviewItem.HeadsEntry.value:type_name -> elephant.repository.Status
-	49,  // 111: elephant.repository.ExtractedValues.ValuesEntry.value:type_name -> elephant.repository.ExtractedValue
-	58,  // 112: elephant.repository.DocumentVersion.StatusesEntry.value:type_name -> elephant.repository.DocumentStatuses
-	86,  // 113: elephant.repository.DocumentMeta.HeadsEntry.value:type_name -> elephant.repository.Status
-	132, // 114: elephant.repository.GetMetricsResponse.DocumentsEntry.value:type_name -> elephant.repository.DocumentMetrics
-	46,  // 115: elephant.repository.Documents.Get:input_type -> elephant.repository.GetDocumentRequest
-	50,  // 116: elephant.repository.Documents.BulkGet:input_type -> elephant.repository.BulkGetRequest
-	55,  // 117: elephant.repository.Documents.GetHistory:input_type -> elephant.repository.GetHistoryRequest
-	59,  // 118: elephant.repository.Documents.Update:input_type -> elephant.repository.UpdateRequest
-	62,  // 119: elephant.repository.Documents.BulkUpdate:input_type -> elephant.repository.BulkUpdateRequest
-	64,  // 120: elephant.repository.Documents.Validate:input_type -> elephant.repository.ValidateRequest
-	66,  // 121: elephant.repository.Documents.Prune:input_type -> elephant.repository.PruneRequest
-	6,   // 122: elephant.repository.Documents.Evict:input_type -> elephant.repository.EvictRequest
-	73,  // 123: elephant.repository.Documents.Delete:input_type -> elephant.repository.DeleteDocumentRequest
-	79,  // 124: elephant.repository.Documents.ListDeleted:input_type -> elephant.repository.ListDeletedRequest
-	75,  // 125: elephant.repository.Documents.Restore:input_type -> elephant.repository.RestoreRequest
-	77,  // 126: elephant.repository.Documents.Purge:input_type -> elephant.repository.PurgeRequest
-	82,  // 127: elephant.repository.Documents.GetMeta:input_type -> elephant.repository.GetMetaRequest
-	21,  // 128: elephant.repository.Documents.Eventlog:input_type -> elephant.repository.GetEventlogRequest
-	23,  // 129: elephant.repository.Documents.CompactedEventlog:input_type -> elephant.repository.GetCompactedEventlogRequest
-	8,   // 130: elephant.repository.Documents.GetStatus:input_type -> elephant.repository.GetStatusRequest
-	10,  // 131: elephant.repository.Documents.GetStatusHistory:input_type -> elephant.repository.GetStatusHistoryRequest
-	12,  // 132: elephant.repository.Documents.GetNilStatuses:input_type -> elephant.repository.GetNilStatusesRequest
-	14,  // 133: elephant.repository.Documents.GetStatusOverview:input_type -> elephant.repository.GetStatusOverviewRequest
-	17,  // 134: elephant.repository.Documents.GetPermissions:input_type -> elephant.repository.GetPermissionsRequest
-	19,  // 135: elephant.repository.Documents.BulkCheckPermissions:input_type -> elephant.repository.BulkCheckPermissionsRequest
-	134, // 136: elephant.repository.Documents.Lock:input_type -> elephant.repository.LockRequest
-	138, // 137: elephant.repository.Documents.ExtendLock:input_type -> elephant.repository.ExtendLockRequest
-	139, // 138: elephant.repository.Documents.Unlock:input_type -> elephant.repository.UnlockRequest
-	141, // 139: elephant.repository.Documents.GetWithheld:input_type -> elephant.repository.GetWithheldRequest
-	144, // 140: elephant.repository.Documents.GetDeliverableInfo:input_type -> elephant.repository.GetDeliverableInfoRequest
-	146, // 141: elephant.repository.Documents.BulkGetDeliverableInfo:input_type -> elephant.repository.BulkGetDeliverableInfoRequest
-	149, // 142: elephant.repository.Documents.BulkGetAssignmentInfo:input_type -> elephant.repository.BulkGetAssignmentInfoRequest
-	152, // 143: elephant.repository.Documents.CreateUpload:input_type -> elephant.repository.CreateUploadRequest
-	154, // 144: elephant.repository.Documents.GetAttachments:input_type -> elephant.repository.GetAttachmentsRequest
-	164, // 145: elephant.repository.Documents.GetMatching:input_type -> elephant.repository.GetMatchingRequest
-	169, // 146: elephant.repository.Documents.GetSocketToken:input_type -> elephant.repository.GetSocketTokenRequest
-	171, // 147: elephant.repository.Documents.ListDocuments:input_type -> elephant.repository.ListDocumentsRequest
-	98,  // 148: elephant.repository.Schemas.RegisterGeneration:input_type -> elephant.repository.RegisterGenerationRequest
-	100, // 149: elephant.repository.Schemas.SetActive:input_type -> elephant.repository.SetActiveSchemasRequest
-	102, // 150: elephant.repository.Schemas.ListGenerations:input_type -> elephant.repository.ListSchemaGenerationsRequest
-	105, // 151: elephant.repository.Schemas.GetExemplars:input_type -> elephant.repository.GetExemplarsRequest
-	108, // 152: elephant.repository.Schemas.Get:input_type -> elephant.repository.GetSchemaRequest
-	110, // 153: elephant.repository.Schemas.GetAllActive:input_type -> elephant.repository.GetAllActiveSchemasRequest
-	112, // 154: elephant.repository.Schemas.ListActive:input_type -> elephant.repository.ListActiveSchemasRequest
-	89,  // 155: elephant.repository.Schemas.RegisterMetaType:input_type -> elephant.repository.RegisterMetaTypeRequest
-	91,  // 156: elephant.repository.Schemas.RegisterMetaTypeUse:input_type -> elephant.repository.RegisterMetaTypeUseRequest
-	93,  // 157: elephant.repository.Schemas.GetMetaTypes:input_type -> elephant.repository.GetMetaTypesRequest
-	116, // 158: elephant.repository.Schemas.GetDeprecations:input_type -> elephant.repository.GetDeprecationsRequest
-	119, // 159: elephant.repository.Schemas.UpdateDeprecation:input_type -> elephant.repository.UpdateDeprecationRequest
-	95,  // 160: elephant.repository.Schemas.GetDocumentTypes:input_type -> elephant.repository.GetDocumentTypesRequest
-	157, // 161: elephant.repository.Schemas.ConfigureType:input_type -> elephant.repository.ConfigureTypeRequest
-	162, // 162: elephant.repository.Schemas.GetTypeConfiguration:input_type -> elephant.repository.GetTypeConfigurationRequest
-	39,  // 163: elephant.repository.Workflows.UpdateStatus:input_type -> elephant.repository.UpdateStatusRequest
-	29,  // 164: elephant.repository.Workflows.GetStatuses:input_type -> elephant.repository.GetStatusesRequest
-	41,  // 165: elephant.repository.Workflows.CreateStatusRule:input_type -> elephant.repository.CreateStatusRuleRequest
-	44,  // 166: elephant.repository.Workflows.DeleteStatusRule:input_type -> elephant.repository.DeleteStatusRuleRequest
-	27,  // 167: elephant.repository.Workflows.GetStatusRules:input_type -> elephant.repository.GetStatusRulesRequest
-	30,  // 168: elephant.repository.Workflows.SetWorkflow:input_type -> elephant.repository.SetWorkflowRequest
-	33,  // 169: elephant.repository.Workflows.GetWorkflow:input_type -> elephant.repository.GetWorkflowRequest
-	35,  // 170: elephant.repository.Workflows.DeleteWorkflow:input_type -> elephant.repository.DeleteWorkflowRequest
-	121, // 171: elephant.repository.Metrics.RegisterKind:input_type -> elephant.repository.RegisterMetricKindRequest
-	123, // 172: elephant.repository.Metrics.DeleteKind:input_type -> elephant.repository.DeleteMetricKindRequest
-	125, // 173: elephant.repository.Metrics.GetKinds:input_type -> elephant.repository.GetMetricKindsRequest
-	128, // 174: elephant.repository.Metrics.RegisterMetric:input_type -> elephant.repository.RegisterMetricRequest
-	130, // 175: elephant.repository.Metrics.GetMetrics:input_type -> elephant.repository.GetMetricsRequest
-	47,  // 176: elephant.repository.Documents.Get:output_type -> elephant.repository.GetDocumentResponse
-	52,  // 177: elephant.repository.Documents.BulkGet:output_type -> elephant.repository.BulkGetResponse
-	56,  // 178: elephant.repository.Documents.GetHistory:output_type -> elephant.repository.GetHistoryResponse
-	61,  // 179: elephant.repository.Documents.Update:output_type -> elephant.repository.UpdateResponse
-	63,  // 180: elephant.repository.Documents.BulkUpdate:output_type -> elephant.repository.BulkUpdateResponse
-	65,  // 181: elephant.repository.Documents.Validate:output_type -> elephant.repository.ValidateResponse
-	67,  // 182: elephant.repository.Documents.Prune:output_type -> elephant.repository.PruneResponse
-	7,   // 183: elephant.repository.Documents.Evict:output_type -> elephant.repository.EvictResponse
-	74,  // 184: elephant.repository.Documents.Delete:output_type -> elephant.repository.DeleteDocumentResponse
-	80,  // 185: elephant.repository.Documents.ListDeleted:output_type -> elephant.repository.ListDeletedResponse
-	76,  // 186: elephant.repository.Documents.Restore:output_type -> elephant.repository.RestoreResponse
-	78,  // 187: elephant.repository.Documents.Purge:output_type -> elephant.repository.PurgeResponse
-	83,  // 188: elephant.repository.Documents.GetMeta:output_type -> elephant.repository.GetMetaResponse
-	22,  // 189: elephant.repository.Documents.Eventlog:output_type -> elephant.repository.GetEventlogResponse
-	24,  // 190: elephant.repository.Documents.CompactedEventlog:output_type -> elephant.repository.GetCompactedEventlogResponse
-	9,   // 191: elephant.repository.Documents.GetStatus:output_type -> elephant.repository.GetStatusResponse
-	11,  // 192: elephant.repository.Documents.GetStatusHistory:output_type -> elephant.repository.GetStatusHistoryReponse
-	13,  // 193: elephant.repository.Documents.GetNilStatuses:output_type -> elephant.repository.GetNilStatusesResponse
-	15,  // 194: elephant.repository.Documents.GetStatusOverview:output_type -> elephant.repository.GetStatusOverviewResponse
-	18,  // 195: elephant.repository.Documents.GetPermissions:output_type -> elephant.repository.GetPermissionsResponse
-	20,  // 196: elephant.repository.Documents.BulkCheckPermissions:output_type -> elephant.repository.BulkCheckPermissionsResponse
-	135, // 197: elephant.repository.Documents.Lock:output_type -> elephant.repository.LockResponse
-	135, // 198: elephant.repository.Documents.ExtendLock:output_type -> elephant.repository.LockResponse
-	140, // 199: elephant.repository.Documents.Unlock:output_type -> elephant.repository.UnlockResponse
-	142, // 200: elephant.repository.Documents.GetWithheld:output_type -> elephant.repository.GetWithheldResponse
-	145, // 201: elephant.repository.Documents.GetDeliverableInfo:output_type -> elephant.repository.GetDeliverableInfoResponse
-	147, // 202: elephant.repository.Documents.BulkGetDeliverableInfo:output_type -> elephant.repository.BulkGetDeliverableInfoResponse
-	150, // 203: elephant.repository.Documents.BulkGetAssignmentInfo:output_type -> elephant.repository.BulkGetAssignmentInfoResponse
-	153, // 204: elephant.repository.Documents.CreateUpload:output_type -> elephant.repository.CreateUploadResponse
-	155, // 205: elephant.repository.Documents.GetAttachments:output_type -> elephant.repository.GetAttachmentsResponse
-	165, // 206: elephant.repository.Documents.GetMatching:output_type -> elephant.repository.GetMatchingResponse
-	170, // 207: elephant.repository.Documents.GetSocketToken:output_type -> elephant.repository.GetSocketTokenResponse
-	173, // 208: elephant.repository.Documents.ListDocuments:output_type -> elephant.repository.ListDocumentsResponse
-	99,  // 209: elephant.repository.Schemas.RegisterGeneration:output_type -> elephant.repository.RegisterGenerationResponse
-	101, // 210: elephant.repository.Schemas.SetActive:output_type -> elephant.repository.SetActiveSchemasResponse
-	103, // 211: elephant.repository.Schemas.ListGenerations:output_type -> elephant.repository.ListSchemaGenerationsResponse
-	106, // 212: elephant.repository.Schemas.GetExemplars:output_type -> elephant.repository.GetExemplarsResponse
-	109, // 213: elephant.repository.Schemas.Get:output_type -> elephant.repository.GetSchemaResponse
-	111, // 214: elephant.repository.Schemas.GetAllActive:output_type -> elephant.repository.GetAllActiveSchemasResponse
-	113, // 215: elephant.repository.Schemas.ListActive:output_type -> elephant.repository.ListActiveSchemasResponse
-	90,  // 216: elephant.repository.Schemas.RegisterMetaType:output_type -> elephant.repository.RegisterMetaTypeResponse
-	92,  // 217: elephant.repository.Schemas.RegisterMetaTypeUse:output_type -> elephant.repository.RegisterMetaTypeUseResponse
-	94,  // 218: elephant.repository.Schemas.GetMetaTypes:output_type -> elephant.repository.GetMetaTypesResponse
-	118, // 219: elephant.repository.Schemas.GetDeprecations:output_type -> elephant.repository.GetDeprecationsResponse
-	120, // 220: elephant.repository.Schemas.UpdateDeprecation:output_type -> elephant.repository.UpdateDeprecationResponse
-	96,  // 221: elephant.repository.Schemas.GetDocumentTypes:output_type -> elephant.repository.GetDocumentTypesResponse
-	161, // 222: elephant.repository.Schemas.ConfigureType:output_type -> elephant.repository.ConfigureTypeResponse
-	163, // 223: elephant.repository.Schemas.GetTypeConfiguration:output_type -> elephant.repository.GetTypeConfigurationResponse
-	40,  // 224: elephant.repository.Workflows.UpdateStatus:output_type -> elephant.repository.UpdateStatusResponse
-	38,  // 225: elephant.repository.Workflows.GetStatuses:output_type -> elephant.repository.GetStatusesResponse
-	43,  // 226: elephant.repository.Workflows.CreateStatusRule:output_type -> elephant.repository.CreateStatusRuleResponse
-	45,  // 227: elephant.repository.Workflows.DeleteStatusRule:output_type -> elephant.repository.DeleteStatusRuleResponse
-	28,  // 228: elephant.repository.Workflows.GetStatusRules:output_type -> elephant.repository.GetStatusRulesResponse
-	32,  // 229: elephant.repository.Workflows.SetWorkflow:output_type -> elephant.repository.SetWorkflowResponse
-	34,  // 230: elephant.repository.Workflows.GetWorkflow:output_type -> elephant.repository.GetWorkflowResponse
-	36,  // 231: elephant.repository.Workflows.DeleteWorkflow:output_type -> elephant.repository.DeleteWorkflowResponse
-	122, // 232: elephant.repository.Metrics.RegisterKind:output_type -> elephant.repository.RegisterMetricKindResponse
-	124, // 233: elephant.repository.Metrics.DeleteKind:output_type -> elephant.repository.DeleteMetricKindResponse
-	126, // 234: elephant.repository.Metrics.GetKinds:output_type -> elephant.repository.GetMetricKindsResponse
-	129, // 235: elephant.repository.Metrics.RegisterMetric:output_type -> elephant.repository.RegisterMetricResponse
-	131, // 236: elephant.repository.Metrics.GetMetrics:output_type -> elephant.repository.GetMetricsResponse
-	176, // [176:237] is the sub-list for method output_type
-	115, // [115:176] is the sub-list for method input_type
-	115, // [115:115] is the sub-list for extension type_name
-	115, // [115:115] is the sub-list for extension extendee
-	0,   // [0:115] is the sub-list for field type_name
+	176, // 109: elephant.repository.EvaluateSetsRequest.specs:type_name -> elephant.repository.DocumentSetSpec
+	26,  // 110: elephant.repository.DocumentSetSpec.timespan:type_name -> elephant.repository.Timespan
+	25,  // 111: elephant.repository.EvaluateSetsResponse.events:type_name -> elephant.repository.EventlogItem
+	178, // 112: elephant.repository.EvaluateSetsResponse.specs:type_name -> elephant.repository.DocumentSetEvaluation
+	179, // 113: elephant.repository.DocumentSetEvaluation.verdicts:type_name -> elephant.repository.DocumentSetVerdict
+	180, // 114: elephant.repository.DocumentSetEvaluation.error:type_name -> elephant.repository.DocumentSetError
+	48,  // 115: elephant.repository.DocumentSetVerdict.subset:type_name -> elephant.repository.ExtractedValues
+	58,  // 116: elephant.repository.GetNilStatusesResponse.StatusesEntry.value:type_name -> elephant.repository.DocumentStatuses
+	86,  // 117: elephant.repository.StatusOverviewItem.HeadsEntry.value:type_name -> elephant.repository.Status
+	49,  // 118: elephant.repository.ExtractedValues.ValuesEntry.value:type_name -> elephant.repository.ExtractedValue
+	58,  // 119: elephant.repository.DocumentVersion.StatusesEntry.value:type_name -> elephant.repository.DocumentStatuses
+	86,  // 120: elephant.repository.DocumentMeta.HeadsEntry.value:type_name -> elephant.repository.Status
+	132, // 121: elephant.repository.GetMetricsResponse.DocumentsEntry.value:type_name -> elephant.repository.DocumentMetrics
+	46,  // 122: elephant.repository.Documents.Get:input_type -> elephant.repository.GetDocumentRequest
+	50,  // 123: elephant.repository.Documents.BulkGet:input_type -> elephant.repository.BulkGetRequest
+	55,  // 124: elephant.repository.Documents.GetHistory:input_type -> elephant.repository.GetHistoryRequest
+	59,  // 125: elephant.repository.Documents.Update:input_type -> elephant.repository.UpdateRequest
+	62,  // 126: elephant.repository.Documents.BulkUpdate:input_type -> elephant.repository.BulkUpdateRequest
+	64,  // 127: elephant.repository.Documents.Validate:input_type -> elephant.repository.ValidateRequest
+	66,  // 128: elephant.repository.Documents.Prune:input_type -> elephant.repository.PruneRequest
+	6,   // 129: elephant.repository.Documents.Evict:input_type -> elephant.repository.EvictRequest
+	73,  // 130: elephant.repository.Documents.Delete:input_type -> elephant.repository.DeleteDocumentRequest
+	79,  // 131: elephant.repository.Documents.ListDeleted:input_type -> elephant.repository.ListDeletedRequest
+	75,  // 132: elephant.repository.Documents.Restore:input_type -> elephant.repository.RestoreRequest
+	77,  // 133: elephant.repository.Documents.Purge:input_type -> elephant.repository.PurgeRequest
+	82,  // 134: elephant.repository.Documents.GetMeta:input_type -> elephant.repository.GetMetaRequest
+	21,  // 135: elephant.repository.Documents.Eventlog:input_type -> elephant.repository.GetEventlogRequest
+	23,  // 136: elephant.repository.Documents.CompactedEventlog:input_type -> elephant.repository.GetCompactedEventlogRequest
+	8,   // 137: elephant.repository.Documents.GetStatus:input_type -> elephant.repository.GetStatusRequest
+	10,  // 138: elephant.repository.Documents.GetStatusHistory:input_type -> elephant.repository.GetStatusHistoryRequest
+	12,  // 139: elephant.repository.Documents.GetNilStatuses:input_type -> elephant.repository.GetNilStatusesRequest
+	14,  // 140: elephant.repository.Documents.GetStatusOverview:input_type -> elephant.repository.GetStatusOverviewRequest
+	17,  // 141: elephant.repository.Documents.GetPermissions:input_type -> elephant.repository.GetPermissionsRequest
+	19,  // 142: elephant.repository.Documents.BulkCheckPermissions:input_type -> elephant.repository.BulkCheckPermissionsRequest
+	134, // 143: elephant.repository.Documents.Lock:input_type -> elephant.repository.LockRequest
+	138, // 144: elephant.repository.Documents.ExtendLock:input_type -> elephant.repository.ExtendLockRequest
+	139, // 145: elephant.repository.Documents.Unlock:input_type -> elephant.repository.UnlockRequest
+	141, // 146: elephant.repository.Documents.GetWithheld:input_type -> elephant.repository.GetWithheldRequest
+	144, // 147: elephant.repository.Documents.GetDeliverableInfo:input_type -> elephant.repository.GetDeliverableInfoRequest
+	146, // 148: elephant.repository.Documents.BulkGetDeliverableInfo:input_type -> elephant.repository.BulkGetDeliverableInfoRequest
+	149, // 149: elephant.repository.Documents.BulkGetAssignmentInfo:input_type -> elephant.repository.BulkGetAssignmentInfoRequest
+	152, // 150: elephant.repository.Documents.CreateUpload:input_type -> elephant.repository.CreateUploadRequest
+	154, // 151: elephant.repository.Documents.GetAttachments:input_type -> elephant.repository.GetAttachmentsRequest
+	164, // 152: elephant.repository.Documents.GetMatching:input_type -> elephant.repository.GetMatchingRequest
+	169, // 153: elephant.repository.Documents.GetSocketToken:input_type -> elephant.repository.GetSocketTokenRequest
+	171, // 154: elephant.repository.Documents.ListDocuments:input_type -> elephant.repository.ListDocumentsRequest
+	175, // 155: elephant.repository.Documents.EvaluateSets:input_type -> elephant.repository.EvaluateSetsRequest
+	98,  // 156: elephant.repository.Schemas.RegisterGeneration:input_type -> elephant.repository.RegisterGenerationRequest
+	100, // 157: elephant.repository.Schemas.SetActive:input_type -> elephant.repository.SetActiveSchemasRequest
+	102, // 158: elephant.repository.Schemas.ListGenerations:input_type -> elephant.repository.ListSchemaGenerationsRequest
+	105, // 159: elephant.repository.Schemas.GetExemplars:input_type -> elephant.repository.GetExemplarsRequest
+	108, // 160: elephant.repository.Schemas.Get:input_type -> elephant.repository.GetSchemaRequest
+	110, // 161: elephant.repository.Schemas.GetAllActive:input_type -> elephant.repository.GetAllActiveSchemasRequest
+	112, // 162: elephant.repository.Schemas.ListActive:input_type -> elephant.repository.ListActiveSchemasRequest
+	89,  // 163: elephant.repository.Schemas.RegisterMetaType:input_type -> elephant.repository.RegisterMetaTypeRequest
+	91,  // 164: elephant.repository.Schemas.RegisterMetaTypeUse:input_type -> elephant.repository.RegisterMetaTypeUseRequest
+	93,  // 165: elephant.repository.Schemas.GetMetaTypes:input_type -> elephant.repository.GetMetaTypesRequest
+	116, // 166: elephant.repository.Schemas.GetDeprecations:input_type -> elephant.repository.GetDeprecationsRequest
+	119, // 167: elephant.repository.Schemas.UpdateDeprecation:input_type -> elephant.repository.UpdateDeprecationRequest
+	95,  // 168: elephant.repository.Schemas.GetDocumentTypes:input_type -> elephant.repository.GetDocumentTypesRequest
+	157, // 169: elephant.repository.Schemas.ConfigureType:input_type -> elephant.repository.ConfigureTypeRequest
+	162, // 170: elephant.repository.Schemas.GetTypeConfiguration:input_type -> elephant.repository.GetTypeConfigurationRequest
+	39,  // 171: elephant.repository.Workflows.UpdateStatus:input_type -> elephant.repository.UpdateStatusRequest
+	29,  // 172: elephant.repository.Workflows.GetStatuses:input_type -> elephant.repository.GetStatusesRequest
+	41,  // 173: elephant.repository.Workflows.CreateStatusRule:input_type -> elephant.repository.CreateStatusRuleRequest
+	44,  // 174: elephant.repository.Workflows.DeleteStatusRule:input_type -> elephant.repository.DeleteStatusRuleRequest
+	27,  // 175: elephant.repository.Workflows.GetStatusRules:input_type -> elephant.repository.GetStatusRulesRequest
+	30,  // 176: elephant.repository.Workflows.SetWorkflow:input_type -> elephant.repository.SetWorkflowRequest
+	33,  // 177: elephant.repository.Workflows.GetWorkflow:input_type -> elephant.repository.GetWorkflowRequest
+	35,  // 178: elephant.repository.Workflows.DeleteWorkflow:input_type -> elephant.repository.DeleteWorkflowRequest
+	121, // 179: elephant.repository.Metrics.RegisterKind:input_type -> elephant.repository.RegisterMetricKindRequest
+	123, // 180: elephant.repository.Metrics.DeleteKind:input_type -> elephant.repository.DeleteMetricKindRequest
+	125, // 181: elephant.repository.Metrics.GetKinds:input_type -> elephant.repository.GetMetricKindsRequest
+	128, // 182: elephant.repository.Metrics.RegisterMetric:input_type -> elephant.repository.RegisterMetricRequest
+	130, // 183: elephant.repository.Metrics.GetMetrics:input_type -> elephant.repository.GetMetricsRequest
+	47,  // 184: elephant.repository.Documents.Get:output_type -> elephant.repository.GetDocumentResponse
+	52,  // 185: elephant.repository.Documents.BulkGet:output_type -> elephant.repository.BulkGetResponse
+	56,  // 186: elephant.repository.Documents.GetHistory:output_type -> elephant.repository.GetHistoryResponse
+	61,  // 187: elephant.repository.Documents.Update:output_type -> elephant.repository.UpdateResponse
+	63,  // 188: elephant.repository.Documents.BulkUpdate:output_type -> elephant.repository.BulkUpdateResponse
+	65,  // 189: elephant.repository.Documents.Validate:output_type -> elephant.repository.ValidateResponse
+	67,  // 190: elephant.repository.Documents.Prune:output_type -> elephant.repository.PruneResponse
+	7,   // 191: elephant.repository.Documents.Evict:output_type -> elephant.repository.EvictResponse
+	74,  // 192: elephant.repository.Documents.Delete:output_type -> elephant.repository.DeleteDocumentResponse
+	80,  // 193: elephant.repository.Documents.ListDeleted:output_type -> elephant.repository.ListDeletedResponse
+	76,  // 194: elephant.repository.Documents.Restore:output_type -> elephant.repository.RestoreResponse
+	78,  // 195: elephant.repository.Documents.Purge:output_type -> elephant.repository.PurgeResponse
+	83,  // 196: elephant.repository.Documents.GetMeta:output_type -> elephant.repository.GetMetaResponse
+	22,  // 197: elephant.repository.Documents.Eventlog:output_type -> elephant.repository.GetEventlogResponse
+	24,  // 198: elephant.repository.Documents.CompactedEventlog:output_type -> elephant.repository.GetCompactedEventlogResponse
+	9,   // 199: elephant.repository.Documents.GetStatus:output_type -> elephant.repository.GetStatusResponse
+	11,  // 200: elephant.repository.Documents.GetStatusHistory:output_type -> elephant.repository.GetStatusHistoryReponse
+	13,  // 201: elephant.repository.Documents.GetNilStatuses:output_type -> elephant.repository.GetNilStatusesResponse
+	15,  // 202: elephant.repository.Documents.GetStatusOverview:output_type -> elephant.repository.GetStatusOverviewResponse
+	18,  // 203: elephant.repository.Documents.GetPermissions:output_type -> elephant.repository.GetPermissionsResponse
+	20,  // 204: elephant.repository.Documents.BulkCheckPermissions:output_type -> elephant.repository.BulkCheckPermissionsResponse
+	135, // 205: elephant.repository.Documents.Lock:output_type -> elephant.repository.LockResponse
+	135, // 206: elephant.repository.Documents.ExtendLock:output_type -> elephant.repository.LockResponse
+	140, // 207: elephant.repository.Documents.Unlock:output_type -> elephant.repository.UnlockResponse
+	142, // 208: elephant.repository.Documents.GetWithheld:output_type -> elephant.repository.GetWithheldResponse
+	145, // 209: elephant.repository.Documents.GetDeliverableInfo:output_type -> elephant.repository.GetDeliverableInfoResponse
+	147, // 210: elephant.repository.Documents.BulkGetDeliverableInfo:output_type -> elephant.repository.BulkGetDeliverableInfoResponse
+	150, // 211: elephant.repository.Documents.BulkGetAssignmentInfo:output_type -> elephant.repository.BulkGetAssignmentInfoResponse
+	153, // 212: elephant.repository.Documents.CreateUpload:output_type -> elephant.repository.CreateUploadResponse
+	155, // 213: elephant.repository.Documents.GetAttachments:output_type -> elephant.repository.GetAttachmentsResponse
+	165, // 214: elephant.repository.Documents.GetMatching:output_type -> elephant.repository.GetMatchingResponse
+	170, // 215: elephant.repository.Documents.GetSocketToken:output_type -> elephant.repository.GetSocketTokenResponse
+	173, // 216: elephant.repository.Documents.ListDocuments:output_type -> elephant.repository.ListDocumentsResponse
+	177, // 217: elephant.repository.Documents.EvaluateSets:output_type -> elephant.repository.EvaluateSetsResponse
+	99,  // 218: elephant.repository.Schemas.RegisterGeneration:output_type -> elephant.repository.RegisterGenerationResponse
+	101, // 219: elephant.repository.Schemas.SetActive:output_type -> elephant.repository.SetActiveSchemasResponse
+	103, // 220: elephant.repository.Schemas.ListGenerations:output_type -> elephant.repository.ListSchemaGenerationsResponse
+	106, // 221: elephant.repository.Schemas.GetExemplars:output_type -> elephant.repository.GetExemplarsResponse
+	109, // 222: elephant.repository.Schemas.Get:output_type -> elephant.repository.GetSchemaResponse
+	111, // 223: elephant.repository.Schemas.GetAllActive:output_type -> elephant.repository.GetAllActiveSchemasResponse
+	113, // 224: elephant.repository.Schemas.ListActive:output_type -> elephant.repository.ListActiveSchemasResponse
+	90,  // 225: elephant.repository.Schemas.RegisterMetaType:output_type -> elephant.repository.RegisterMetaTypeResponse
+	92,  // 226: elephant.repository.Schemas.RegisterMetaTypeUse:output_type -> elephant.repository.RegisterMetaTypeUseResponse
+	94,  // 227: elephant.repository.Schemas.GetMetaTypes:output_type -> elephant.repository.GetMetaTypesResponse
+	118, // 228: elephant.repository.Schemas.GetDeprecations:output_type -> elephant.repository.GetDeprecationsResponse
+	120, // 229: elephant.repository.Schemas.UpdateDeprecation:output_type -> elephant.repository.UpdateDeprecationResponse
+	96,  // 230: elephant.repository.Schemas.GetDocumentTypes:output_type -> elephant.repository.GetDocumentTypesResponse
+	161, // 231: elephant.repository.Schemas.ConfigureType:output_type -> elephant.repository.ConfigureTypeResponse
+	163, // 232: elephant.repository.Schemas.GetTypeConfiguration:output_type -> elephant.repository.GetTypeConfigurationResponse
+	40,  // 233: elephant.repository.Workflows.UpdateStatus:output_type -> elephant.repository.UpdateStatusResponse
+	38,  // 234: elephant.repository.Workflows.GetStatuses:output_type -> elephant.repository.GetStatusesResponse
+	43,  // 235: elephant.repository.Workflows.CreateStatusRule:output_type -> elephant.repository.CreateStatusRuleResponse
+	45,  // 236: elephant.repository.Workflows.DeleteStatusRule:output_type -> elephant.repository.DeleteStatusRuleResponse
+	28,  // 237: elephant.repository.Workflows.GetStatusRules:output_type -> elephant.repository.GetStatusRulesResponse
+	32,  // 238: elephant.repository.Workflows.SetWorkflow:output_type -> elephant.repository.SetWorkflowResponse
+	34,  // 239: elephant.repository.Workflows.GetWorkflow:output_type -> elephant.repository.GetWorkflowResponse
+	36,  // 240: elephant.repository.Workflows.DeleteWorkflow:output_type -> elephant.repository.DeleteWorkflowResponse
+	122, // 241: elephant.repository.Metrics.RegisterKind:output_type -> elephant.repository.RegisterMetricKindResponse
+	124, // 242: elephant.repository.Metrics.DeleteKind:output_type -> elephant.repository.DeleteMetricKindResponse
+	126, // 243: elephant.repository.Metrics.GetKinds:output_type -> elephant.repository.GetMetricKindsResponse
+	129, // 244: elephant.repository.Metrics.RegisterMetric:output_type -> elephant.repository.RegisterMetricResponse
+	131, // 245: elephant.repository.Metrics.GetMetrics:output_type -> elephant.repository.GetMetricsResponse
+	184, // [184:246] is the sub-list for method output_type
+	122, // [122:184] is the sub-list for method input_type
+	122, // [122:122] is the sub-list for extension type_name
+	122, // [122:122] is the sub-list for extension extendee
+	0,   // [0:122] is the sub-list for field type_name
 }
 
 func init() { file_repository_service_proto_init() }
@@ -11544,7 +12079,7 @@ func file_repository_service_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_repository_service_proto_rawDesc), len(file_repository_service_proto_rawDesc)),
 			NumEnums:      6,
-			NumMessages:   188,
+			NumMessages:   194,
 			NumExtensions: 0,
 			NumServices:   4,
 		},

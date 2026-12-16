@@ -323,6 +323,15 @@ func (h *documentsServiceHandler) ListDocuments(ctx context.Context, req *connec
 	return connect.NewResponse(res), nil
 }
 
+func (h *documentsServiceHandler) EvaluateSets(ctx context.Context, req *connect.Request[repository.EvaluateSetsRequest]) (*connect.Response[repository.EvaluateSetsResponse], error) {
+	res, err := h.svc.EvaluateSets(ctx, req.Msg)
+	if err != nil {
+		return nil, err
+	}
+
+	return connect.NewResponse(res), nil
+}
+
 // NewDocumentsServiceClient constructs a client for the elephant.repository.Documents service that
 // implements the plain repository.Documents interface, so that it is a drop-in for the Twirp
 // clients. The options are the ones NewDocumentsClient takes.
@@ -631,6 +640,15 @@ func (c *documentsServiceClient) GetSocketToken(ctx context.Context, req *reposi
 
 func (c *documentsServiceClient) ListDocuments(ctx context.Context, req *repository.ListDocumentsRequest) (*repository.ListDocumentsResponse, error) {
 	res, err := c.client.ListDocuments(ctx, connect.NewRequest(req))
+	if err != nil {
+		return nil, err
+	}
+
+	return res.Msg, nil
+}
+
+func (c *documentsServiceClient) EvaluateSets(ctx context.Context, req *repository.EvaluateSetsRequest) (*repository.EvaluateSetsResponse, error) {
+	res, err := c.client.EvaluateSets(ctx, connect.NewRequest(req))
 	if err != nil {
 		return nil, err
 	}
