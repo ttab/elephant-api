@@ -4,7 +4,7 @@ Everything from v0.25.0 onwards is documented here; earlier releases are not
 reconstructed. The entries are derived from the release tags, and the linked
 pull requests hold the detail.
 
-## Unreleased
+## [v0.35.1] - 2026-12-16
 
 **Repository, persistent document sets:** `Documents` gains
 `EvaluateSets`, a stateless long poll that evaluates the eventlog against
