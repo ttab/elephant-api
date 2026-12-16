@@ -4,6 +4,13 @@ Everything from v0.25.0 onwards is documented here; earlier releases are not
 reconstructed. The entries are derived from the release tags, and the linked
 pull requests hold the detail.
 
+## [v0.35.2] - Unreleased
+
+- Stream: `ControlService` gains `WatchEvents`, a server stream that follows
+  the listing of a planning document or one of its assignments: the whole
+  listing first, then the events that are new or have changed and the ids of
+  those that have left it. It shows what `ListEvents` would show the caller.
+
 ## [v0.35.1] - 2026-12-16
 
 **Repository, persistent document sets:** `Documents` gains

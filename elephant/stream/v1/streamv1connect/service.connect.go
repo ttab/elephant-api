@@ -41,6 +41,9 @@ const (
 	// ControlServiceListEventsProcedure is the fully-qualified name of the ControlService's ListEvents
 	// RPC.
 	ControlServiceListEventsProcedure = "/elephant.stream.v1.ControlService/ListEvents"
+	// ControlServiceWatchEventsProcedure is the fully-qualified name of the ControlService's
+	// WatchEvents RPC.
+	ControlServiceWatchEventsProcedure = "/elephant.stream.v1.ControlService/WatchEvents"
 	// ControlServiceFinishEventProcedure is the fully-qualified name of the ControlService's
 	// FinishEvent RPC.
 	ControlServiceFinishEventProcedure = "/elephant.stream.v1.ControlService/FinishEvent"
@@ -120,6 +123,24 @@ type ControlServiceClient interface {
 	// lists every event. There is no listing of the events shared with a
 	// caller across planning documents.
 	ListEvents(context.Context, *connect.Request[v1.ListEventsRequest]) (*connect.Response[v1.ListEventsResponse], error)
+	// WatchEvents follows the listing of a planning document, or of one
+	// assignment of it. The first message holds every event ListEvents would
+	// list, newest first and at most the newest 1000, and comes at once, with
+	// no events when there are none. Every later message holds only what has
+	// changed since the one before: events that are new to the listing or
+	// have changed, and the ids of those that have left it, by being deleted
+	// or by the caller losing access to them. A later message with neither
+	// is a heartbeat, sent so that an idle stream isn't taken for a dead
+	// one, and changes nothing.
+	//
+	// The stream holds the events the caller may read, by ListEvents' rules,
+	// which are applied again at every change and at least every minute. It
+	// ends without an error when the caller's token expires, after at most an
+	// hour, and when the service shuts down: call again with a current token,
+	// and replace what is held with the new first message. The progress of an
+	// event's post-event jobs is not part of Event and isn't followed here,
+	// see PlaybackService.GetEventFiles.
+	WatchEvents(context.Context, *connect.Request[v1.WatchEventsRequest]) (*connect.ServerStreamForClient[v1.WatchEventsResponse], error)
 	// FinishEvent ends an event explicitly. A live event moves to finalising
 	// and its post-event jobs are queued; an event that never went live is
 	// finalised at once. Refused while a publisher is still connected, unless
@@ -332,6 +353,12 @@ func NewControlServiceClient(httpClient connect.HTTPClient, baseURL string, opts
 			connect.WithSchema(controlServiceMethods.ByName("ListEvents")),
 			connect.WithClientOptions(opts...),
 		),
+		watchEvents: connect.NewClient[v1.WatchEventsRequest, v1.WatchEventsResponse](
+			httpClient,
+			baseURL+ControlServiceWatchEventsProcedure,
+			connect.WithSchema(controlServiceMethods.ByName("WatchEvents")),
+			connect.WithClientOptions(opts...),
+		),
 		finishEvent: connect.NewClient[v1.FinishEventRequest, v1.FinishEventResponse](
 			httpClient,
 			baseURL+ControlServiceFinishEventProcedure,
@@ -418,6 +445,7 @@ type controlServiceClient struct {
 	createEvent      *connect.Client[v1.CreateEventRequest, v1.CreateEventResponse]
 	getEvent         *connect.Client[v1.GetEventRequest, v1.GetEventResponse]
 	listEvents       *connect.Client[v1.ListEventsRequest, v1.ListEventsResponse]
+	watchEvents      *connect.Client[v1.WatchEventsRequest, v1.WatchEventsResponse]
 	finishEvent      *connect.Client[v1.FinishEventRequest, v1.FinishEventResponse]
 	deleteEvent      *connect.Client[v1.DeleteEventRequest, v1.DeleteEventResponse]
 	setEventLanguage *connect.Client[v1.SetEventLanguageRequest, v1.SetEventLanguageResponse]
@@ -446,6 +474,11 @@ func (c *controlServiceClient) GetEvent(ctx context.Context, req *connect.Reques
 // ListEvents calls elephant.stream.v1.ControlService.ListEvents.
 func (c *controlServiceClient) ListEvents(ctx context.Context, req *connect.Request[v1.ListEventsRequest]) (*connect.Response[v1.ListEventsResponse], error) {
 	return c.listEvents.CallUnary(ctx, req)
+}
+
+// WatchEvents calls elephant.stream.v1.ControlService.WatchEvents.
+func (c *controlServiceClient) WatchEvents(ctx context.Context, req *connect.Request[v1.WatchEventsRequest]) (*connect.ServerStreamForClient[v1.WatchEventsResponse], error) {
+	return c.watchEvents.CallServerStream(ctx, req)
 }
 
 // FinishEvent calls elephant.stream.v1.ControlService.FinishEvent.
@@ -552,6 +585,24 @@ type ControlServiceHandler interface {
 	// lists every event. There is no listing of the events shared with a
 	// caller across planning documents.
 	ListEvents(context.Context, *connect.Request[v1.ListEventsRequest]) (*connect.Response[v1.ListEventsResponse], error)
+	// WatchEvents follows the listing of a planning document, or of one
+	// assignment of it. The first message holds every event ListEvents would
+	// list, newest first and at most the newest 1000, and comes at once, with
+	// no events when there are none. Every later message holds only what has
+	// changed since the one before: events that are new to the listing or
+	// have changed, and the ids of those that have left it, by being deleted
+	// or by the caller losing access to them. A later message with neither
+	// is a heartbeat, sent so that an idle stream isn't taken for a dead
+	// one, and changes nothing.
+	//
+	// The stream holds the events the caller may read, by ListEvents' rules,
+	// which are applied again at every change and at least every minute. It
+	// ends without an error when the caller's token expires, after at most an
+	// hour, and when the service shuts down: call again with a current token,
+	// and replace what is held with the new first message. The progress of an
+	// event's post-event jobs is not part of Event and isn't followed here,
+	// see PlaybackService.GetEventFiles.
+	WatchEvents(context.Context, *connect.Request[v1.WatchEventsRequest], *connect.ServerStream[v1.WatchEventsResponse]) error
 	// FinishEvent ends an event explicitly. A live event moves to finalising
 	// and its post-event jobs are queued; an event that never went live is
 	// finalised at once. Refused while a publisher is still connected, unless
@@ -760,6 +811,12 @@ func NewControlServiceHandler(svc ControlServiceHandler, opts ...connect.Handler
 		connect.WithSchema(controlServiceMethods.ByName("ListEvents")),
 		connect.WithHandlerOptions(opts...),
 	)
+	controlServiceWatchEventsHandler := connect.NewServerStreamHandler(
+		ControlServiceWatchEventsProcedure,
+		svc.WatchEvents,
+		connect.WithSchema(controlServiceMethods.ByName("WatchEvents")),
+		connect.WithHandlerOptions(opts...),
+	)
 	controlServiceFinishEventHandler := connect.NewUnaryHandler(
 		ControlServiceFinishEventProcedure,
 		svc.FinishEvent,
@@ -846,6 +903,8 @@ func NewControlServiceHandler(svc ControlServiceHandler, opts ...connect.Handler
 			controlServiceGetEventHandler.ServeHTTP(w, r)
 		case ControlServiceListEventsProcedure:
 			controlServiceListEventsHandler.ServeHTTP(w, r)
+		case ControlServiceWatchEventsProcedure:
+			controlServiceWatchEventsHandler.ServeHTTP(w, r)
 		case ControlServiceFinishEventProcedure:
 			controlServiceFinishEventHandler.ServeHTTP(w, r)
 		case ControlServiceDeleteEventProcedure:
@@ -891,6 +950,10 @@ func (UnimplementedControlServiceHandler) GetEvent(context.Context, *connect.Req
 
 func (UnimplementedControlServiceHandler) ListEvents(context.Context, *connect.Request[v1.ListEventsRequest]) (*connect.Response[v1.ListEventsResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("elephant.stream.v1.ControlService.ListEvents is not implemented"))
+}
+
+func (UnimplementedControlServiceHandler) WatchEvents(context.Context, *connect.Request[v1.WatchEventsRequest], *connect.ServerStream[v1.WatchEventsResponse]) error {
+	return connect.NewError(connect.CodeUnimplemented, errors.New("elephant.stream.v1.ControlService.WatchEvents is not implemented"))
 }
 
 func (UnimplementedControlServiceHandler) FinishEvent(context.Context, *connect.Request[v1.FinishEventRequest]) (*connect.Response[v1.FinishEventResponse], error) {

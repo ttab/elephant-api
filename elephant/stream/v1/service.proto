@@ -47,6 +47,25 @@ service ControlService {
   // caller across planning documents.
   rpc ListEvents(ListEventsRequest) returns (ListEventsResponse);
 
+  // WatchEvents follows the listing of a planning document, or of one
+  // assignment of it. The first message holds every event ListEvents would
+  // list, newest first and at most the newest 1000, and comes at once, with
+  // no events when there are none. Every later message holds only what has
+  // changed since the one before: events that are new to the listing or
+  // have changed, and the ids of those that have left it, by being deleted
+  // or by the caller losing access to them. A later message with neither
+  // is a heartbeat, sent so that an idle stream isn't taken for a dead
+  // one, and changes nothing.
+  //
+  // The stream holds the events the caller may read, by ListEvents' rules,
+  // which are applied again at every change and at least every minute. It
+  // ends without an error when the caller's token expires, after at most an
+  // hour, and when the service shuts down: call again with a current token,
+  // and replace what is held with the new first message. The progress of an
+  // event's post-event jobs is not part of Event and isn't followed here,
+  // see PlaybackService.GetEventFiles.
+  rpc WatchEvents(WatchEventsRequest) returns (stream WatchEventsResponse);
+
   // FinishEvent ends an event explicitly. A live event moves to finalising
   // and its post-event jobs are queued; an event that never went live is
   // finalised at once. Refused while a publisher is still connected, unless
@@ -640,6 +659,21 @@ message ListEventsResponse {
   repeated Event events = 1;
   // Pass as page_token for the next page; empty on the last.
   string next_page_token = 2;
+}
+
+message WatchEventsRequest {
+  string planning_uuid = 1;
+  // Optional: only the events of this assignment.
+  string assignment = 2;
+}
+
+message WatchEventsResponse {
+  // In the first message every event, after it those that are new or have
+  // changed, as they now stand. Newest first.
+  repeated Event events = 1;
+  // The ids of events that have left the listing. Empty in the first
+  // message.
+  repeated string removed = 2;
 }
 
 message FinishEventRequest {

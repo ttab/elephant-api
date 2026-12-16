@@ -1811,6 +1811,115 @@ func (x *ListEventsResponse) GetNextPageToken() string {
 	return ""
 }
 
+type WatchEventsRequest struct {
+	state        protoimpl.MessageState `protogen:"open.v1"`
+	PlanningUuid string                 `protobuf:"bytes,1,opt,name=planning_uuid,json=planningUuid,proto3" json:"planning_uuid,omitempty"`
+	// Optional: only the events of this assignment.
+	Assignment    string `protobuf:"bytes,2,opt,name=assignment,proto3" json:"assignment,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *WatchEventsRequest) Reset() {
+	*x = WatchEventsRequest{}
+	mi := &file_elephant_stream_v1_service_proto_msgTypes[15]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *WatchEventsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*WatchEventsRequest) ProtoMessage() {}
+
+func (x *WatchEventsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_elephant_stream_v1_service_proto_msgTypes[15]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use WatchEventsRequest.ProtoReflect.Descriptor instead.
+func (*WatchEventsRequest) Descriptor() ([]byte, []int) {
+	return file_elephant_stream_v1_service_proto_rawDescGZIP(), []int{15}
+}
+
+func (x *WatchEventsRequest) GetPlanningUuid() string {
+	if x != nil {
+		return x.PlanningUuid
+	}
+	return ""
+}
+
+func (x *WatchEventsRequest) GetAssignment() string {
+	if x != nil {
+		return x.Assignment
+	}
+	return ""
+}
+
+type WatchEventsResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// In the first message every event, after it those that are new or have
+	// changed, as they now stand. Newest first.
+	Events []*Event `protobuf:"bytes,1,rep,name=events,proto3" json:"events,omitempty"`
+	// The ids of events that have left the listing. Empty in the first
+	// message.
+	Removed       []string `protobuf:"bytes,2,rep,name=removed,proto3" json:"removed,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *WatchEventsResponse) Reset() {
+	*x = WatchEventsResponse{}
+	mi := &file_elephant_stream_v1_service_proto_msgTypes[16]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *WatchEventsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*WatchEventsResponse) ProtoMessage() {}
+
+func (x *WatchEventsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_elephant_stream_v1_service_proto_msgTypes[16]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use WatchEventsResponse.ProtoReflect.Descriptor instead.
+func (*WatchEventsResponse) Descriptor() ([]byte, []int) {
+	return file_elephant_stream_v1_service_proto_rawDescGZIP(), []int{16}
+}
+
+func (x *WatchEventsResponse) GetEvents() []*Event {
+	if x != nil {
+		return x.Events
+	}
+	return nil
+}
+
+func (x *WatchEventsResponse) GetRemoved() []string {
+	if x != nil {
+		return x.Removed
+	}
+	return nil
+}
+
 type FinishEventRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	Id    string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
@@ -1823,7 +1932,7 @@ type FinishEventRequest struct {
 
 func (x *FinishEventRequest) Reset() {
 	*x = FinishEventRequest{}
-	mi := &file_elephant_stream_v1_service_proto_msgTypes[15]
+	mi := &file_elephant_stream_v1_service_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1835,7 +1944,7 @@ func (x *FinishEventRequest) String() string {
 func (*FinishEventRequest) ProtoMessage() {}
 
 func (x *FinishEventRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_elephant_stream_v1_service_proto_msgTypes[15]
+	mi := &file_elephant_stream_v1_service_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1848,7 +1957,7 @@ func (x *FinishEventRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FinishEventRequest.ProtoReflect.Descriptor instead.
 func (*FinishEventRequest) Descriptor() ([]byte, []int) {
-	return file_elephant_stream_v1_service_proto_rawDescGZIP(), []int{15}
+	return file_elephant_stream_v1_service_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *FinishEventRequest) GetId() string {
@@ -1874,7 +1983,7 @@ type FinishEventResponse struct {
 
 func (x *FinishEventResponse) Reset() {
 	*x = FinishEventResponse{}
-	mi := &file_elephant_stream_v1_service_proto_msgTypes[16]
+	mi := &file_elephant_stream_v1_service_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1886,7 +1995,7 @@ func (x *FinishEventResponse) String() string {
 func (*FinishEventResponse) ProtoMessage() {}
 
 func (x *FinishEventResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_elephant_stream_v1_service_proto_msgTypes[16]
+	mi := &file_elephant_stream_v1_service_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1899,7 +2008,7 @@ func (x *FinishEventResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FinishEventResponse.ProtoReflect.Descriptor instead.
 func (*FinishEventResponse) Descriptor() ([]byte, []int) {
-	return file_elephant_stream_v1_service_proto_rawDescGZIP(), []int{16}
+	return file_elephant_stream_v1_service_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *FinishEventResponse) GetEvent() *Event {
@@ -1918,7 +2027,7 @@ type DeleteEventRequest struct {
 
 func (x *DeleteEventRequest) Reset() {
 	*x = DeleteEventRequest{}
-	mi := &file_elephant_stream_v1_service_proto_msgTypes[17]
+	mi := &file_elephant_stream_v1_service_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1930,7 +2039,7 @@ func (x *DeleteEventRequest) String() string {
 func (*DeleteEventRequest) ProtoMessage() {}
 
 func (x *DeleteEventRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_elephant_stream_v1_service_proto_msgTypes[17]
+	mi := &file_elephant_stream_v1_service_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1943,7 +2052,7 @@ func (x *DeleteEventRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteEventRequest.ProtoReflect.Descriptor instead.
 func (*DeleteEventRequest) Descriptor() ([]byte, []int) {
-	return file_elephant_stream_v1_service_proto_rawDescGZIP(), []int{17}
+	return file_elephant_stream_v1_service_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *DeleteEventRequest) GetId() string {
@@ -1961,7 +2070,7 @@ type DeleteEventResponse struct {
 
 func (x *DeleteEventResponse) Reset() {
 	*x = DeleteEventResponse{}
-	mi := &file_elephant_stream_v1_service_proto_msgTypes[18]
+	mi := &file_elephant_stream_v1_service_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1973,7 +2082,7 @@ func (x *DeleteEventResponse) String() string {
 func (*DeleteEventResponse) ProtoMessage() {}
 
 func (x *DeleteEventResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_elephant_stream_v1_service_proto_msgTypes[18]
+	mi := &file_elephant_stream_v1_service_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1986,7 +2095,7 @@ func (x *DeleteEventResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteEventResponse.ProtoReflect.Descriptor instead.
 func (*DeleteEventResponse) Descriptor() ([]byte, []int) {
-	return file_elephant_stream_v1_service_proto_rawDescGZIP(), []int{18}
+	return file_elephant_stream_v1_service_proto_rawDescGZIP(), []int{20}
 }
 
 type SetEventLanguageRequest struct {
@@ -2000,7 +2109,7 @@ type SetEventLanguageRequest struct {
 
 func (x *SetEventLanguageRequest) Reset() {
 	*x = SetEventLanguageRequest{}
-	mi := &file_elephant_stream_v1_service_proto_msgTypes[19]
+	mi := &file_elephant_stream_v1_service_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2012,7 +2121,7 @@ func (x *SetEventLanguageRequest) String() string {
 func (*SetEventLanguageRequest) ProtoMessage() {}
 
 func (x *SetEventLanguageRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_elephant_stream_v1_service_proto_msgTypes[19]
+	mi := &file_elephant_stream_v1_service_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2025,7 +2134,7 @@ func (x *SetEventLanguageRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetEventLanguageRequest.ProtoReflect.Descriptor instead.
 func (*SetEventLanguageRequest) Descriptor() ([]byte, []int) {
-	return file_elephant_stream_v1_service_proto_rawDescGZIP(), []int{19}
+	return file_elephant_stream_v1_service_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *SetEventLanguageRequest) GetId() string {
@@ -2053,7 +2162,7 @@ type SetEventLanguageResponse struct {
 
 func (x *SetEventLanguageResponse) Reset() {
 	*x = SetEventLanguageResponse{}
-	mi := &file_elephant_stream_v1_service_proto_msgTypes[20]
+	mi := &file_elephant_stream_v1_service_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2065,7 +2174,7 @@ func (x *SetEventLanguageResponse) String() string {
 func (*SetEventLanguageResponse) ProtoMessage() {}
 
 func (x *SetEventLanguageResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_elephant_stream_v1_service_proto_msgTypes[20]
+	mi := &file_elephant_stream_v1_service_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2078,7 +2187,7 @@ func (x *SetEventLanguageResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetEventLanguageResponse.ProtoReflect.Descriptor instead.
 func (*SetEventLanguageResponse) Descriptor() ([]byte, []int) {
-	return file_elephant_stream_v1_service_proto_rawDescGZIP(), []int{20}
+	return file_elephant_stream_v1_service_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *SetEventLanguageResponse) GetEvent() *Event {
@@ -2106,7 +2215,7 @@ type SetEventTitleRequest struct {
 
 func (x *SetEventTitleRequest) Reset() {
 	*x = SetEventTitleRequest{}
-	mi := &file_elephant_stream_v1_service_proto_msgTypes[21]
+	mi := &file_elephant_stream_v1_service_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2118,7 +2227,7 @@ func (x *SetEventTitleRequest) String() string {
 func (*SetEventTitleRequest) ProtoMessage() {}
 
 func (x *SetEventTitleRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_elephant_stream_v1_service_proto_msgTypes[21]
+	mi := &file_elephant_stream_v1_service_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2131,7 +2240,7 @@ func (x *SetEventTitleRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetEventTitleRequest.ProtoReflect.Descriptor instead.
 func (*SetEventTitleRequest) Descriptor() ([]byte, []int) {
-	return file_elephant_stream_v1_service_proto_rawDescGZIP(), []int{21}
+	return file_elephant_stream_v1_service_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *SetEventTitleRequest) GetId() string {
@@ -2159,7 +2268,7 @@ type SetEventTitleResponse struct {
 
 func (x *SetEventTitleResponse) Reset() {
 	*x = SetEventTitleResponse{}
-	mi := &file_elephant_stream_v1_service_proto_msgTypes[22]
+	mi := &file_elephant_stream_v1_service_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2171,7 +2280,7 @@ func (x *SetEventTitleResponse) String() string {
 func (*SetEventTitleResponse) ProtoMessage() {}
 
 func (x *SetEventTitleResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_elephant_stream_v1_service_proto_msgTypes[22]
+	mi := &file_elephant_stream_v1_service_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2184,7 +2293,7 @@ func (x *SetEventTitleResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetEventTitleResponse.ProtoReflect.Descriptor instead.
 func (*SetEventTitleResponse) Descriptor() ([]byte, []int) {
-	return file_elephant_stream_v1_service_proto_rawDescGZIP(), []int{22}
+	return file_elephant_stream_v1_service_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *SetEventTitleResponse) GetEvent() *Event {
@@ -2215,7 +2324,7 @@ type SetEventACLRequest struct {
 
 func (x *SetEventACLRequest) Reset() {
 	*x = SetEventACLRequest{}
-	mi := &file_elephant_stream_v1_service_proto_msgTypes[23]
+	mi := &file_elephant_stream_v1_service_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2227,7 +2336,7 @@ func (x *SetEventACLRequest) String() string {
 func (*SetEventACLRequest) ProtoMessage() {}
 
 func (x *SetEventACLRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_elephant_stream_v1_service_proto_msgTypes[23]
+	mi := &file_elephant_stream_v1_service_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2240,7 +2349,7 @@ func (x *SetEventACLRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetEventACLRequest.ProtoReflect.Descriptor instead.
 func (*SetEventACLRequest) Descriptor() ([]byte, []int) {
-	return file_elephant_stream_v1_service_proto_rawDescGZIP(), []int{23}
+	return file_elephant_stream_v1_service_proto_rawDescGZIP(), []int{25}
 }
 
 func (x *SetEventACLRequest) GetId() string {
@@ -2273,7 +2382,7 @@ type SetEventACLResponse struct {
 
 func (x *SetEventACLResponse) Reset() {
 	*x = SetEventACLResponse{}
-	mi := &file_elephant_stream_v1_service_proto_msgTypes[24]
+	mi := &file_elephant_stream_v1_service_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2285,7 +2394,7 @@ func (x *SetEventACLResponse) String() string {
 func (*SetEventACLResponse) ProtoMessage() {}
 
 func (x *SetEventACLResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_elephant_stream_v1_service_proto_msgTypes[24]
+	mi := &file_elephant_stream_v1_service_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2298,7 +2407,7 @@ func (x *SetEventACLResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetEventACLResponse.ProtoReflect.Descriptor instead.
 func (*SetEventACLResponse) Descriptor() ([]byte, []int) {
-	return file_elephant_stream_v1_service_proto_rawDescGZIP(), []int{24}
+	return file_elephant_stream_v1_service_proto_rawDescGZIP(), []int{26}
 }
 
 func (x *SetEventACLResponse) GetEvent() *Event {
@@ -2321,7 +2430,7 @@ type RedactStretchRequest struct {
 
 func (x *RedactStretchRequest) Reset() {
 	*x = RedactStretchRequest{}
-	mi := &file_elephant_stream_v1_service_proto_msgTypes[25]
+	mi := &file_elephant_stream_v1_service_proto_msgTypes[27]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2333,7 +2442,7 @@ func (x *RedactStretchRequest) String() string {
 func (*RedactStretchRequest) ProtoMessage() {}
 
 func (x *RedactStretchRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_elephant_stream_v1_service_proto_msgTypes[25]
+	mi := &file_elephant_stream_v1_service_proto_msgTypes[27]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2346,7 +2455,7 @@ func (x *RedactStretchRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RedactStretchRequest.ProtoReflect.Descriptor instead.
 func (*RedactStretchRequest) Descriptor() ([]byte, []int) {
-	return file_elephant_stream_v1_service_proto_rawDescGZIP(), []int{25}
+	return file_elephant_stream_v1_service_proto_rawDescGZIP(), []int{27}
 }
 
 func (x *RedactStretchRequest) GetEventId() string {
@@ -2380,7 +2489,7 @@ type RedactStretchResponse struct {
 
 func (x *RedactStretchResponse) Reset() {
 	*x = RedactStretchResponse{}
-	mi := &file_elephant_stream_v1_service_proto_msgTypes[26]
+	mi := &file_elephant_stream_v1_service_proto_msgTypes[28]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2392,7 +2501,7 @@ func (x *RedactStretchResponse) String() string {
 func (*RedactStretchResponse) ProtoMessage() {}
 
 func (x *RedactStretchResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_elephant_stream_v1_service_proto_msgTypes[26]
+	mi := &file_elephant_stream_v1_service_proto_msgTypes[28]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2405,7 +2514,7 @@ func (x *RedactStretchResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RedactStretchResponse.ProtoReflect.Descriptor instead.
 func (*RedactStretchResponse) Descriptor() ([]byte, []int) {
-	return file_elephant_stream_v1_service_proto_rawDescGZIP(), []int{26}
+	return file_elephant_stream_v1_service_proto_rawDescGZIP(), []int{28}
 }
 
 func (x *RedactStretchResponse) GetRedaction() *Redaction {
@@ -2432,7 +2541,7 @@ type LiftRedactionRequest struct {
 
 func (x *LiftRedactionRequest) Reset() {
 	*x = LiftRedactionRequest{}
-	mi := &file_elephant_stream_v1_service_proto_msgTypes[27]
+	mi := &file_elephant_stream_v1_service_proto_msgTypes[29]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2444,7 +2553,7 @@ func (x *LiftRedactionRequest) String() string {
 func (*LiftRedactionRequest) ProtoMessage() {}
 
 func (x *LiftRedactionRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_elephant_stream_v1_service_proto_msgTypes[27]
+	mi := &file_elephant_stream_v1_service_proto_msgTypes[29]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2457,7 +2566,7 @@ func (x *LiftRedactionRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LiftRedactionRequest.ProtoReflect.Descriptor instead.
 func (*LiftRedactionRequest) Descriptor() ([]byte, []int) {
-	return file_elephant_stream_v1_service_proto_rawDescGZIP(), []int{27}
+	return file_elephant_stream_v1_service_proto_rawDescGZIP(), []int{29}
 }
 
 func (x *LiftRedactionRequest) GetEventId() string {
@@ -2486,7 +2595,7 @@ type LiftRedactionResponse struct {
 
 func (x *LiftRedactionResponse) Reset() {
 	*x = LiftRedactionResponse{}
-	mi := &file_elephant_stream_v1_service_proto_msgTypes[28]
+	mi := &file_elephant_stream_v1_service_proto_msgTypes[30]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2498,7 +2607,7 @@ func (x *LiftRedactionResponse) String() string {
 func (*LiftRedactionResponse) ProtoMessage() {}
 
 func (x *LiftRedactionResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_elephant_stream_v1_service_proto_msgTypes[28]
+	mi := &file_elephant_stream_v1_service_proto_msgTypes[30]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2511,7 +2620,7 @@ func (x *LiftRedactionResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LiftRedactionResponse.ProtoReflect.Descriptor instead.
 func (*LiftRedactionResponse) Descriptor() ([]byte, []int) {
-	return file_elephant_stream_v1_service_proto_rawDescGZIP(), []int{28}
+	return file_elephant_stream_v1_service_proto_rawDescGZIP(), []int{30}
 }
 
 func (x *LiftRedactionResponse) GetRedaction() *Redaction {
@@ -2548,7 +2657,7 @@ type AdjustRedactionsRequest struct {
 
 func (x *AdjustRedactionsRequest) Reset() {
 	*x = AdjustRedactionsRequest{}
-	mi := &file_elephant_stream_v1_service_proto_msgTypes[29]
+	mi := &file_elephant_stream_v1_service_proto_msgTypes[31]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2560,7 +2669,7 @@ func (x *AdjustRedactionsRequest) String() string {
 func (*AdjustRedactionsRequest) ProtoMessage() {}
 
 func (x *AdjustRedactionsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_elephant_stream_v1_service_proto_msgTypes[29]
+	mi := &file_elephant_stream_v1_service_proto_msgTypes[31]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2573,7 +2682,7 @@ func (x *AdjustRedactionsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AdjustRedactionsRequest.ProtoReflect.Descriptor instead.
 func (*AdjustRedactionsRequest) Descriptor() ([]byte, []int) {
-	return file_elephant_stream_v1_service_proto_rawDescGZIP(), []int{29}
+	return file_elephant_stream_v1_service_proto_rawDescGZIP(), []int{31}
 }
 
 func (x *AdjustRedactionsRequest) GetEventId() string {
@@ -2608,7 +2717,7 @@ type AdjustRedactionsResponse struct {
 
 func (x *AdjustRedactionsResponse) Reset() {
 	*x = AdjustRedactionsResponse{}
-	mi := &file_elephant_stream_v1_service_proto_msgTypes[30]
+	mi := &file_elephant_stream_v1_service_proto_msgTypes[32]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2620,7 +2729,7 @@ func (x *AdjustRedactionsResponse) String() string {
 func (*AdjustRedactionsResponse) ProtoMessage() {}
 
 func (x *AdjustRedactionsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_elephant_stream_v1_service_proto_msgTypes[30]
+	mi := &file_elephant_stream_v1_service_proto_msgTypes[32]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2633,7 +2742,7 @@ func (x *AdjustRedactionsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AdjustRedactionsResponse.ProtoReflect.Descriptor instead.
 func (*AdjustRedactionsResponse) Descriptor() ([]byte, []int) {
-	return file_elephant_stream_v1_service_proto_rawDescGZIP(), []int{30}
+	return file_elephant_stream_v1_service_proto_rawDescGZIP(), []int{32}
 }
 
 func (x *AdjustRedactionsResponse) GetRedactions() []*Redaction {
@@ -2661,7 +2770,7 @@ type ListRedactionsRequest struct {
 
 func (x *ListRedactionsRequest) Reset() {
 	*x = ListRedactionsRequest{}
-	mi := &file_elephant_stream_v1_service_proto_msgTypes[31]
+	mi := &file_elephant_stream_v1_service_proto_msgTypes[33]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2673,7 +2782,7 @@ func (x *ListRedactionsRequest) String() string {
 func (*ListRedactionsRequest) ProtoMessage() {}
 
 func (x *ListRedactionsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_elephant_stream_v1_service_proto_msgTypes[31]
+	mi := &file_elephant_stream_v1_service_proto_msgTypes[33]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2686,7 +2795,7 @@ func (x *ListRedactionsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListRedactionsRequest.ProtoReflect.Descriptor instead.
 func (*ListRedactionsRequest) Descriptor() ([]byte, []int) {
-	return file_elephant_stream_v1_service_proto_rawDescGZIP(), []int{31}
+	return file_elephant_stream_v1_service_proto_rawDescGZIP(), []int{33}
 }
 
 func (x *ListRedactionsRequest) GetEventId() string {
@@ -2713,7 +2822,7 @@ type ListRedactionsResponse struct {
 
 func (x *ListRedactionsResponse) Reset() {
 	*x = ListRedactionsResponse{}
-	mi := &file_elephant_stream_v1_service_proto_msgTypes[32]
+	mi := &file_elephant_stream_v1_service_proto_msgTypes[34]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2725,7 +2834,7 @@ func (x *ListRedactionsResponse) String() string {
 func (*ListRedactionsResponse) ProtoMessage() {}
 
 func (x *ListRedactionsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_elephant_stream_v1_service_proto_msgTypes[32]
+	mi := &file_elephant_stream_v1_service_proto_msgTypes[34]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2738,7 +2847,7 @@ func (x *ListRedactionsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListRedactionsResponse.ProtoReflect.Descriptor instead.
 func (*ListRedactionsResponse) Descriptor() ([]byte, []int) {
-	return file_elephant_stream_v1_service_proto_rawDescGZIP(), []int{32}
+	return file_elephant_stream_v1_service_proto_rawDescGZIP(), []int{34}
 }
 
 func (x *ListRedactionsResponse) GetRedactions() []*Redaction {
@@ -2777,7 +2886,7 @@ type CreateRecordingRequest struct {
 
 func (x *CreateRecordingRequest) Reset() {
 	*x = CreateRecordingRequest{}
-	mi := &file_elephant_stream_v1_service_proto_msgTypes[33]
+	mi := &file_elephant_stream_v1_service_proto_msgTypes[35]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2789,7 +2898,7 @@ func (x *CreateRecordingRequest) String() string {
 func (*CreateRecordingRequest) ProtoMessage() {}
 
 func (x *CreateRecordingRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_elephant_stream_v1_service_proto_msgTypes[33]
+	mi := &file_elephant_stream_v1_service_proto_msgTypes[35]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2802,7 +2911,7 @@ func (x *CreateRecordingRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateRecordingRequest.ProtoReflect.Descriptor instead.
 func (*CreateRecordingRequest) Descriptor() ([]byte, []int) {
-	return file_elephant_stream_v1_service_proto_rawDescGZIP(), []int{33}
+	return file_elephant_stream_v1_service_proto_rawDescGZIP(), []int{35}
 }
 
 func (x *CreateRecordingRequest) GetPlanningUuid() string {
@@ -2870,7 +2979,7 @@ type CreateRecordingResponse struct {
 
 func (x *CreateRecordingResponse) Reset() {
 	*x = CreateRecordingResponse{}
-	mi := &file_elephant_stream_v1_service_proto_msgTypes[34]
+	mi := &file_elephant_stream_v1_service_proto_msgTypes[36]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2882,7 +2991,7 @@ func (x *CreateRecordingResponse) String() string {
 func (*CreateRecordingResponse) ProtoMessage() {}
 
 func (x *CreateRecordingResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_elephant_stream_v1_service_proto_msgTypes[34]
+	mi := &file_elephant_stream_v1_service_proto_msgTypes[36]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2895,7 +3004,7 @@ func (x *CreateRecordingResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateRecordingResponse.ProtoReflect.Descriptor instead.
 func (*CreateRecordingResponse) Descriptor() ([]byte, []int) {
-	return file_elephant_stream_v1_service_proto_rawDescGZIP(), []int{34}
+	return file_elephant_stream_v1_service_proto_rawDescGZIP(), []int{36}
 }
 
 func (x *CreateRecordingResponse) GetEvent() *Event {
@@ -2915,7 +3024,7 @@ type SetOnAirRequest struct {
 
 func (x *SetOnAirRequest) Reset() {
 	*x = SetOnAirRequest{}
-	mi := &file_elephant_stream_v1_service_proto_msgTypes[35]
+	mi := &file_elephant_stream_v1_service_proto_msgTypes[37]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2927,7 +3036,7 @@ func (x *SetOnAirRequest) String() string {
 func (*SetOnAirRequest) ProtoMessage() {}
 
 func (x *SetOnAirRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_elephant_stream_v1_service_proto_msgTypes[35]
+	mi := &file_elephant_stream_v1_service_proto_msgTypes[37]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2940,7 +3049,7 @@ func (x *SetOnAirRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetOnAirRequest.ProtoReflect.Descriptor instead.
 func (*SetOnAirRequest) Descriptor() ([]byte, []int) {
-	return file_elephant_stream_v1_service_proto_rawDescGZIP(), []int{35}
+	return file_elephant_stream_v1_service_proto_rawDescGZIP(), []int{37}
 }
 
 func (x *SetOnAirRequest) GetEventId() string {
@@ -2968,7 +3077,7 @@ type SetOnAirResponse struct {
 
 func (x *SetOnAirResponse) Reset() {
 	*x = SetOnAirResponse{}
-	mi := &file_elephant_stream_v1_service_proto_msgTypes[36]
+	mi := &file_elephant_stream_v1_service_proto_msgTypes[38]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2980,7 +3089,7 @@ func (x *SetOnAirResponse) String() string {
 func (*SetOnAirResponse) ProtoMessage() {}
 
 func (x *SetOnAirResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_elephant_stream_v1_service_proto_msgTypes[36]
+	mi := &file_elephant_stream_v1_service_proto_msgTypes[38]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2993,7 +3102,7 @@ func (x *SetOnAirResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetOnAirResponse.ProtoReflect.Descriptor instead.
 func (*SetOnAirResponse) Descriptor() ([]byte, []int) {
-	return file_elephant_stream_v1_service_proto_rawDescGZIP(), []int{36}
+	return file_elephant_stream_v1_service_proto_rawDescGZIP(), []int{38}
 }
 
 func (x *SetOnAirResponse) GetEvent() *Event {
@@ -3024,7 +3133,7 @@ type PullAiredStretchRequest struct {
 
 func (x *PullAiredStretchRequest) Reset() {
 	*x = PullAiredStretchRequest{}
-	mi := &file_elephant_stream_v1_service_proto_msgTypes[37]
+	mi := &file_elephant_stream_v1_service_proto_msgTypes[39]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3036,7 +3145,7 @@ func (x *PullAiredStretchRequest) String() string {
 func (*PullAiredStretchRequest) ProtoMessage() {}
 
 func (x *PullAiredStretchRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_elephant_stream_v1_service_proto_msgTypes[37]
+	mi := &file_elephant_stream_v1_service_proto_msgTypes[39]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3049,7 +3158,7 @@ func (x *PullAiredStretchRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PullAiredStretchRequest.ProtoReflect.Descriptor instead.
 func (*PullAiredStretchRequest) Descriptor() ([]byte, []int) {
-	return file_elephant_stream_v1_service_proto_rawDescGZIP(), []int{37}
+	return file_elephant_stream_v1_service_proto_rawDescGZIP(), []int{39}
 }
 
 func (x *PullAiredStretchRequest) GetEventId() string {
@@ -3089,7 +3198,7 @@ type PullAiredStretchResponse struct {
 
 func (x *PullAiredStretchResponse) Reset() {
 	*x = PullAiredStretchResponse{}
-	mi := &file_elephant_stream_v1_service_proto_msgTypes[38]
+	mi := &file_elephant_stream_v1_service_proto_msgTypes[40]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3101,7 +3210,7 @@ func (x *PullAiredStretchResponse) String() string {
 func (*PullAiredStretchResponse) ProtoMessage() {}
 
 func (x *PullAiredStretchResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_elephant_stream_v1_service_proto_msgTypes[38]
+	mi := &file_elephant_stream_v1_service_proto_msgTypes[40]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3114,7 +3223,7 @@ func (x *PullAiredStretchResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PullAiredStretchResponse.ProtoReflect.Descriptor instead.
 func (*PullAiredStretchResponse) Descriptor() ([]byte, []int) {
-	return file_elephant_stream_v1_service_proto_rawDescGZIP(), []int{38}
+	return file_elephant_stream_v1_service_proto_rawDescGZIP(), []int{40}
 }
 
 func (x *PullAiredStretchResponse) GetEvent() *Event {
@@ -3148,7 +3257,7 @@ type SetPublishingRequest struct {
 
 func (x *SetPublishingRequest) Reset() {
 	*x = SetPublishingRequest{}
-	mi := &file_elephant_stream_v1_service_proto_msgTypes[39]
+	mi := &file_elephant_stream_v1_service_proto_msgTypes[41]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3160,7 +3269,7 @@ func (x *SetPublishingRequest) String() string {
 func (*SetPublishingRequest) ProtoMessage() {}
 
 func (x *SetPublishingRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_elephant_stream_v1_service_proto_msgTypes[39]
+	mi := &file_elephant_stream_v1_service_proto_msgTypes[41]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3173,7 +3282,7 @@ func (x *SetPublishingRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetPublishingRequest.ProtoReflect.Descriptor instead.
 func (*SetPublishingRequest) Descriptor() ([]byte, []int) {
-	return file_elephant_stream_v1_service_proto_rawDescGZIP(), []int{39}
+	return file_elephant_stream_v1_service_proto_rawDescGZIP(), []int{41}
 }
 
 func (x *SetPublishingRequest) GetEventId() string {
@@ -3204,7 +3313,7 @@ type SetPublishingResponse struct {
 
 func (x *SetPublishingResponse) Reset() {
 	*x = SetPublishingResponse{}
-	mi := &file_elephant_stream_v1_service_proto_msgTypes[40]
+	mi := &file_elephant_stream_v1_service_proto_msgTypes[42]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3216,7 +3325,7 @@ func (x *SetPublishingResponse) String() string {
 func (*SetPublishingResponse) ProtoMessage() {}
 
 func (x *SetPublishingResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_elephant_stream_v1_service_proto_msgTypes[40]
+	mi := &file_elephant_stream_v1_service_proto_msgTypes[42]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3229,7 +3338,7 @@ func (x *SetPublishingResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetPublishingResponse.ProtoReflect.Descriptor instead.
 func (*SetPublishingResponse) Descriptor() ([]byte, []int) {
-	return file_elephant_stream_v1_service_proto_rawDescGZIP(), []int{40}
+	return file_elephant_stream_v1_service_proto_rawDescGZIP(), []int{42}
 }
 
 func (x *SetPublishingResponse) GetEvent() *Event {
@@ -3381,7 +3490,15 @@ const file_elephant_stream_v1_service_proto_rawDesc = "" +
 	"page_token\x18\x04 \x01(\tR\tpageToken\"o\n" +
 	"\x12ListEventsResponse\x121\n" +
 	"\x06events\x18\x01 \x03(\v2\x19.elephant.stream.v1.EventR\x06events\x12&\n" +
-	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken\":\n" +
+	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken\"Y\n" +
+	"\x12WatchEventsRequest\x12#\n" +
+	"\rplanning_uuid\x18\x01 \x01(\tR\fplanningUuid\x12\x1e\n" +
+	"\n" +
+	"assignment\x18\x02 \x01(\tR\n" +
+	"assignment\"b\n" +
+	"\x13WatchEventsResponse\x121\n" +
+	"\x06events\x18\x01 \x03(\v2\x19.elephant.stream.v1.EventR\x06events\x12\x18\n" +
+	"\aremoved\x18\x02 \x03(\tR\aremoved\":\n" +
 	"\x12FinishEventRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x14\n" +
 	"\x05force\x18\x02 \x01(\bR\x05force\"F\n" +
@@ -3509,12 +3626,13 @@ const file_elephant_stream_v1_service_proto_rawDesc = "" +
 	"\x13EVENT_STATE_CREATED\x10\x01\x12\x14\n" +
 	"\x10EVENT_STATE_LIVE\x10\x02\x12\x1a\n" +
 	"\x16EVENT_STATE_FINALISING\x10\x03\x12\x19\n" +
-	"\x15EVENT_STATE_FINALISED\x10\x042\xd5\f\n" +
+	"\x15EVENT_STATE_FINALISED\x10\x042\xb7\r\n" +
 	"\x0eControlService\x12^\n" +
 	"\vCreateEvent\x12&.elephant.stream.v1.CreateEventRequest\x1a'.elephant.stream.v1.CreateEventResponse\x12U\n" +
 	"\bGetEvent\x12#.elephant.stream.v1.GetEventRequest\x1a$.elephant.stream.v1.GetEventResponse\x12[\n" +
 	"\n" +
-	"ListEvents\x12%.elephant.stream.v1.ListEventsRequest\x1a&.elephant.stream.v1.ListEventsResponse\x12^\n" +
+	"ListEvents\x12%.elephant.stream.v1.ListEventsRequest\x1a&.elephant.stream.v1.ListEventsResponse\x12`\n" +
+	"\vWatchEvents\x12&.elephant.stream.v1.WatchEventsRequest\x1a'.elephant.stream.v1.WatchEventsResponse0\x01\x12^\n" +
 	"\vFinishEvent\x12&.elephant.stream.v1.FinishEventRequest\x1a'.elephant.stream.v1.FinishEventResponse\x12^\n" +
 	"\vDeleteEvent\x12&.elephant.stream.v1.DeleteEventRequest\x1a'.elephant.stream.v1.DeleteEventResponse\x12m\n" +
 	"\x10SetEventLanguage\x12+.elephant.stream.v1.SetEventLanguageRequest\x1a,.elephant.stream.v1.SetEventLanguageResponse\x12j\n" +
@@ -3542,7 +3660,7 @@ func file_elephant_stream_v1_service_proto_rawDescGZIP() []byte {
 }
 
 var file_elephant_stream_v1_service_proto_enumTypes = make([]protoimpl.EnumInfo, 7)
-var file_elephant_stream_v1_service_proto_msgTypes = make([]protoimpl.MessageInfo, 41)
+var file_elephant_stream_v1_service_proto_msgTypes = make([]protoimpl.MessageInfo, 43)
 var file_elephant_stream_v1_service_proto_goTypes = []any{
 	(SharedVersionState)(0),          // 0: elephant.stream.v1.SharedVersionState
 	(Publishing)(0),                  // 1: elephant.stream.v1.Publishing
@@ -3566,32 +3684,34 @@ var file_elephant_stream_v1_service_proto_goTypes = []any{
 	(*GetEventResponse)(nil),         // 19: elephant.stream.v1.GetEventResponse
 	(*ListEventsRequest)(nil),        // 20: elephant.stream.v1.ListEventsRequest
 	(*ListEventsResponse)(nil),       // 21: elephant.stream.v1.ListEventsResponse
-	(*FinishEventRequest)(nil),       // 22: elephant.stream.v1.FinishEventRequest
-	(*FinishEventResponse)(nil),      // 23: elephant.stream.v1.FinishEventResponse
-	(*DeleteEventRequest)(nil),       // 24: elephant.stream.v1.DeleteEventRequest
-	(*DeleteEventResponse)(nil),      // 25: elephant.stream.v1.DeleteEventResponse
-	(*SetEventLanguageRequest)(nil),  // 26: elephant.stream.v1.SetEventLanguageRequest
-	(*SetEventLanguageResponse)(nil), // 27: elephant.stream.v1.SetEventLanguageResponse
-	(*SetEventTitleRequest)(nil),     // 28: elephant.stream.v1.SetEventTitleRequest
-	(*SetEventTitleResponse)(nil),    // 29: elephant.stream.v1.SetEventTitleResponse
-	(*SetEventACLRequest)(nil),       // 30: elephant.stream.v1.SetEventACLRequest
-	(*SetEventACLResponse)(nil),      // 31: elephant.stream.v1.SetEventACLResponse
-	(*RedactStretchRequest)(nil),     // 32: elephant.stream.v1.RedactStretchRequest
-	(*RedactStretchResponse)(nil),    // 33: elephant.stream.v1.RedactStretchResponse
-	(*LiftRedactionRequest)(nil),     // 34: elephant.stream.v1.LiftRedactionRequest
-	(*LiftRedactionResponse)(nil),    // 35: elephant.stream.v1.LiftRedactionResponse
-	(*AdjustRedactionsRequest)(nil),  // 36: elephant.stream.v1.AdjustRedactionsRequest
-	(*AdjustRedactionsResponse)(nil), // 37: elephant.stream.v1.AdjustRedactionsResponse
-	(*ListRedactionsRequest)(nil),    // 38: elephant.stream.v1.ListRedactionsRequest
-	(*ListRedactionsResponse)(nil),   // 39: elephant.stream.v1.ListRedactionsResponse
-	(*CreateRecordingRequest)(nil),   // 40: elephant.stream.v1.CreateRecordingRequest
-	(*CreateRecordingResponse)(nil),  // 41: elephant.stream.v1.CreateRecordingResponse
-	(*SetOnAirRequest)(nil),          // 42: elephant.stream.v1.SetOnAirRequest
-	(*SetOnAirResponse)(nil),         // 43: elephant.stream.v1.SetOnAirResponse
-	(*PullAiredStretchRequest)(nil),  // 44: elephant.stream.v1.PullAiredStretchRequest
-	(*PullAiredStretchResponse)(nil), // 45: elephant.stream.v1.PullAiredStretchResponse
-	(*SetPublishingRequest)(nil),     // 46: elephant.stream.v1.SetPublishingRequest
-	(*SetPublishingResponse)(nil),    // 47: elephant.stream.v1.SetPublishingResponse
+	(*WatchEventsRequest)(nil),       // 22: elephant.stream.v1.WatchEventsRequest
+	(*WatchEventsResponse)(nil),      // 23: elephant.stream.v1.WatchEventsResponse
+	(*FinishEventRequest)(nil),       // 24: elephant.stream.v1.FinishEventRequest
+	(*FinishEventResponse)(nil),      // 25: elephant.stream.v1.FinishEventResponse
+	(*DeleteEventRequest)(nil),       // 26: elephant.stream.v1.DeleteEventRequest
+	(*DeleteEventResponse)(nil),      // 27: elephant.stream.v1.DeleteEventResponse
+	(*SetEventLanguageRequest)(nil),  // 28: elephant.stream.v1.SetEventLanguageRequest
+	(*SetEventLanguageResponse)(nil), // 29: elephant.stream.v1.SetEventLanguageResponse
+	(*SetEventTitleRequest)(nil),     // 30: elephant.stream.v1.SetEventTitleRequest
+	(*SetEventTitleResponse)(nil),    // 31: elephant.stream.v1.SetEventTitleResponse
+	(*SetEventACLRequest)(nil),       // 32: elephant.stream.v1.SetEventACLRequest
+	(*SetEventACLResponse)(nil),      // 33: elephant.stream.v1.SetEventACLResponse
+	(*RedactStretchRequest)(nil),     // 34: elephant.stream.v1.RedactStretchRequest
+	(*RedactStretchResponse)(nil),    // 35: elephant.stream.v1.RedactStretchResponse
+	(*LiftRedactionRequest)(nil),     // 36: elephant.stream.v1.LiftRedactionRequest
+	(*LiftRedactionResponse)(nil),    // 37: elephant.stream.v1.LiftRedactionResponse
+	(*AdjustRedactionsRequest)(nil),  // 38: elephant.stream.v1.AdjustRedactionsRequest
+	(*AdjustRedactionsResponse)(nil), // 39: elephant.stream.v1.AdjustRedactionsResponse
+	(*ListRedactionsRequest)(nil),    // 40: elephant.stream.v1.ListRedactionsRequest
+	(*ListRedactionsResponse)(nil),   // 41: elephant.stream.v1.ListRedactionsResponse
+	(*CreateRecordingRequest)(nil),   // 42: elephant.stream.v1.CreateRecordingRequest
+	(*CreateRecordingResponse)(nil),  // 43: elephant.stream.v1.CreateRecordingResponse
+	(*SetOnAirRequest)(nil),          // 44: elephant.stream.v1.SetOnAirRequest
+	(*SetOnAirResponse)(nil),         // 45: elephant.stream.v1.SetOnAirResponse
+	(*PullAiredStretchRequest)(nil),  // 46: elephant.stream.v1.PullAiredStretchRequest
+	(*PullAiredStretchResponse)(nil), // 47: elephant.stream.v1.PullAiredStretchResponse
+	(*SetPublishingRequest)(nil),     // 48: elephant.stream.v1.SetPublishingRequest
+	(*SetPublishingResponse)(nil),    // 49: elephant.stream.v1.SetPublishingResponse
 }
 var file_elephant_stream_v1_service_proto_depIdxs = []int32{
 	11, // 0: elephant.stream.v1.EventAccess.acl:type_name -> elephant.stream.v1.ACLEntry
@@ -3615,64 +3735,67 @@ var file_elephant_stream_v1_service_proto_depIdxs = []int32{
 	15, // 18: elephant.stream.v1.CreateEventResponse.whip:type_name -> elephant.stream.v1.WHIPIngest
 	12, // 19: elephant.stream.v1.GetEventResponse.event:type_name -> elephant.stream.v1.Event
 	12, // 20: elephant.stream.v1.ListEventsResponse.events:type_name -> elephant.stream.v1.Event
-	12, // 21: elephant.stream.v1.FinishEventResponse.event:type_name -> elephant.stream.v1.Event
-	12, // 22: elephant.stream.v1.SetEventLanguageResponse.event:type_name -> elephant.stream.v1.Event
-	12, // 23: elephant.stream.v1.SetEventTitleResponse.event:type_name -> elephant.stream.v1.Event
-	11, // 24: elephant.stream.v1.SetEventACLRequest.acl:type_name -> elephant.stream.v1.ACLEntry
-	12, // 25: elephant.stream.v1.SetEventACLResponse.event:type_name -> elephant.stream.v1.Event
-	7,  // 26: elephant.stream.v1.RedactStretchResponse.redaction:type_name -> elephant.stream.v1.Redaction
-	12, // 27: elephant.stream.v1.RedactStretchResponse.event:type_name -> elephant.stream.v1.Event
-	7,  // 28: elephant.stream.v1.LiftRedactionResponse.redaction:type_name -> elephant.stream.v1.Redaction
-	12, // 29: elephant.stream.v1.LiftRedactionResponse.event:type_name -> elephant.stream.v1.Event
-	9,  // 30: elephant.stream.v1.AdjustRedactionsRequest.ranges:type_name -> elephant.stream.v1.RedactionRange
-	7,  // 31: elephant.stream.v1.AdjustRedactionsResponse.redactions:type_name -> elephant.stream.v1.Redaction
-	12, // 32: elephant.stream.v1.AdjustRedactionsResponse.event:type_name -> elephant.stream.v1.Event
-	7,  // 33: elephant.stream.v1.ListRedactionsResponse.redactions:type_name -> elephant.stream.v1.Redaction
-	4,  // 34: elephant.stream.v1.CreateRecordingRequest.audio_layout:type_name -> elephant.stream.v1.AudioLayout
-	1,  // 35: elephant.stream.v1.CreateRecordingRequest.publishing:type_name -> elephant.stream.v1.Publishing
-	10, // 36: elephant.stream.v1.CreateRecordingRequest.access:type_name -> elephant.stream.v1.EventAccess
-	12, // 37: elephant.stream.v1.CreateRecordingResponse.event:type_name -> elephant.stream.v1.Event
-	12, // 38: elephant.stream.v1.SetOnAirResponse.event:type_name -> elephant.stream.v1.Event
-	12, // 39: elephant.stream.v1.PullAiredStretchResponse.event:type_name -> elephant.stream.v1.Event
-	1,  // 40: elephant.stream.v1.SetPublishingRequest.publishing:type_name -> elephant.stream.v1.Publishing
-	12, // 41: elephant.stream.v1.SetPublishingResponse.event:type_name -> elephant.stream.v1.Event
-	16, // 42: elephant.stream.v1.ControlService.CreateEvent:input_type -> elephant.stream.v1.CreateEventRequest
-	18, // 43: elephant.stream.v1.ControlService.GetEvent:input_type -> elephant.stream.v1.GetEventRequest
-	20, // 44: elephant.stream.v1.ControlService.ListEvents:input_type -> elephant.stream.v1.ListEventsRequest
-	22, // 45: elephant.stream.v1.ControlService.FinishEvent:input_type -> elephant.stream.v1.FinishEventRequest
-	24, // 46: elephant.stream.v1.ControlService.DeleteEvent:input_type -> elephant.stream.v1.DeleteEventRequest
-	26, // 47: elephant.stream.v1.ControlService.SetEventLanguage:input_type -> elephant.stream.v1.SetEventLanguageRequest
-	40, // 48: elephant.stream.v1.ControlService.CreateRecording:input_type -> elephant.stream.v1.CreateRecordingRequest
-	42, // 49: elephant.stream.v1.ControlService.SetOnAir:input_type -> elephant.stream.v1.SetOnAirRequest
-	44, // 50: elephant.stream.v1.ControlService.PullAiredStretch:input_type -> elephant.stream.v1.PullAiredStretchRequest
-	46, // 51: elephant.stream.v1.ControlService.SetPublishing:input_type -> elephant.stream.v1.SetPublishingRequest
-	28, // 52: elephant.stream.v1.ControlService.SetEventTitle:input_type -> elephant.stream.v1.SetEventTitleRequest
-	30, // 53: elephant.stream.v1.ControlService.SetEventACL:input_type -> elephant.stream.v1.SetEventACLRequest
-	32, // 54: elephant.stream.v1.ControlService.RedactStretch:input_type -> elephant.stream.v1.RedactStretchRequest
-	34, // 55: elephant.stream.v1.ControlService.LiftRedaction:input_type -> elephant.stream.v1.LiftRedactionRequest
-	36, // 56: elephant.stream.v1.ControlService.AdjustRedactions:input_type -> elephant.stream.v1.AdjustRedactionsRequest
-	38, // 57: elephant.stream.v1.ControlService.ListRedactions:input_type -> elephant.stream.v1.ListRedactionsRequest
-	17, // 58: elephant.stream.v1.ControlService.CreateEvent:output_type -> elephant.stream.v1.CreateEventResponse
-	19, // 59: elephant.stream.v1.ControlService.GetEvent:output_type -> elephant.stream.v1.GetEventResponse
-	21, // 60: elephant.stream.v1.ControlService.ListEvents:output_type -> elephant.stream.v1.ListEventsResponse
-	23, // 61: elephant.stream.v1.ControlService.FinishEvent:output_type -> elephant.stream.v1.FinishEventResponse
-	25, // 62: elephant.stream.v1.ControlService.DeleteEvent:output_type -> elephant.stream.v1.DeleteEventResponse
-	27, // 63: elephant.stream.v1.ControlService.SetEventLanguage:output_type -> elephant.stream.v1.SetEventLanguageResponse
-	41, // 64: elephant.stream.v1.ControlService.CreateRecording:output_type -> elephant.stream.v1.CreateRecordingResponse
-	43, // 65: elephant.stream.v1.ControlService.SetOnAir:output_type -> elephant.stream.v1.SetOnAirResponse
-	45, // 66: elephant.stream.v1.ControlService.PullAiredStretch:output_type -> elephant.stream.v1.PullAiredStretchResponse
-	47, // 67: elephant.stream.v1.ControlService.SetPublishing:output_type -> elephant.stream.v1.SetPublishingResponse
-	29, // 68: elephant.stream.v1.ControlService.SetEventTitle:output_type -> elephant.stream.v1.SetEventTitleResponse
-	31, // 69: elephant.stream.v1.ControlService.SetEventACL:output_type -> elephant.stream.v1.SetEventACLResponse
-	33, // 70: elephant.stream.v1.ControlService.RedactStretch:output_type -> elephant.stream.v1.RedactStretchResponse
-	35, // 71: elephant.stream.v1.ControlService.LiftRedaction:output_type -> elephant.stream.v1.LiftRedactionResponse
-	37, // 72: elephant.stream.v1.ControlService.AdjustRedactions:output_type -> elephant.stream.v1.AdjustRedactionsResponse
-	39, // 73: elephant.stream.v1.ControlService.ListRedactions:output_type -> elephant.stream.v1.ListRedactionsResponse
-	58, // [58:74] is the sub-list for method output_type
-	42, // [42:58] is the sub-list for method input_type
-	42, // [42:42] is the sub-list for extension type_name
-	42, // [42:42] is the sub-list for extension extendee
-	0,  // [0:42] is the sub-list for field type_name
+	12, // 21: elephant.stream.v1.WatchEventsResponse.events:type_name -> elephant.stream.v1.Event
+	12, // 22: elephant.stream.v1.FinishEventResponse.event:type_name -> elephant.stream.v1.Event
+	12, // 23: elephant.stream.v1.SetEventLanguageResponse.event:type_name -> elephant.stream.v1.Event
+	12, // 24: elephant.stream.v1.SetEventTitleResponse.event:type_name -> elephant.stream.v1.Event
+	11, // 25: elephant.stream.v1.SetEventACLRequest.acl:type_name -> elephant.stream.v1.ACLEntry
+	12, // 26: elephant.stream.v1.SetEventACLResponse.event:type_name -> elephant.stream.v1.Event
+	7,  // 27: elephant.stream.v1.RedactStretchResponse.redaction:type_name -> elephant.stream.v1.Redaction
+	12, // 28: elephant.stream.v1.RedactStretchResponse.event:type_name -> elephant.stream.v1.Event
+	7,  // 29: elephant.stream.v1.LiftRedactionResponse.redaction:type_name -> elephant.stream.v1.Redaction
+	12, // 30: elephant.stream.v1.LiftRedactionResponse.event:type_name -> elephant.stream.v1.Event
+	9,  // 31: elephant.stream.v1.AdjustRedactionsRequest.ranges:type_name -> elephant.stream.v1.RedactionRange
+	7,  // 32: elephant.stream.v1.AdjustRedactionsResponse.redactions:type_name -> elephant.stream.v1.Redaction
+	12, // 33: elephant.stream.v1.AdjustRedactionsResponse.event:type_name -> elephant.stream.v1.Event
+	7,  // 34: elephant.stream.v1.ListRedactionsResponse.redactions:type_name -> elephant.stream.v1.Redaction
+	4,  // 35: elephant.stream.v1.CreateRecordingRequest.audio_layout:type_name -> elephant.stream.v1.AudioLayout
+	1,  // 36: elephant.stream.v1.CreateRecordingRequest.publishing:type_name -> elephant.stream.v1.Publishing
+	10, // 37: elephant.stream.v1.CreateRecordingRequest.access:type_name -> elephant.stream.v1.EventAccess
+	12, // 38: elephant.stream.v1.CreateRecordingResponse.event:type_name -> elephant.stream.v1.Event
+	12, // 39: elephant.stream.v1.SetOnAirResponse.event:type_name -> elephant.stream.v1.Event
+	12, // 40: elephant.stream.v1.PullAiredStretchResponse.event:type_name -> elephant.stream.v1.Event
+	1,  // 41: elephant.stream.v1.SetPublishingRequest.publishing:type_name -> elephant.stream.v1.Publishing
+	12, // 42: elephant.stream.v1.SetPublishingResponse.event:type_name -> elephant.stream.v1.Event
+	16, // 43: elephant.stream.v1.ControlService.CreateEvent:input_type -> elephant.stream.v1.CreateEventRequest
+	18, // 44: elephant.stream.v1.ControlService.GetEvent:input_type -> elephant.stream.v1.GetEventRequest
+	20, // 45: elephant.stream.v1.ControlService.ListEvents:input_type -> elephant.stream.v1.ListEventsRequest
+	22, // 46: elephant.stream.v1.ControlService.WatchEvents:input_type -> elephant.stream.v1.WatchEventsRequest
+	24, // 47: elephant.stream.v1.ControlService.FinishEvent:input_type -> elephant.stream.v1.FinishEventRequest
+	26, // 48: elephant.stream.v1.ControlService.DeleteEvent:input_type -> elephant.stream.v1.DeleteEventRequest
+	28, // 49: elephant.stream.v1.ControlService.SetEventLanguage:input_type -> elephant.stream.v1.SetEventLanguageRequest
+	42, // 50: elephant.stream.v1.ControlService.CreateRecording:input_type -> elephant.stream.v1.CreateRecordingRequest
+	44, // 51: elephant.stream.v1.ControlService.SetOnAir:input_type -> elephant.stream.v1.SetOnAirRequest
+	46, // 52: elephant.stream.v1.ControlService.PullAiredStretch:input_type -> elephant.stream.v1.PullAiredStretchRequest
+	48, // 53: elephant.stream.v1.ControlService.SetPublishing:input_type -> elephant.stream.v1.SetPublishingRequest
+	30, // 54: elephant.stream.v1.ControlService.SetEventTitle:input_type -> elephant.stream.v1.SetEventTitleRequest
+	32, // 55: elephant.stream.v1.ControlService.SetEventACL:input_type -> elephant.stream.v1.SetEventACLRequest
+	34, // 56: elephant.stream.v1.ControlService.RedactStretch:input_type -> elephant.stream.v1.RedactStretchRequest
+	36, // 57: elephant.stream.v1.ControlService.LiftRedaction:input_type -> elephant.stream.v1.LiftRedactionRequest
+	38, // 58: elephant.stream.v1.ControlService.AdjustRedactions:input_type -> elephant.stream.v1.AdjustRedactionsRequest
+	40, // 59: elephant.stream.v1.ControlService.ListRedactions:input_type -> elephant.stream.v1.ListRedactionsRequest
+	17, // 60: elephant.stream.v1.ControlService.CreateEvent:output_type -> elephant.stream.v1.CreateEventResponse
+	19, // 61: elephant.stream.v1.ControlService.GetEvent:output_type -> elephant.stream.v1.GetEventResponse
+	21, // 62: elephant.stream.v1.ControlService.ListEvents:output_type -> elephant.stream.v1.ListEventsResponse
+	23, // 63: elephant.stream.v1.ControlService.WatchEvents:output_type -> elephant.stream.v1.WatchEventsResponse
+	25, // 64: elephant.stream.v1.ControlService.FinishEvent:output_type -> elephant.stream.v1.FinishEventResponse
+	27, // 65: elephant.stream.v1.ControlService.DeleteEvent:output_type -> elephant.stream.v1.DeleteEventResponse
+	29, // 66: elephant.stream.v1.ControlService.SetEventLanguage:output_type -> elephant.stream.v1.SetEventLanguageResponse
+	43, // 67: elephant.stream.v1.ControlService.CreateRecording:output_type -> elephant.stream.v1.CreateRecordingResponse
+	45, // 68: elephant.stream.v1.ControlService.SetOnAir:output_type -> elephant.stream.v1.SetOnAirResponse
+	47, // 69: elephant.stream.v1.ControlService.PullAiredStretch:output_type -> elephant.stream.v1.PullAiredStretchResponse
+	49, // 70: elephant.stream.v1.ControlService.SetPublishing:output_type -> elephant.stream.v1.SetPublishingResponse
+	31, // 71: elephant.stream.v1.ControlService.SetEventTitle:output_type -> elephant.stream.v1.SetEventTitleResponse
+	33, // 72: elephant.stream.v1.ControlService.SetEventACL:output_type -> elephant.stream.v1.SetEventACLResponse
+	35, // 73: elephant.stream.v1.ControlService.RedactStretch:output_type -> elephant.stream.v1.RedactStretchResponse
+	37, // 74: elephant.stream.v1.ControlService.LiftRedaction:output_type -> elephant.stream.v1.LiftRedactionResponse
+	39, // 75: elephant.stream.v1.ControlService.AdjustRedactions:output_type -> elephant.stream.v1.AdjustRedactionsResponse
+	41, // 76: elephant.stream.v1.ControlService.ListRedactions:output_type -> elephant.stream.v1.ListRedactionsResponse
+	60, // [60:77] is the sub-list for method output_type
+	43, // [43:60] is the sub-list for method input_type
+	43, // [43:43] is the sub-list for extension type_name
+	43, // [43:43] is the sub-list for extension extendee
+	0,  // [0:43] is the sub-list for field type_name
 }
 
 func init() { file_elephant_stream_v1_service_proto_init() }
@@ -3686,7 +3809,7 @@ func file_elephant_stream_v1_service_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_elephant_stream_v1_service_proto_rawDesc), len(file_elephant_stream_v1_service_proto_rawDesc)),
 			NumEnums:      7,
-			NumMessages:   41,
+			NumMessages:   43,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
