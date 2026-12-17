@@ -7,6 +7,7 @@
 package repository
 
 import (
+	_ "github.com/ttab/elephant-api/elephant/api/v1"
 	newsdoc "github.com/ttab/elephant-api/newsdoc"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
@@ -10775,7 +10776,7 @@ var File_repository_service_proto protoreflect.FileDescriptor
 
 const file_repository_service_proto_rawDesc = "" +
 	"\n" +
-	"\x18repository/service.proto\x12\x13elephant.repository\x1a\x15newsdoc/newsdoc.proto\"a\n" +
+	"\x18repository/service.proto\x12\x13elephant.repository\x1a\x1delephant/api/v1/options.proto\x1a\x15newsdoc/newsdoc.proto\"a\n" +
 	"\fEvictRequest\x12\x12\n" +
 	"\x04uuid\x18\x01 \x01(\tR\x04uuid\x12\x18\n" +
 	"\aversion\x18\x02 \x01(\x03R\aversion\x12#\n" +
@@ -11522,9 +11523,9 @@ const file_repository_service_proto_rawDesc = "" +
 	"\x0eFILTER_OP_NONE\x10\x03*B\n" +
 	"\vListVersion\x12\x19\n" +
 	"\x15LIST_VERSION_SELECTED\x10\x00\x12\x18\n" +
-	"\x14LIST_VERSION_CURRENT\x10\x012\x9d\x1b\n" +
-	"\tDocuments\x12X\n" +
-	"\x03Get\x12'.elephant.repository.GetDocumentRequest\x1a(.elephant.repository.GetDocumentResponse\x12Y\n" +
+	"\x14LIST_VERSION_CURRENT\x10\x012\xa7\x1b\n" +
+	"\tDocuments\x12b\n" +
+	"\x03Get\x12'.elephant.repository.GetDocumentRequest\x1a(.elephant.repository.GetDocumentResponse\"\b\x8a\xb5\x18\x04lock\x12Y\n" +
 	"\aBulkGet\x12#.elephant.repository.BulkGetRequest\x1a$.elephant.repository.BulkGetResponse\"\x03\x90\x02\x01\x12b\n" +
 	"\n" +
 	"GetHistory\x12&.elephant.repository.GetHistoryRequest\x1a'.elephant.repository.GetHistoryResponse\"\x03\x90\x02\x01\x12Q\n" +

@@ -229,6 +229,7 @@ bumped. Run all targets from the repository root.
 | `mage rpc:generate` | Regenerate the Go, Connect and Twirp artifacts for every service. |
 | `mage rpc:stub <app> <service> <method>` | Scaffold a new service proto. |
 | `mage newsdoc` | Regenerate the NewsDoc proto and conversion code from the newsdoc module, then regenerate every service. |
+| `mage options` | Compile the custom method options in `elephant/api/v1/options.proto`, which `rpc:generate` doesn't discover since it declares no service. Run it before `rpc:generate`. |
 
 Per service directory, generation writes `service.pb.go` (messages),
 `service.twirp.go` (the Twirp clients, server, and the plain service interface),
@@ -263,6 +264,15 @@ data, lock, server-side cursor, job, message, or token or signed URL minted.
 When in doubt, leave a method unmarked. The option also lets the Connect
 handler of a unary method accept the call over HTTP GET; a Connect client only
 uses GET when it is built with `connect.WithHTTPGet()`.
+
+A method that reads unless the request asks for something more carries
+`option (elephant.api.v1.writes_when) = "<field>";` instead, once per field,
+from `elephant/api/v1/options.proto`. `Documents.Get` names `lock` and
+`SearchV1.Query` names `subscribe`. A call has no side effects when every named
+field is unset, and is a write when any of them is set. Such a method must not
+also be marked `NO_SIDE_EFFECTS`, since a GET that sets one of the fields would
+then write. A field qualifies only if leaving it unset means the call changes
+nothing at all; a method whose side effect happens regardless stays unmarked.
 
 ## Releasing
 

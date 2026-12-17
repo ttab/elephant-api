@@ -1,5 +1,6 @@
 syntax = "proto3";
 
+import "elephant/api/v1/options.proto";
 import "newsdoc/newsdoc.proto";
 
 package elephant.index;
@@ -34,7 +35,9 @@ service Management {
 }
 
 service SearchV1 {
-  rpc Query(QueryRequestV1) returns (QueryResponseV1);
+  rpc Query(QueryRequestV1) returns (QueryResponseV1) {
+    option (elephant.api.v1.writes_when) = "subscribe";
+  }
   rpc MultiSearch(MultiSearchRequest) returns (MultiSearchResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
