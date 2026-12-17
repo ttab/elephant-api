@@ -8669,38 +8669,38 @@ const file_elephant_collab_v1_service_proto_rawDesc = "" +
 	" LIFECYCLE_EVENT_KIND_UNSPECIFIED\x10\x00\x12(\n" +
 	"$LIFECYCLE_EVENT_KIND_SESSION_STARTED\x10\x01\x12&\n" +
 	"\"LIFECYCLE_EVENT_KIND_SESSION_ENDED\x10\x02\x12!\n" +
-	"\x1dLIFECYCLE_EVENT_KIND_PRESENCE\x10\x032\xd5\x1a\n" +
+	"\x1dLIFECYCLE_EVENT_KIND_PRESENCE\x10\x032\xa6\x1b\n" +
 	"\x14CollaborationService\x12b\n" +
 	"\vCollaborate\x12&.elephant.collab.v1.CollaborateRequest\x1a'.elephant.collab.v1.CollaborateResponse(\x010\x01\x12U\n" +
 	"\bSnapshot\x12#.elephant.collab.v1.SnapshotRequest\x1a$.elephant.collab.v1.SnapshotResponse\x12a\n" +
 	"\fBeginPublish\x12'.elephant.collab.v1.BeginPublishRequest\x1a(.elephant.collab.v1.BeginPublishResponse\x12d\n" +
-	"\rCancelPublish\x12(.elephant.collab.v1.CancelPublishRequest\x1a).elephant.collab.v1.CancelPublishResponse\x12y\n" +
-	"\x14InspectNamedDocument\x12/.elephant.collab.v1.InspectNamedDocumentRequest\x1a0.elephant.collab.v1.InspectNamedDocumentResponse\x12j\n" +
-	"\x0fInspectDocument\x12*.elephant.collab.v1.InspectDocumentRequest\x1a+.elephant.collab.v1.InspectDocumentResponse\x12\x82\x01\n" +
+	"\rCancelPublish\x12(.elephant.collab.v1.CancelPublishRequest\x1a).elephant.collab.v1.CancelPublishResponse\x12~\n" +
+	"\x14InspectNamedDocument\x12/.elephant.collab.v1.InspectNamedDocumentRequest\x1a0.elephant.collab.v1.InspectNamedDocumentResponse\"\x03\x90\x02\x01\x12o\n" +
+	"\x0fInspectDocument\x12*.elephant.collab.v1.InspectDocumentRequest\x1a+.elephant.collab.v1.InspectDocumentResponse\"\x03\x90\x02\x01\x12\x82\x01\n" +
 	"\x17ResetCollaborativeState\x122.elephant.collab.v1.ResetCollaborativeStateRequest\x1a3.elephant.collab.v1.ResetCollaborativeStateResponse\x12U\n" +
-	"\bUnfreeze\x12#.elephant.collab.v1.UnfreezeRequest\x1a$.elephant.collab.v1.UnfreezeResponse\x12\x88\x01\n" +
-	"\x19ListCollaborativeSessions\x124.elephant.collab.v1.ListCollaborativeSessionsRequest\x1a5.elephant.collab.v1.ListCollaborativeSessionsResponse\x12\x82\x01\n" +
-	"\x17GetCollaborativeSession\x122.elephant.collab.v1.GetCollaborativeSessionRequest\x1a3.elephant.collab.v1.GetCollaborativeSessionResponse\x12\x9a\x01\n" +
-	"\x1fListActiveCollaborativeSessions\x12:.elephant.collab.v1.ListActiveCollaborativeSessionsRequest\x1a;.elephant.collab.v1.ListActiveCollaborativeSessionsResponse\x12\x94\x01\n" +
-	"\x1dGetCollaborativeStateSnapshot\x128.elephant.collab.v1.GetCollaborativeStateSnapshotRequest\x1a9.elephant.collab.v1.GetCollaborativeStateSnapshotResponse\x12\x88\x01\n" +
+	"\bUnfreeze\x12#.elephant.collab.v1.UnfreezeRequest\x1a$.elephant.collab.v1.UnfreezeResponse\x12\x8d\x01\n" +
+	"\x19ListCollaborativeSessions\x124.elephant.collab.v1.ListCollaborativeSessionsRequest\x1a5.elephant.collab.v1.ListCollaborativeSessionsResponse\"\x03\x90\x02\x01\x12\x87\x01\n" +
+	"\x17GetCollaborativeSession\x122.elephant.collab.v1.GetCollaborativeSessionRequest\x1a3.elephant.collab.v1.GetCollaborativeSessionResponse\"\x03\x90\x02\x01\x12\x9f\x01\n" +
+	"\x1fListActiveCollaborativeSessions\x12:.elephant.collab.v1.ListActiveCollaborativeSessionsRequest\x1a;.elephant.collab.v1.ListActiveCollaborativeSessionsResponse\"\x03\x90\x02\x01\x12\x99\x01\n" +
+	"\x1dGetCollaborativeStateSnapshot\x128.elephant.collab.v1.GetCollaborativeStateSnapshotRequest\x1a9.elephant.collab.v1.GetCollaborativeStateSnapshotResponse\"\x03\x90\x02\x01\x12\x88\x01\n" +
 	"\x19PurgeCollaborativeSession\x124.elephant.collab.v1.PurgeCollaborativeSessionRequest\x1a5.elephant.collab.v1.PurgeCollaborativeSessionResponse\x12|\n" +
-	"\x15PurgeDocumentSessions\x120.elephant.collab.v1.PurgeDocumentSessionsRequest\x1a1.elephant.collab.v1.PurgeDocumentSessionsResponse\x12p\n" +
-	"\x11GetSessionUpdates\x12,.elephant.collab.v1.GetSessionUpdatesRequest\x1a-.elephant.collab.v1.GetSessionUpdatesResponse\x12{\n" +
-	"\x14StreamSessionUpdates\x12/.elephant.collab.v1.StreamSessionUpdatesRequest\x1a0.elephant.collab.v1.StreamSessionUpdatesResponse0\x01\x12a\n" +
+	"\x15PurgeDocumentSessions\x120.elephant.collab.v1.PurgeDocumentSessionsRequest\x1a1.elephant.collab.v1.PurgeDocumentSessionsResponse\x12u\n" +
+	"\x11GetSessionUpdates\x12,.elephant.collab.v1.GetSessionUpdatesRequest\x1a-.elephant.collab.v1.GetSessionUpdatesResponse\"\x03\x90\x02\x01\x12\x80\x01\n" +
+	"\x14StreamSessionUpdates\x12/.elephant.collab.v1.StreamSessionUpdatesRequest\x1a0.elephant.collab.v1.StreamSessionUpdatesResponse\"\x03\x90\x02\x010\x01\x12a\n" +
 	"\fCreateSketch\x12'.elephant.collab.v1.CreateSketchRequest\x1a(.elephant.collab.v1.CreateSketchResponse\x12j\n" +
 	"\x0fUpdateSketchACL\x12*.elephant.collab.v1.UpdateSketchACLRequest\x1a+.elephant.collab.v1.UpdateSketchACLResponse\x12y\n" +
 	"\x14UpdateSketchMetadata\x12/.elephant.collab.v1.UpdateSketchMetadataRequest\x1a0.elephant.collab.v1.UpdateSketchMetadataResponse\x12d\n" +
-	"\rDiscardSketch\x12(.elephant.collab.v1.DiscardSketchRequest\x1a).elephant.collab.v1.DiscardSketchResponse\x12a\n" +
-	"\fListSketches\x12'.elephant.collab.v1.ListSketchesRequest\x1a(.elephant.collab.v1.ListSketchesResponse\x12X\n" +
-	"\tGetSketch\x12$.elephant.collab.v1.GetSketchRequest\x1a%.elephant.collab.v1.GetSketchResponse\x12a\n" +
-	"\fBulkSnapshot\x12'.elephant.collab.v1.BulkSnapshotRequest\x1a(.elephant.collab.v1.BulkSnapshotResponse\x12\x85\x01\n" +
-	"\x18GetSessionVersionAnchors\x123.elephant.collab.v1.GetSessionVersionAnchorsRequest\x1a4.elephant.collab.v1.GetSessionVersionAnchorsResponse\x12v\n" +
-	"\x13GetDocumentTimeline\x12..elephant.collab.v1.GetDocumentTimelineRequest\x1a/.elephant.collab.v1.GetDocumentTimelineResponse\x12g\n" +
-	"\x0eRegisterMirror\x12).elephant.collab.v1.RegisterMirrorRequest\x1a*.elephant.collab.v1.RegisterMirrorResponse\x12X\n" +
-	"\tGetMirror\x12$.elephant.collab.v1.GetMirrorRequest\x1a%.elephant.collab.v1.GetMirrorResponse\x12g\n" +
-	"\x0eDescribeMirror\x12).elephant.collab.v1.DescribeMirrorRequest\x1a*.elephant.collab.v1.DescribeMirrorResponse\x12^\n" +
-	"\vRenderField\x12&.elephant.collab.v1.RenderFieldRequest\x1a'.elephant.collab.v1.RenderFieldResponse\x12^\n" +
-	"\vStageBlocks\x12&.elephant.collab.v1.StageBlocksRequest\x1a'.elephant.collab.v1.StageBlocksResponseB:Z8github.com/ttab/elephant-api/elephant/collab/v1;collabv1b\x06proto3"
+	"\rDiscardSketch\x12(.elephant.collab.v1.DiscardSketchRequest\x1a).elephant.collab.v1.DiscardSketchResponse\x12f\n" +
+	"\fListSketches\x12'.elephant.collab.v1.ListSketchesRequest\x1a(.elephant.collab.v1.ListSketchesResponse\"\x03\x90\x02\x01\x12]\n" +
+	"\tGetSketch\x12$.elephant.collab.v1.GetSketchRequest\x1a%.elephant.collab.v1.GetSketchResponse\"\x03\x90\x02\x01\x12a\n" +
+	"\fBulkSnapshot\x12'.elephant.collab.v1.BulkSnapshotRequest\x1a(.elephant.collab.v1.BulkSnapshotResponse\x12\x8a\x01\n" +
+	"\x18GetSessionVersionAnchors\x123.elephant.collab.v1.GetSessionVersionAnchorsRequest\x1a4.elephant.collab.v1.GetSessionVersionAnchorsResponse\"\x03\x90\x02\x01\x12{\n" +
+	"\x13GetDocumentTimeline\x12..elephant.collab.v1.GetDocumentTimelineRequest\x1a/.elephant.collab.v1.GetDocumentTimelineResponse\"\x03\x90\x02\x01\x12g\n" +
+	"\x0eRegisterMirror\x12).elephant.collab.v1.RegisterMirrorRequest\x1a*.elephant.collab.v1.RegisterMirrorResponse\x12]\n" +
+	"\tGetMirror\x12$.elephant.collab.v1.GetMirrorRequest\x1a%.elephant.collab.v1.GetMirrorResponse\"\x03\x90\x02\x01\x12l\n" +
+	"\x0eDescribeMirror\x12).elephant.collab.v1.DescribeMirrorRequest\x1a*.elephant.collab.v1.DescribeMirrorResponse\"\x03\x90\x02\x01\x12c\n" +
+	"\vRenderField\x12&.elephant.collab.v1.RenderFieldRequest\x1a'.elephant.collab.v1.RenderFieldResponse\"\x03\x90\x02\x01\x12c\n" +
+	"\vStageBlocks\x12&.elephant.collab.v1.StageBlocksRequest\x1a'.elephant.collab.v1.StageBlocksResponse\"\x03\x90\x02\x01B:Z8github.com/ttab/elephant-api/elephant/collab/v1;collabv1b\x06proto3"
 
 var (
 	file_elephant_collab_v1_service_proto_rawDescOnce sync.Once

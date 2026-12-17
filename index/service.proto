@@ -11,7 +11,9 @@ service Management {
   rpc RegisterCluster(RegisterClusterRequest) returns (RegisterClusterResponse);
   // ListClusters returns a list of clusters together with information about the
   // number of index sets they contain.
-  rpc ListClusters(ListClustersRequest) returns (ListClustersResponse);
+  rpc ListClusters(ListClustersRequest) returns (ListClustersResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
   // DeleteCluster deletes a registered cluster. A cluster cannot be deleted as
   // long as it has associated index sets.
   rpc DeleteCluster(DeleteClusterRequest) returns (DeleteClusterResponse);
@@ -24,20 +26,28 @@ service Management {
   // repository eventlog.
   rpc PartialReindex(PartialReindexRequest) returns (PartialReindexResponse);
   // ListIndexSets lists the available index set, with optional filtering.
-  rpc ListIndexSets(ListIndexSetsRequest) returns (ListIndexSetsResponse);
+  rpc ListIndexSets(ListIndexSetsRequest) returns (ListIndexSetsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
   // SetIndexSetStatus is used to change the status of an index set.
   rpc SetIndexSetStatus(SetIndexSetStatusRequest) returns (SetIndexSetStatusResponse);
 }
 
 service SearchV1 {
   rpc Query(QueryRequestV1) returns (QueryResponseV1);
-  rpc MultiSearch(MultiSearchRequest) returns (MultiSearchResponse);
+  rpc MultiSearch(MultiSearchRequest) returns (MultiSearchResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
   // GetFlatDocument fetches a document directly from the repository and returns
   // it in the flattened representation used for indexing. This bypasses
   // OpenSearch, so the result always reflects the current state of the
   // repository without the eventual consistency of the index.
-  rpc GetFlatDocument(GetFlatDocumentRequest) returns (GetFlatDocumentResponse);
-  rpc GetMappings(GetMappingsRequestV1) returns (GetMappingsResponseV1);
+  rpc GetFlatDocument(GetFlatDocumentRequest) returns (GetFlatDocumentResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  rpc GetMappings(GetMappingsRequestV1) returns (GetMappingsResponseV1) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
   rpc PollSubscription(PollSubscriptionRequest) returns (PollSubscriptionResponse);
   rpc EndSubscription(EndSubscriptionRequest) returns (EndSubscriptionResponse);
 }

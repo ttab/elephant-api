@@ -94,12 +94,14 @@ func NewSettingsClient(httpClient connect.HTTPClient, baseURL string, opts ...co
 			httpClient,
 			baseURL+SettingsGetDocumentProcedure,
 			connect.WithSchema(settingsMethods.ByName("GetDocument")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
 		listDocuments: connect.NewClient[user.ListDocumentsRequest, user.ListDocumentsResponse](
 			httpClient,
 			baseURL+SettingsListDocumentsProcedure,
 			connect.WithSchema(settingsMethods.ByName("ListDocuments")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
 		updateDocument: connect.NewClient[user.UpdateDocumentRequest, user.UpdateDocumentResponse](
@@ -118,6 +120,7 @@ func NewSettingsClient(httpClient connect.HTTPClient, baseURL string, opts ...co
 			httpClient,
 			baseURL+SettingsGetPropertiesProcedure,
 			connect.WithSchema(settingsMethods.ByName("GetProperties")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
 		setProperties: connect.NewClient[user.SetPropertiesRequest, user.SetPropertiesResponse](
@@ -136,6 +139,7 @@ func NewSettingsClient(httpClient connect.HTTPClient, baseURL string, opts ...co
 			httpClient,
 			baseURL+SettingsPollEventLogProcedure,
 			connect.WithSchema(settingsMethods.ByName("PollEventLog")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
 	}
@@ -225,12 +229,14 @@ func NewSettingsHandler(svc SettingsHandler, opts ...connect.HandlerOption) (str
 		SettingsGetDocumentProcedure,
 		svc.GetDocument,
 		connect.WithSchema(settingsMethods.ByName("GetDocument")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
 	settingsListDocumentsHandler := connect.NewUnaryHandler(
 		SettingsListDocumentsProcedure,
 		svc.ListDocuments,
 		connect.WithSchema(settingsMethods.ByName("ListDocuments")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
 	settingsUpdateDocumentHandler := connect.NewUnaryHandler(
@@ -249,6 +255,7 @@ func NewSettingsHandler(svc SettingsHandler, opts ...connect.HandlerOption) (str
 		SettingsGetPropertiesProcedure,
 		svc.GetProperties,
 		connect.WithSchema(settingsMethods.ByName("GetProperties")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
 	settingsSetPropertiesHandler := connect.NewUnaryHandler(
@@ -267,6 +274,7 @@ func NewSettingsHandler(svc SettingsHandler, opts ...connect.HandlerOption) (str
 		SettingsPollEventLogProcedure,
 		svc.PollEventLog,
 		connect.WithSchema(settingsMethods.ByName("PollEventLog")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
 	return "/elephant.user.Settings/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -357,6 +365,7 @@ func NewMessagesClient(httpClient connect.HTTPClient, baseURL string, opts ...co
 			httpClient,
 			baseURL+MessagesPollMessagesProcedure,
 			connect.WithSchema(messagesMethods.ByName("PollMessages")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
 	}
@@ -403,6 +412,7 @@ func NewMessagesHandler(svc MessagesHandler, opts ...connect.HandlerOption) (str
 		MessagesPollMessagesProcedure,
 		svc.PollMessages,
 		connect.WithSchema(messagesMethods.ByName("PollMessages")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
 	return "/elephant.user.Messages/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

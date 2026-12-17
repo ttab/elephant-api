@@ -3998,19 +3998,19 @@ const file_elephant_environment_v1_service_proto_rawDesc = "" +
 	"\bSeverity\x12\x18\n" +
 	"\x14SEVERITY_UNSPECIFIED\x10\x00\x12\x12\n" +
 	"\x0eSEVERITY_ERROR\x10\x01\x12\x14\n" +
-	"\x10SEVERITY_WARNING\x10\x022\xcd\x02\n" +
-	"\x13EnvironmentsService\x12q\n" +
-	"\x0eGetEnvironment\x12..elephant.environment.v1.GetEnvironmentRequest\x1a/.elephant.environment.v1.GetEnvironmentResponse\x12h\n" +
-	"\vGetRevision\x12+.elephant.environment.v1.GetRevisionRequest\x1a,.elephant.environment.v1.GetRevisionResponse\x12Y\n" +
-	"\x06Report\x12&.elephant.environment.v1.ReportRequest\x1a'.elephant.environment.v1.ReportResponse2\x90\b\n" +
+	"\x10SEVERITY_WARNING\x10\x022\xd7\x02\n" +
+	"\x13EnvironmentsService\x12v\n" +
+	"\x0eGetEnvironment\x12..elephant.environment.v1.GetEnvironmentRequest\x1a/.elephant.environment.v1.GetEnvironmentResponse\"\x03\x90\x02\x01\x12m\n" +
+	"\vGetRevision\x12+.elephant.environment.v1.GetRevisionRequest\x1a,.elephant.environment.v1.GetRevisionResponse\"\x03\x90\x02\x01\x12Y\n" +
+	"\x06Report\x12&.elephant.environment.v1.ReportRequest\x1a'.elephant.environment.v1.ReportResponse2\xa4\b\n" +
 	"\x17EnvironmentAdminService\x12z\n" +
-	"\x11UpdateEnvironment\x121.elephant.environment.v1.UpdateEnvironmentRequest\x1a2.elephant.environment.v1.UpdateEnvironmentResponse\x12\x80\x01\n" +
-	"\x13ValidateEnvironment\x123.elephant.environment.v1.ValidateEnvironmentRequest\x1a4.elephant.environment.v1.ValidateEnvironmentResponse\x12n\n" +
-	"\rListRevisions\x12-.elephant.environment.v1.ListRevisionsRequest\x1a..elephant.environment.v1.ListRevisionsResponse\x12\\\n" +
-	"\aResolve\x12'.elephant.environment.v1.ResolveRequest\x1a(.elephant.environment.v1.ResolveResponse\x12\\\n" +
+	"\x11UpdateEnvironment\x121.elephant.environment.v1.UpdateEnvironmentRequest\x1a2.elephant.environment.v1.UpdateEnvironmentResponse\x12\x85\x01\n" +
+	"\x13ValidateEnvironment\x123.elephant.environment.v1.ValidateEnvironmentRequest\x1a4.elephant.environment.v1.ValidateEnvironmentResponse\"\x03\x90\x02\x01\x12s\n" +
+	"\rListRevisions\x12-.elephant.environment.v1.ListRevisionsRequest\x1a..elephant.environment.v1.ListRevisionsResponse\"\x03\x90\x02\x01\x12a\n" +
+	"\aResolve\x12'.elephant.environment.v1.ResolveRequest\x1a(.elephant.environment.v1.ResolveResponse\"\x03\x90\x02\x01\x12\\\n" +
 	"\aRestore\x12'.elephant.environment.v1.RestoreRequest\x1a(.elephant.environment.v1.RestoreResponse\x12t\n" +
-	"\x0fAbandonRevision\x12/.elephant.environment.v1.AbandonRevisionRequest\x1a0.elephant.environment.v1.AbandonRevisionResponse\x12q\n" +
-	"\x0eListPublishers\x12..elephant.environment.v1.ListPublishersRequest\x1a/.elephant.environment.v1.ListPublishersResponse\x12k\n" +
+	"\x0fAbandonRevision\x12/.elephant.environment.v1.AbandonRevisionRequest\x1a0.elephant.environment.v1.AbandonRevisionResponse\x12v\n" +
+	"\x0eListPublishers\x12..elephant.environment.v1.ListPublishersRequest\x1a/.elephant.environment.v1.ListPublishersResponse\"\x03\x90\x02\x01\x12k\n" +
 	"\fAddPublisher\x12,.elephant.environment.v1.AddPublisherRequest\x1a-.elephant.environment.v1.AddPublisherResponse\x12t\n" +
 	"\x0fRemovePublisher\x12/.elephant.environment.v1.RemovePublisherRequest\x1a0.elephant.environment.v1.RemovePublisherResponseBDZBgithub.com/ttab/elephant-api/elephant/environment/v1;environmentv1b\x06proto3"
 

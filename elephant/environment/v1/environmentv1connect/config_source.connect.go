@@ -173,6 +173,7 @@ func NewConfigSourceServiceClient(httpClient connect.HTTPClient, baseURL string,
 			httpClient,
 			baseURL+ConfigSourceServiceGetConfigSourceProcedure,
 			connect.WithSchema(configSourceServiceMethods.ByName("GetConfigSource")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
 		registerConfigSource: connect.NewClient[v1.RegisterConfigSourceRequest, v1.RegisterConfigSourceResponse](
@@ -209,18 +210,21 @@ func NewConfigSourceServiceClient(httpClient connect.HTTPClient, baseURL string,
 			httpClient,
 			baseURL+ConfigSourceServiceGetPlanProcedure,
 			connect.WithSchema(configSourceServiceMethods.ByName("GetPlan")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
 		listPlans: connect.NewClient[v1.ListPlansRequest, v1.ListPlansResponse](
 			httpClient,
 			baseURL+ConfigSourceServiceListPlansProcedure,
 			connect.WithSchema(configSourceServiceMethods.ByName("ListPlans")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
 		planBranch: connect.NewClient[v1.PlanBranchRequest, v1.PlanBranchResponse](
 			httpClient,
 			baseURL+ConfigSourceServicePlanBranchProcedure,
 			connect.WithSchema(configSourceServiceMethods.ByName("PlanBranch")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
 		applyPlan: connect.NewClient[v1.ApplyPlanRequest, v1.ApplyPlanResponse](
@@ -233,12 +237,14 @@ func NewConfigSourceServiceClient(httpClient connect.HTTPClient, baseURL string,
 			httpClient,
 			baseURL+ConfigSourceServiceGetApplyProcedure,
 			connect.WithSchema(configSourceServiceMethods.ByName("GetApply")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
 		listApplies: connect.NewClient[v1.ListAppliesRequest, v1.ListAppliesResponse](
 			httpClient,
 			baseURL+ConfigSourceServiceListAppliesProcedure,
 			connect.WithSchema(configSourceServiceMethods.ByName("ListApplies")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
 	}
@@ -417,6 +423,7 @@ func NewConfigSourceServiceHandler(svc ConfigSourceServiceHandler, opts ...conne
 		ConfigSourceServiceGetConfigSourceProcedure,
 		svc.GetConfigSource,
 		connect.WithSchema(configSourceServiceMethods.ByName("GetConfigSource")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
 	configSourceServiceRegisterConfigSourceHandler := connect.NewUnaryHandler(
@@ -453,18 +460,21 @@ func NewConfigSourceServiceHandler(svc ConfigSourceServiceHandler, opts ...conne
 		ConfigSourceServiceGetPlanProcedure,
 		svc.GetPlan,
 		connect.WithSchema(configSourceServiceMethods.ByName("GetPlan")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
 	configSourceServiceListPlansHandler := connect.NewUnaryHandler(
 		ConfigSourceServiceListPlansProcedure,
 		svc.ListPlans,
 		connect.WithSchema(configSourceServiceMethods.ByName("ListPlans")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
 	configSourceServicePlanBranchHandler := connect.NewUnaryHandler(
 		ConfigSourceServicePlanBranchProcedure,
 		svc.PlanBranch,
 		connect.WithSchema(configSourceServiceMethods.ByName("PlanBranch")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
 	configSourceServiceApplyPlanHandler := connect.NewUnaryHandler(
@@ -477,12 +487,14 @@ func NewConfigSourceServiceHandler(svc ConfigSourceServiceHandler, opts ...conne
 		ConfigSourceServiceGetApplyProcedure,
 		svc.GetApply,
 		connect.WithSchema(configSourceServiceMethods.ByName("GetApply")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
 	configSourceServiceListAppliesHandler := connect.NewUnaryHandler(
 		ConfigSourceServiceListAppliesProcedure,
 		svc.ListApplies,
 		connect.WithSchema(configSourceServiceMethods.ByName("ListApplies")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
 	return "/elephant.environment.v1.ConfigSourceService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

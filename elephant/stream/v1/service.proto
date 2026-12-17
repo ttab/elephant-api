@@ -34,7 +34,9 @@ service ControlService {
 
   // GetEvent returns an event's current state. Allowed to the callers that
   // may read the event, see EventAccess.
-  rpc GetEvent(GetEventRequest) returns (GetEventResponse);
+  rpc GetEvent(GetEventRequest) returns (GetEventResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
 
   // ListEvents lists the events of a planning document, or of one
   // assignment of it, newest first, in pages. It lists only the events the
@@ -45,7 +47,9 @@ service ControlService {
   // read it, and lists only its assignment when it names one; stream_admin
   // lists every event. There is no listing of the events shared with a
   // caller across planning documents.
-  rpc ListEvents(ListEventsRequest) returns (ListEventsResponse);
+  rpc ListEvents(ListEventsRequest) returns (ListEventsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
 
   // WatchEvents follows the listing of a planning document, or of one
   // assignment of it. The first message holds every event ListEvents would
@@ -64,7 +68,9 @@ service ControlService {
   // and replace what is held with the new first message. The progress of an
   // event's post-event jobs is not part of Event and isn't followed here,
   // see PlaybackService.GetEventFiles.
-  rpc WatchEvents(WatchEventsRequest) returns (stream WatchEventsResponse);
+  rpc WatchEvents(WatchEventsRequest) returns (stream WatchEventsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
 
   // FinishEvent ends an event explicitly. A live event moves to finalising
   // and its post-event jobs are queued; an event that never went live is
@@ -258,7 +264,9 @@ service ControlService {
   // for anyone else; everyone else who may see the event gets the redacted
   // stretches alone, from Event.redacted and the transcript's
   // placeholders.
-  rpc ListRedactions(ListRedactionsRequest) returns (ListRedactionsResponse);
+  rpc ListRedactions(ListRedactionsRequest) returns (ListRedactionsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
 }
 
 // Redaction hides a stretch of an event from everyone but its owner, the

@@ -309,6 +309,7 @@ func NewTranscriptServiceClient(httpClient connect.HTTPClient, baseURL string, o
 			httpClient,
 			baseURL+TranscriptServiceGetRunProgressProcedure,
 			connect.WithSchema(transcriptServiceMethods.ByName("GetRunProgress")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
 		commitWords: connect.NewClient[v1.CommitWordsRequest, v1.CommitWordsResponse](
@@ -339,18 +340,21 @@ func NewTranscriptServiceClient(httpClient connect.HTTPClient, baseURL string, o
 			httpClient,
 			baseURL+TranscriptServiceStreamTranscriptProcedure,
 			connect.WithSchema(transcriptServiceMethods.ByName("StreamTranscript")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
 		getTranscript: connect.NewClient[v1.GetTranscriptRequest, v1.GetTranscriptResponse](
 			httpClient,
 			baseURL+TranscriptServiceGetTranscriptProcedure,
 			connect.WithSchema(transcriptServiceMethods.ByName("GetTranscript")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
 		getTranscriptStatus: connect.NewClient[v1.GetTranscriptStatusRequest, v1.GetTranscriptStatusResponse](
 			httpClient,
 			baseURL+TranscriptServiceGetTranscriptStatusProcedure,
 			connect.WithSchema(transcriptServiceMethods.ByName("GetTranscriptStatus")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
 		correctWords: connect.NewClient[v1.CorrectWordsRequest, v1.CorrectWordsResponse](
@@ -453,6 +457,7 @@ func NewTranscriptServiceClient(httpClient connect.HTTPClient, baseURL string, o
 			httpClient,
 			baseURL+TranscriptServiceListBookmarksProcedure,
 			connect.WithSchema(transcriptServiceMethods.ByName("ListBookmarks")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
 		removeBookmark: connect.NewClient[v1.RemoveBookmarkRequest, v1.RemoveBookmarkResponse](
@@ -829,6 +834,7 @@ func NewTranscriptServiceHandler(svc TranscriptServiceHandler, opts ...connect.H
 		TranscriptServiceGetRunProgressProcedure,
 		svc.GetRunProgress,
 		connect.WithSchema(transcriptServiceMethods.ByName("GetRunProgress")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
 	transcriptServiceCommitWordsHandler := connect.NewUnaryHandler(
@@ -859,18 +865,21 @@ func NewTranscriptServiceHandler(svc TranscriptServiceHandler, opts ...connect.H
 		TranscriptServiceStreamTranscriptProcedure,
 		svc.StreamTranscript,
 		connect.WithSchema(transcriptServiceMethods.ByName("StreamTranscript")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
 	transcriptServiceGetTranscriptHandler := connect.NewUnaryHandler(
 		TranscriptServiceGetTranscriptProcedure,
 		svc.GetTranscript,
 		connect.WithSchema(transcriptServiceMethods.ByName("GetTranscript")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
 	transcriptServiceGetTranscriptStatusHandler := connect.NewUnaryHandler(
 		TranscriptServiceGetTranscriptStatusProcedure,
 		svc.GetTranscriptStatus,
 		connect.WithSchema(transcriptServiceMethods.ByName("GetTranscriptStatus")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
 	transcriptServiceCorrectWordsHandler := connect.NewUnaryHandler(
@@ -973,6 +982,7 @@ func NewTranscriptServiceHandler(svc TranscriptServiceHandler, opts ...connect.H
 		TranscriptServiceListBookmarksProcedure,
 		svc.ListBookmarks,
 		connect.WithSchema(transcriptServiceMethods.ByName("ListBookmarks")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
 	transcriptServiceRemoveBookmarkHandler := connect.NewUnaryHandler(

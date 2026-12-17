@@ -72,7 +72,9 @@ service CollaborationService {
   // Auth: any authenticated caller may inspect a service-managed
   // doc or their own user-scoped doc. Inspecting another user's
   // user-scoped doc requires the doc_admin scope.
-  rpc InspectNamedDocument(InspectNamedDocumentRequest) returns (InspectNamedDocumentResponse);
+  rpc InspectNamedDocument(InspectNamedDocumentRequest) returns (InspectNamedDocumentResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
 
   // InspectDocument returns the current live collaborative state of a
   // repository document, materialized as JSON by walking the Yjs tree
@@ -90,7 +92,9 @@ service CollaborationService {
   //
   // Auth: collab_admin scope OR repository 'w' on doc_id — the same
   // gate as GetCollaborativeStateSnapshot.
-  rpc InspectDocument(InspectDocumentRequest) returns (InspectDocumentResponse);
+  rpc InspectDocument(InspectDocumentRequest) returns (InspectDocumentResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
 
   // ResetCollaborativeState force-evicts the current session for
   // a doc and forces subscribers back to the canonical repository
@@ -132,7 +136,9 @@ service CollaborationService {
   // Auth: collab_admin scope OR repository `w` on doc_id (the
   // same gate Subscribe uses — "if you can participate, you can
   // see what happened in past sessions on this doc").
-  rpc ListCollaborativeSessions(ListCollaborativeSessionsRequest) returns (ListCollaborativeSessionsResponse);
+  rpc ListCollaborativeSessions(ListCollaborativeSessionsRequest) returns (ListCollaborativeSessionsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
 
   // GetCollaborativeSession returns the full metadata for a single
   // session by ID: the session row plus the repository versions
@@ -141,7 +147,9 @@ service CollaborationService {
   // Auth: collab_admin scope OR repository `w` on the session's
   // doc_id. The session row is resolved before the auth check;
   // unknown session_id returns NotFound to any authenticated caller.
-  rpc GetCollaborativeSession(GetCollaborativeSessionRequest) returns (GetCollaborativeSessionResponse);
+  rpc GetCollaborativeSession(GetCollaborativeSessionRequest) returns (GetCollaborativeSessionResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
 
   // ListActiveCollaborativeSessions returns currently-active
   // sessions (closed_at IS NULL). Optional doc_id narrows the
@@ -151,7 +159,9 @@ service CollaborationService {
   // doc_id. Without doc_id (fleet-wide listing) collab_admin is
   // required — there's no per-doc anchor for the replay-aligned
   // check.
-  rpc ListActiveCollaborativeSessions(ListActiveCollaborativeSessionsRequest) returns (ListActiveCollaborativeSessionsResponse);
+  rpc ListActiveCollaborativeSessions(ListActiveCollaborativeSessionsRequest) returns (ListActiveCollaborativeSessionsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
 
   // GetCollaborativeStateSnapshot returns a union of "everything the
   // collab service currently knows about doc X" — the doc's active
@@ -171,7 +181,9 @@ service CollaborationService {
   // repository `w` on doc_id. Named-doc IDs (__presence__,
   // __user:…) require collab_admin since they don't route through
   // a repository ACL.
-  rpc GetCollaborativeStateSnapshot(GetCollaborativeStateSnapshotRequest) returns (GetCollaborativeStateSnapshotResponse);
+  rpc GetCollaborativeStateSnapshot(GetCollaborativeStateSnapshotRequest) returns (GetCollaborativeStateSnapshotResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
 
   // PurgeCollaborativeSession permanently deletes the S3 content
   // (manifest.json, updates/*.bin, closed.json) for a single
@@ -210,7 +222,9 @@ service CollaborationService {
   // Auth: collab_admin scope OR repository `w` on the session's
   // doc_id (resolved by loading the session row before the auth
   // check).
-  rpc GetSessionUpdates(GetSessionUpdatesRequest) returns (GetSessionUpdatesResponse);
+  rpc GetSessionUpdates(GetSessionUpdatesRequest) returns (GetSessionUpdatesResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
 
   // StreamSessionUpdates streams the session's archived update log
   // from the caller's cursor to the most recent archive checkpoint,
@@ -229,7 +243,9 @@ service CollaborationService {
   //
   // Auth: collab_admin scope OR repository `w` on the session's
   // doc_id, the same gate as GetSessionUpdates.
-  rpc StreamSessionUpdates(StreamSessionUpdatesRequest) returns (stream StreamSessionUpdatesResponse);
+  rpc StreamSessionUpdates(StreamSessionUpdatesRequest) returns (stream StreamSessionUpdatesResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
 
   // CreateSketch creates a new document sketch: a collaborative
   // document that exists before its underlying repository document
@@ -275,7 +291,9 @@ service CollaborationService {
   // `w` on by someone else.
   //
   // Auth: authenticated; results are ACL-filtered server-side.
-  rpc ListSketches(ListSketchesRequest) returns (ListSketchesResponse);
+  rpc ListSketches(ListSketchesRequest) returns (ListSketchesResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
 
   // GetSketch returns a sketch's summary and its last saved content.
   // The document is the last materialised copy of the collaborative
@@ -285,7 +303,9 @@ service CollaborationService {
   // takes no lock and leaves updated_at untouched.
   //
   // Auth: `r` or `w` on the sketch's ACL, OR collab_admin scope.
-  rpc GetSketch(GetSketchRequest) returns (GetSketchResponse);
+  rpc GetSketch(GetSketchRequest) returns (GetSketchResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
 
   // BulkSnapshot mirrors the repository's BulkUpdate: a list of
   // SnapshotRequests forwarded as a single repository.BulkUpdate
@@ -308,7 +328,9 @@ service CollaborationService {
   // existed have an empty redis_id; the response carries them as-is
   // so callers can render the version pill at session start and not
   // at the precise scrubber moment.
-  rpc GetSessionVersionAnchors(GetSessionVersionAnchorsRequest) returns (GetSessionVersionAnchorsResponse);
+  rpc GetSessionVersionAnchors(GetSessionVersionAnchorsRequest) returns (GetSessionVersionAnchorsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
 
   // GetDocumentTimeline returns a merged, chronologically-ordered
   // (newest-first) timeline of repository versions and collaborative
@@ -323,7 +345,9 @@ service CollaborationService {
   // the other doc-scoped replay RPCs). The inner Documents.GetHistory
   // call is forwarded with the caller's bearer for defence-in-depth
   // — the repository re-checks reachability on its side.
-  rpc GetDocumentTimeline(GetDocumentTimelineRequest) returns (GetDocumentTimelineResponse);
+  rpc GetDocumentTimeline(GetDocumentTimelineRequest) returns (GetDocumentTimelineResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
 
   // Mirror modules. A mirror module is an editor application's
   // reflect compiled to WebAssembly: a WASI preview 1 command that
@@ -379,7 +403,9 @@ service CollaborationService {
   // registered for the id.
   //
   // Auth: collab_mirror scope OR collab_admin scope.
-  rpc GetMirror(GetMirrorRequest) returns (GetMirrorResponse);
+  rpc GetMirror(GetMirrorRequest) returns (GetMirrorResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
 
   // DescribeMirror returns what the module registered for an
   // application id declares: every application it serves with the
@@ -392,7 +418,9 @@ service CollaborationService {
   // written as. NotFound when no module is registered for the id.
   //
   // Auth: doc_read scope OR doc_admin scope.
-  rpc DescribeMirror(DescribeMirrorRequest) returns (DescribeMirrorResponse);
+  rpc DescribeMirror(DescribeMirrorRequest) returns (DescribeMirrorResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
 
   // RenderField renders one staged field of the live document
   // through the module registered for app_id: the blocks the field
@@ -416,7 +444,9 @@ service CollaborationService {
   //
   // Auth: repository `r` on doc_id. Rendering is a read of the live
   // document, the same access an observer subscribe needs.
-  rpc RenderField(RenderFieldRequest) returns (RenderFieldResponse);
+  rpc RenderField(RenderFieldRequest) returns (RenderFieldResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
 
   // StageBlocks returns the staging delta for new blocks: what a
   // peer inserts into app_id's field to add them, built by the
@@ -436,7 +466,9 @@ service CollaborationService {
   //
   // Auth: doc_read scope OR doc_admin scope. It reads and writes no
   // document.
-  rpc StageBlocks(StageBlocksRequest) returns (StageBlocksResponse);
+  rpc StageBlocks(StageBlocksRequest) returns (StageBlocksResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
 }
 
 message BeginPublishRequest {

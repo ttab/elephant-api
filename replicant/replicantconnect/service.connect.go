@@ -110,12 +110,14 @@ func NewReplicationClient(httpClient connect.HTTPClient, baseURL string, opts ..
 			httpClient,
 			baseURL+ReplicationGetTargetStateProcedure,
 			connect.WithSchema(replicationMethods.ByName("GetTargetState")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
 		listTargets: connect.NewClient[replicant.ListTargetsRequest, replicant.ListTargetsResponse](
 			httpClient,
 			baseURL+ReplicationListTargetsProcedure,
 			connect.WithSchema(replicationMethods.ByName("ListTargets")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
 	}
@@ -215,12 +217,14 @@ func NewReplicationHandler(svc ReplicationHandler, opts ...connect.HandlerOption
 		ReplicationGetTargetStateProcedure,
 		svc.GetTargetState,
 		connect.WithSchema(replicationMethods.ByName("GetTargetState")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
 	replicationListTargetsHandler := connect.NewUnaryHandler(
 		ReplicationListTargetsProcedure,
 		svc.ListTargets,
 		connect.WithSchema(replicationMethods.ByName("ListTargets")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
 	return "/elephant.replicant.Replication/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

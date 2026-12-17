@@ -193,9 +193,9 @@ const file_elephant_stream_v1_audio_proto_rawDesc = "" +
 	"\x15duration_microseconds\x18\x03 \x01(\x03R\x14durationMicroseconds\x12$\n" +
 	"\rdiscontinuity\x18\x04 \x01(\bR\rdiscontinuity\x12!\n" +
 	"\finit_segment\x18\x05 \x01(\fR\vinitSegment\x12\x18\n" +
-	"\asegment\x18\x06 \x01(\fR\asegment2p\n" +
-	"\fAudioService\x12`\n" +
-	"\vStreamAudio\x12&.elephant.stream.v1.StreamAudioRequest\x1a'.elephant.stream.v1.StreamAudioResponse0\x01B:Z8github.com/ttab/elephant-api/elephant/stream/v1;streamv1b\x06proto3"
+	"\asegment\x18\x06 \x01(\fR\asegment2u\n" +
+	"\fAudioService\x12e\n" +
+	"\vStreamAudio\x12&.elephant.stream.v1.StreamAudioRequest\x1a'.elephant.stream.v1.StreamAudioResponse\"\x03\x90\x02\x010\x01B:Z8github.com/ttab/elephant-api/elephant/stream/v1;streamv1b\x06proto3"
 
 var (
 	file_elephant_stream_v1_audio_proto_rawDescOnce sync.Once

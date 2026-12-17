@@ -1805,12 +1805,12 @@ const file_elephant_stream_v1_playback_proto_rawDesc = "" +
 	"\x1fPOST_EVENT_JOB_STATE_PROCESSING\x10\x02\x12\x1d\n" +
 	"\x19POST_EVENT_JOB_STATE_DONE\x10\x03\x12\x1f\n" +
 	"\x1bPOST_EVENT_JOB_STATE_FAILED\x10\x04\x12#\n" +
-	"\x1fPOST_EVENT_JOB_STATE_SUPERSEDED\x10\x052\x93\x05\n" +
+	"\x1fPOST_EVENT_JOB_STATE_SUPERSEDED\x10\x052\x9d\x05\n" +
 	"\x0fPlaybackService\x12j\n" +
 	"\x0fGetPlaybackURLs\x12*.elephant.stream.v1.GetPlaybackURLsRequest\x1a+.elephant.stream.v1.GetPlaybackURLsResponse\x12j\n" +
-	"\x0fGetDownloadURLs\x12*.elephant.stream.v1.GetDownloadURLsRequest\x1a+.elephant.stream.v1.GetDownloadURLsResponse\x12s\n" +
-	"\x12GetLatestThumbnail\x12-.elephant.stream.v1.GetLatestThumbnailRequest\x1a..elephant.stream.v1.GetLatestThumbnailResponse\x12g\n" +
-	"\x0eListThumbnails\x12).elephant.stream.v1.ListThumbnailsRequest\x1a*.elephant.stream.v1.ListThumbnailsResponse\x12d\n" +
+	"\x0fGetDownloadURLs\x12*.elephant.stream.v1.GetDownloadURLsRequest\x1a+.elephant.stream.v1.GetDownloadURLsResponse\x12x\n" +
+	"\x12GetLatestThumbnail\x12-.elephant.stream.v1.GetLatestThumbnailRequest\x1a..elephant.stream.v1.GetLatestThumbnailResponse\"\x03\x90\x02\x01\x12l\n" +
+	"\x0eListThumbnails\x12).elephant.stream.v1.ListThumbnailsRequest\x1a*.elephant.stream.v1.ListThumbnailsResponse\"\x03\x90\x02\x01\x12d\n" +
 	"\rGetEventFiles\x12(.elephant.stream.v1.GetEventFilesRequest\x1a).elephant.stream.v1.GetEventFilesResponse\x12d\n" +
 	"\rGetMasterURLs\x12(.elephant.stream.v1.GetMasterURLsRequest\x1a).elephant.stream.v1.GetMasterURLsResponseB:Z8github.com/ttab/elephant-api/elephant/stream/v1;streamv1b\x06proto3"
 

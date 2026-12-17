@@ -119,6 +119,7 @@ func NewManagementClient(httpClient connect.HTTPClient, baseURL string, opts ...
 			httpClient,
 			baseURL+ManagementListClustersProcedure,
 			connect.WithSchema(managementMethods.ByName("ListClusters")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
 		deleteCluster: connect.NewClient[index.DeleteClusterRequest, index.DeleteClusterResponse](
@@ -149,6 +150,7 @@ func NewManagementClient(httpClient connect.HTTPClient, baseURL string, opts ...
 			httpClient,
 			baseURL+ManagementListIndexSetsProcedure,
 			connect.WithSchema(managementMethods.ByName("ListIndexSets")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
 		setIndexSetStatus: connect.NewClient[index.SetIndexSetStatusRequest, index.SetIndexSetStatusResponse](
@@ -253,6 +255,7 @@ func NewManagementHandler(svc ManagementHandler, opts ...connect.HandlerOption) 
 		ManagementListClustersProcedure,
 		svc.ListClusters,
 		connect.WithSchema(managementMethods.ByName("ListClusters")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
 	managementDeleteClusterHandler := connect.NewUnaryHandler(
@@ -283,6 +286,7 @@ func NewManagementHandler(svc ManagementHandler, opts ...connect.HandlerOption) 
 		ManagementListIndexSetsProcedure,
 		svc.ListIndexSets,
 		connect.WithSchema(managementMethods.ByName("ListIndexSets")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
 	managementSetIndexSetStatusHandler := connect.NewUnaryHandler(
@@ -385,18 +389,21 @@ func NewSearchV1Client(httpClient connect.HTTPClient, baseURL string, opts ...co
 			httpClient,
 			baseURL+SearchV1MultiSearchProcedure,
 			connect.WithSchema(searchV1Methods.ByName("MultiSearch")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
 		getFlatDocument: connect.NewClient[index.GetFlatDocumentRequest, index.GetFlatDocumentResponse](
 			httpClient,
 			baseURL+SearchV1GetFlatDocumentProcedure,
 			connect.WithSchema(searchV1Methods.ByName("GetFlatDocument")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
 		getMappings: connect.NewClient[index.GetMappingsRequestV1, index.GetMappingsResponseV1](
 			httpClient,
 			baseURL+SearchV1GetMappingsProcedure,
 			connect.WithSchema(searchV1Methods.ByName("GetMappings")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
 		pollSubscription: connect.NewClient[index.PollSubscriptionRequest, index.PollSubscriptionResponse](
@@ -485,18 +492,21 @@ func NewSearchV1Handler(svc SearchV1Handler, opts ...connect.HandlerOption) (str
 		SearchV1MultiSearchProcedure,
 		svc.MultiSearch,
 		connect.WithSchema(searchV1Methods.ByName("MultiSearch")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
 	searchV1GetFlatDocumentHandler := connect.NewUnaryHandler(
 		SearchV1GetFlatDocumentProcedure,
 		svc.GetFlatDocument,
 		connect.WithSchema(searchV1Methods.ByName("GetFlatDocument")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
 	searchV1GetMappingsHandler := connect.NewUnaryHandler(
 		SearchV1GetMappingsProcedure,
 		svc.GetMappings,
 		connect.WithSchema(searchV1Methods.ByName("GetMappings")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
 	searchV1PollSubscriptionHandler := connect.NewUnaryHandler(

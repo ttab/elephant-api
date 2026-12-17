@@ -29,7 +29,9 @@ service NotificationsService {
 
   // Lists the caller's rows across all its keys, newest first, paged on
   // created, key and id.
-  rpc ListNotifications(ListNotificationsRequest) returns (ListNotificationsResponse);
+  rpc ListNotifications(ListNotificationsRequest) returns (ListNotificationsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
 
   // Subscribes a user to documents, so that events about them become rows
   // under the user's key. Subscribing another user needs write permission on
@@ -47,7 +49,9 @@ service NotificationsService {
   // Lists a user's live subscriptions. Listing another user's needs the
   // `doc_admin` scope; otherwise the request is refused with
   // permission_denied.
-  rpc ListSubscriptions(ListSubscriptionsRequest) returns (ListSubscriptionsResponse);
+  rpc ListSubscriptions(ListSubscriptionsRequest) returns (ListSubscriptionsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
 
   // Records an event about a document. Without a recipient the service
   // writes a row under the key of every live subscription that matches the
@@ -292,11 +296,15 @@ service InboxService {
 
   // Gets a message by id. Answers not_found unless the message is
   // addressed to the caller, the caller's org or one of the caller's units.
-  rpc GetMessage(GetMessageRequest) returns (GetMessageResponse);
+  rpc GetMessage(GetMessageRequest) returns (GetMessageResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
 
   // Lists the messages addressed to the caller, the caller's org and the
   // caller's units, newest first. Messages the caller hid are omitted.
-  rpc ListMessages(ListMessagesRequest) returns (ListMessagesResponse);
+  rpc ListMessages(ListMessagesRequest) returns (ListMessagesResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
 
   // Sets the caller's own read state for a message by id. Answers
   // not_found as GetMessage does.
@@ -407,13 +415,21 @@ service ConfigurationService {
   rpc ActivateConfigGeneration(ActivateConfigGenerationRequest) returns (ActivateConfigGenerationResponse);
   // Gets the currently active config generation. Supports long-polling
   // for generation changes.
-  rpc GetActiveConfigGeneration(GetActiveConfigGenerationRequest) returns (GetActiveConfigGenerationResponse);
+  rpc GetActiveConfigGeneration(GetActiveConfigGenerationRequest) returns (GetActiveConfigGenerationResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
   // Lists registered config generations, newest first.
-  rpc ListConfigGenerations(ListConfigGenerationsRequest) returns (ListConfigGenerationsResponse);
+  rpc ListConfigGenerations(ListConfigGenerationsRequest) returns (ListConfigGenerationsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
   // Gets a stored schema.
-  rpc GetSchema(GetSchemaRequest) returns (GetSchemaResponse);
+  rpc GetSchema(GetSchemaRequest) returns (GetSchemaResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
   // Lists the deprecation statuses.
-  rpc GetDeprecations(GetDeprecationsRequest) returns (GetDeprecationsResponse);
+  rpc GetDeprecations(GetDeprecationsRequest) returns (GetDeprecationsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
   // Creates or updates a deprecation status.
   rpc UpdateDeprecation(UpdateDeprecationRequest) returns (UpdateDeprecationResponse);
 }
@@ -596,10 +612,14 @@ service CommentsService {
   // `doc_admin` scope. The comment stays in its thread without its payload.
   rpc DeleteComment(DeleteCommentRequest) returns (DeleteCommentResponse);
   // Gets a thread with its comments, oldest first.
-  rpc GetThread(GetThreadRequest) returns (GetThreadResponse);
+  rpc GetThread(GetThreadRequest) returns (GetThreadResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
   // Lists the threads on a document, most recently updated first, each
   // with its comments.
-  rpc ListThreads(ListThreadsRequest) returns (ListThreadsResponse);
+  rpc ListThreads(ListThreadsRequest) returns (ListThreadsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
   // Marks a thread as resolved. A comment posted to a resolved thread
   // reopens it.
   rpc ResolveThread(ResolveThreadRequest) returns (ResolveThreadResponse);
@@ -608,7 +628,9 @@ service CommentsService {
   // Lists the comments that mention the caller, newest first, as
   // references without payloads. Use GetThread to read them, which checks
   // that the caller may read the document.
-  rpc ListMentions(ListMentionsRequest) returns (ListMentionsResponse);
+  rpc ListMentions(ListMentionsRequest) returns (ListMentionsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
 }
 
 // CommentThread is a thread of comments on a document.

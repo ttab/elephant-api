@@ -4305,38 +4305,38 @@ const file_elephant_user_v1_service_proto_rawDesc = "" +
 	"\x19SCHEMA_USAGE_DISTRIBUTION\x10\x02\x12\x19\n" +
 	"\x15SCHEMA_USAGE_SETTINGS\x10\x03\x12\x16\n" +
 	"\x12SCHEMA_USAGE_INBOX\x10\x04\x12\x19\n" +
-	"\x15SCHEMA_USAGE_COMMENTS\x10\x052\xc0\x04\n" +
+	"\x15SCHEMA_USAGE_COMMENTS\x10\x052\xca\x04\n" +
 	"\x14NotificationsService\x12M\n" +
-	"\x06Stream\x12\x1f.elephant.user.v1.StreamRequest\x1a .elephant.user.v1.StreamResponse0\x01\x12l\n" +
-	"\x11ListNotifications\x12*.elephant.user.v1.ListNotificationsRequest\x1a+.elephant.user.v1.ListNotificationsResponse\x12T\n" +
+	"\x06Stream\x12\x1f.elephant.user.v1.StreamRequest\x1a .elephant.user.v1.StreamResponse0\x01\x12q\n" +
+	"\x11ListNotifications\x12*.elephant.user.v1.ListNotificationsRequest\x1a+.elephant.user.v1.ListNotificationsResponse\"\x03\x90\x02\x01\x12T\n" +
 	"\tSubscribe\x12\".elephant.user.v1.SubscribeRequest\x1a#.elephant.user.v1.SubscribeResponse\x12Z\n" +
-	"\vUnsubscribe\x12$.elephant.user.v1.UnsubscribeRequest\x1a%.elephant.user.v1.UnsubscribeResponse\x12l\n" +
-	"\x11ListSubscriptions\x12*.elephant.user.v1.ListSubscriptionsRequest\x1a+.elephant.user.v1.ListSubscriptionsResponse\x12K\n" +
-	"\x06Ingest\x12\x1f.elephant.user.v1.IngestRequest\x1a .elephant.user.v1.IngestResponse2\xdd\x03\n" +
+	"\vUnsubscribe\x12$.elephant.user.v1.UnsubscribeRequest\x1a%.elephant.user.v1.UnsubscribeResponse\x12q\n" +
+	"\x11ListSubscriptions\x12*.elephant.user.v1.ListSubscriptionsRequest\x1a+.elephant.user.v1.ListSubscriptionsResponse\"\x03\x90\x02\x01\x12K\n" +
+	"\x06Ingest\x12\x1f.elephant.user.v1.IngestRequest\x1a .elephant.user.v1.IngestResponse2\xe7\x03\n" +
 	"\fInboxService\x12Z\n" +
-	"\vSendMessage\x12$.elephant.user.v1.SendMessageRequest\x1a%.elephant.user.v1.SendMessageResponse\x12W\n" +
+	"\vSendMessage\x12$.elephant.user.v1.SendMessageRequest\x1a%.elephant.user.v1.SendMessageResponse\x12\\\n" +
 	"\n" +
-	"GetMessage\x12#.elephant.user.v1.GetMessageRequest\x1a$.elephant.user.v1.GetMessageResponse\x12]\n" +
-	"\fListMessages\x12%.elephant.user.v1.ListMessagesRequest\x1a&.elephant.user.v1.ListMessagesResponse\x12]\n" +
+	"GetMessage\x12#.elephant.user.v1.GetMessageRequest\x1a$.elephant.user.v1.GetMessageResponse\"\x03\x90\x02\x01\x12b\n" +
+	"\fListMessages\x12%.elephant.user.v1.ListMessagesRequest\x1a&.elephant.user.v1.ListMessagesResponse\"\x03\x90\x02\x01\x12]\n" +
 	"\fSetReadState\x12%.elephant.user.v1.SetReadStateRequest\x1a&.elephant.user.v1.SetReadStateResponse\x12Z\n" +
-	"\vHideMessage\x12$.elephant.user.v1.HideMessageRequest\x1a%.elephant.user.v1.HideMessageResponse2\xcb\x06\n" +
+	"\vHideMessage\x12$.elephant.user.v1.HideMessageRequest\x1a%.elephant.user.v1.HideMessageResponse2\xdf\x06\n" +
 	"\x14ConfigurationService\x12\x81\x01\n" +
 	"\x18RegisterConfigGeneration\x121.elephant.user.v1.RegisterConfigGenerationRequest\x1a2.elephant.user.v1.RegisterConfigGenerationResponse\x12\x81\x01\n" +
-	"\x18ActivateConfigGeneration\x121.elephant.user.v1.ActivateConfigGenerationRequest\x1a2.elephant.user.v1.ActivateConfigGenerationResponse\x12\x84\x01\n" +
-	"\x19GetActiveConfigGeneration\x122.elephant.user.v1.GetActiveConfigGenerationRequest\x1a3.elephant.user.v1.GetActiveConfigGenerationResponse\x12x\n" +
-	"\x15ListConfigGenerations\x12..elephant.user.v1.ListConfigGenerationsRequest\x1a/.elephant.user.v1.ListConfigGenerationsResponse\x12T\n" +
-	"\tGetSchema\x12\".elephant.user.v1.GetSchemaRequest\x1a#.elephant.user.v1.GetSchemaResponse\x12f\n" +
-	"\x0fGetDeprecations\x12(.elephant.user.v1.GetDeprecationsRequest\x1a).elephant.user.v1.GetDeprecationsResponse\x12l\n" +
-	"\x11UpdateDeprecation\x12*.elephant.user.v1.UpdateDeprecationRequest\x1a+.elephant.user.v1.UpdateDeprecationResponse2\x89\x06\n" +
+	"\x18ActivateConfigGeneration\x121.elephant.user.v1.ActivateConfigGenerationRequest\x1a2.elephant.user.v1.ActivateConfigGenerationResponse\x12\x89\x01\n" +
+	"\x19GetActiveConfigGeneration\x122.elephant.user.v1.GetActiveConfigGenerationRequest\x1a3.elephant.user.v1.GetActiveConfigGenerationResponse\"\x03\x90\x02\x01\x12}\n" +
+	"\x15ListConfigGenerations\x12..elephant.user.v1.ListConfigGenerationsRequest\x1a/.elephant.user.v1.ListConfigGenerationsResponse\"\x03\x90\x02\x01\x12Y\n" +
+	"\tGetSchema\x12\".elephant.user.v1.GetSchemaRequest\x1a#.elephant.user.v1.GetSchemaResponse\"\x03\x90\x02\x01\x12k\n" +
+	"\x0fGetDeprecations\x12(.elephant.user.v1.GetDeprecationsRequest\x1a).elephant.user.v1.GetDeprecationsResponse\"\x03\x90\x02\x01\x12l\n" +
+	"\x11UpdateDeprecation\x12*.elephant.user.v1.UpdateDeprecationRequest\x1a+.elephant.user.v1.UpdateDeprecationResponse2\x98\x06\n" +
 	"\x0fCommentsService\x12`\n" +
 	"\rCreateComment\x12&.elephant.user.v1.CreateCommentRequest\x1a'.elephant.user.v1.CreateCommentResponse\x12`\n" +
 	"\rUpdateComment\x12&.elephant.user.v1.UpdateCommentRequest\x1a'.elephant.user.v1.UpdateCommentResponse\x12`\n" +
-	"\rDeleteComment\x12&.elephant.user.v1.DeleteCommentRequest\x1a'.elephant.user.v1.DeleteCommentResponse\x12T\n" +
-	"\tGetThread\x12\".elephant.user.v1.GetThreadRequest\x1a#.elephant.user.v1.GetThreadResponse\x12Z\n" +
-	"\vListThreads\x12$.elephant.user.v1.ListThreadsRequest\x1a%.elephant.user.v1.ListThreadsResponse\x12`\n" +
+	"\rDeleteComment\x12&.elephant.user.v1.DeleteCommentRequest\x1a'.elephant.user.v1.DeleteCommentResponse\x12Y\n" +
+	"\tGetThread\x12\".elephant.user.v1.GetThreadRequest\x1a#.elephant.user.v1.GetThreadResponse\"\x03\x90\x02\x01\x12_\n" +
+	"\vListThreads\x12$.elephant.user.v1.ListThreadsRequest\x1a%.elephant.user.v1.ListThreadsResponse\"\x03\x90\x02\x01\x12`\n" +
 	"\rResolveThread\x12&.elephant.user.v1.ResolveThreadRequest\x1a'.elephant.user.v1.ResolveThreadResponse\x12]\n" +
-	"\fReopenThread\x12%.elephant.user.v1.ReopenThreadRequest\x1a&.elephant.user.v1.ReopenThreadResponse\x12]\n" +
-	"\fListMentions\x12%.elephant.user.v1.ListMentionsRequest\x1a&.elephant.user.v1.ListMentionsResponseB6Z4github.com/ttab/elephant-api/elephant/user/v1;userv1b\x06proto3"
+	"\fReopenThread\x12%.elephant.user.v1.ReopenThreadRequest\x1a&.elephant.user.v1.ReopenThreadResponse\x12b\n" +
+	"\fListMentions\x12%.elephant.user.v1.ListMentionsRequest\x1a&.elephant.user.v1.ListMentionsResponse\"\x03\x90\x02\x01B6Z4github.com/ttab/elephant-api/elephant/user/v1;userv1b\x06proto3"
 
 var (
 	file_elephant_user_v1_service_proto_rawDescOnce sync.Once
