@@ -4,6 +4,10 @@ Everything from v0.25.0 onwards is documented here; earlier releases are not
 reconstructed. The entries are derived from the release tags, and the linked
 pull requests hold the detail.
 
+## [v0.35.3] - 2026-12-17
+
+- Dependency upgrades: mage to v0.17.2. (#108)
+
 ## [v0.35.2] - 2026-12-16
 
 - Stream: `ControlService` gains `WatchEvents`, a server stream that follows
