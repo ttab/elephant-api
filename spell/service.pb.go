@@ -2459,22 +2459,22 @@ const file_spell_service_proto_rawDesc = "" +
 	"\x11LEVEL_UNSPECIFIED\x10\x00\x12\x0f\n" +
 	"\vLEVEL_ERROR\x10\x01\x12\x14\n" +
 	"\x10LEVEL_SUGGESTION\x10\x02\x12\x10\n" +
-	"\fLEVEL_ENTITY\x10\x032\xa2\x01\n" +
-	"\x05Check\x12A\n" +
-	"\x04Text\x12\x1b.elephant.spell.TextRequest\x1a\x1c.elephant.spell.TextResponse\x12V\n" +
-	"\vSuggestions\x12\".elephant.spell.SuggestionsRequest\x1a#.elephant.spell.SuggestionsResponse2\xe9\x05\n" +
-	"\fDictionaries\x12k\n" +
-	"\x12SupportedLanguages\x12).elephant.spell.SupportedLanguagesRequest\x1a*.elephant.spell.SupportedLanguagesResponse\x12e\n" +
-	"\x10ListDictionaries\x12'.elephant.spell.ListDictionariesRequest\x1a(.elephant.spell.ListDictionariesResponse\x12V\n" +
-	"\vListEntries\x12\".elephant.spell.ListEntriesRequest\x1a#.elephant.spell.ListEntriesResponse\x12M\n" +
-	"\bGetEntry\x12\x1f.elephant.spell.GetEntryRequest\x1a .elephant.spell.GetEntryResponse\x12M\n" +
+	"\fLEVEL_ENTITY\x10\x032\xac\x01\n" +
+	"\x05Check\x12F\n" +
+	"\x04Text\x12\x1b.elephant.spell.TextRequest\x1a\x1c.elephant.spell.TextResponse\"\x03\x90\x02\x01\x12[\n" +
+	"\vSuggestions\x12\".elephant.spell.SuggestionsRequest\x1a#.elephant.spell.SuggestionsResponse\"\x03\x90\x02\x012\xfd\x05\n" +
+	"\fDictionaries\x12p\n" +
+	"\x12SupportedLanguages\x12).elephant.spell.SupportedLanguagesRequest\x1a*.elephant.spell.SupportedLanguagesResponse\"\x03\x90\x02\x01\x12j\n" +
+	"\x10ListDictionaries\x12'.elephant.spell.ListDictionariesRequest\x1a(.elephant.spell.ListDictionariesResponse\"\x03\x90\x02\x01\x12[\n" +
+	"\vListEntries\x12\".elephant.spell.ListEntriesRequest\x1a#.elephant.spell.ListEntriesResponse\"\x03\x90\x02\x01\x12R\n" +
+	"\bGetEntry\x12\x1f.elephant.spell.GetEntryRequest\x1a .elephant.spell.GetEntryResponse\"\x03\x90\x02\x01\x12M\n" +
 	"\bSetEntry\x12\x1f.elephant.spell.SetEntryRequest\x1a .elephant.spell.SetEntryResponse\x12_\n" +
 	"\x0eSetEntryStatus\x12%.elephant.spell.SetEntryStatusRequest\x1a&.elephant.spell.SetEntryStatusResponse\x12V\n" +
 	"\vDeleteEntry\x12\".elephant.spell.DeleteEntryRequest\x1a#.elephant.spell.DeleteEntryResponse\x12V\n" +
-	"\vRenameEntry\x12\".elephant.spell.RenameEntryRequest\x1a#.elephant.spell.RenameEntryResponse2\xa4\x03\n" +
-	"\x05Rules\x12P\n" +
-	"\tListRules\x12 .elephant.spell.ListRulesRequest\x1a!.elephant.spell.ListRulesResponse\x12J\n" +
-	"\aGetRule\x12\x1e.elephant.spell.GetRuleRequest\x1a\x1f.elephant.spell.GetRuleResponse\x12J\n" +
+	"\vRenameEntry\x12\".elephant.spell.RenameEntryRequest\x1a#.elephant.spell.RenameEntryResponse2\xae\x03\n" +
+	"\x05Rules\x12U\n" +
+	"\tListRules\x12 .elephant.spell.ListRulesRequest\x1a!.elephant.spell.ListRulesResponse\"\x03\x90\x02\x01\x12O\n" +
+	"\aGetRule\x12\x1e.elephant.spell.GetRuleRequest\x1a\x1f.elephant.spell.GetRuleResponse\"\x03\x90\x02\x01\x12J\n" +
 	"\aSetRule\x12\x1e.elephant.spell.SetRuleRequest\x1a\x1f.elephant.spell.SetRuleResponse\x12\\\n" +
 	"\rSetRuleStatus\x12$.elephant.spell.SetRuleStatusRequest\x1a%.elephant.spell.SetRuleStatusResponse\x12S\n" +
 	"\n" +

@@ -38,7 +38,9 @@ service AudioService {
   // without any, fails with failed_precondition. A StreamAudio call that fails
   // or is cut off resumes with from set to the last message's program-date-time
   // plus its duration.
-  rpc StreamAudio(StreamAudioRequest) returns (stream StreamAudioResponse);
+  rpc StreamAudio(StreamAudioRequest) returns (stream StreamAudioResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
 }
 
 message StreamAudioRequest {

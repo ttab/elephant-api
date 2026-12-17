@@ -345,18 +345,21 @@ func NewControlServiceClient(httpClient connect.HTTPClient, baseURL string, opts
 			httpClient,
 			baseURL+ControlServiceGetEventProcedure,
 			connect.WithSchema(controlServiceMethods.ByName("GetEvent")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
 		listEvents: connect.NewClient[v1.ListEventsRequest, v1.ListEventsResponse](
 			httpClient,
 			baseURL+ControlServiceListEventsProcedure,
 			connect.WithSchema(controlServiceMethods.ByName("ListEvents")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
 		watchEvents: connect.NewClient[v1.WatchEventsRequest, v1.WatchEventsResponse](
 			httpClient,
 			baseURL+ControlServiceWatchEventsProcedure,
 			connect.WithSchema(controlServiceMethods.ByName("WatchEvents")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
 		finishEvent: connect.NewClient[v1.FinishEventRequest, v1.FinishEventResponse](
@@ -435,6 +438,7 @@ func NewControlServiceClient(httpClient connect.HTTPClient, baseURL string, opts
 			httpClient,
 			baseURL+ControlServiceListRedactionsProcedure,
 			connect.WithSchema(controlServiceMethods.ByName("ListRedactions")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
 	}
@@ -803,18 +807,21 @@ func NewControlServiceHandler(svc ControlServiceHandler, opts ...connect.Handler
 		ControlServiceGetEventProcedure,
 		svc.GetEvent,
 		connect.WithSchema(controlServiceMethods.ByName("GetEvent")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
 	controlServiceListEventsHandler := connect.NewUnaryHandler(
 		ControlServiceListEventsProcedure,
 		svc.ListEvents,
 		connect.WithSchema(controlServiceMethods.ByName("ListEvents")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
 	controlServiceWatchEventsHandler := connect.NewServerStreamHandler(
 		ControlServiceWatchEventsProcedure,
 		svc.WatchEvents,
 		connect.WithSchema(controlServiceMethods.ByName("WatchEvents")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
 	controlServiceFinishEventHandler := connect.NewUnaryHandler(
@@ -893,6 +900,7 @@ func NewControlServiceHandler(svc ControlServiceHandler, opts ...connect.Handler
 		ControlServiceListRedactionsProcedure,
 		svc.ListRedactions,
 		connect.WithSchema(controlServiceMethods.ByName("ListRedactions")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
 	return "/elephant.stream.v1.ControlService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

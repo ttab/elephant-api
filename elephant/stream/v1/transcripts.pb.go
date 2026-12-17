@@ -5785,22 +5785,22 @@ const file_elephant_stream_v1_transcripts_proto_rawDesc = "" +
 	"\x11ParagraphEditKind\x12#\n" +
 	"\x1fPARAGRAPH_EDIT_KIND_UNSPECIFIED\x10\x00\x12\x1d\n" +
 	"\x19PARAGRAPH_EDIT_KIND_SPLIT\x10\x01\x12\x1d\n" +
-	"\x19PARAGRAPH_EDIT_KIND_MERGE\x10\x022\xdb\x18\n" +
+	"\x19PARAGRAPH_EDIT_KIND_MERGE\x10\x022\xf4\x18\n" +
 	"\x11TranscriptService\x12U\n" +
 	"\bClaimJob\x12#.elephant.stream.v1.ClaimJobRequest\x1a$.elephant.stream.v1.ClaimJobResponse\x12[\n" +
 	"\n" +
 	"RenewLease\x12%.elephant.stream.v1.RenewLeaseRequest\x1a&.elephant.stream.v1.RenewLeaseResponse\x12[\n" +
 	"\n" +
 	"ReleaseJob\x12%.elephant.stream.v1.ReleaseJobRequest\x1a&.elephant.stream.v1.ReleaseJobResponse\x12U\n" +
-	"\bStartRun\x12#.elephant.stream.v1.StartRunRequest\x1a$.elephant.stream.v1.StartRunResponse\x12g\n" +
-	"\x0eGetRunProgress\x12).elephant.stream.v1.GetRunProgressRequest\x1a*.elephant.stream.v1.GetRunProgressResponse\x12^\n" +
+	"\bStartRun\x12#.elephant.stream.v1.StartRunRequest\x1a$.elephant.stream.v1.StartRunResponse\x12l\n" +
+	"\x0eGetRunProgress\x12).elephant.stream.v1.GetRunProgressRequest\x1a*.elephant.stream.v1.GetRunProgressResponse\"\x03\x90\x02\x01\x12^\n" +
 	"\vCommitWords\x12&.elephant.stream.v1.CommitWordsRequest\x1a'.elephant.stream.v1.CommitWordsResponse\x12j\n" +
 	"\x0fPutSpeakerSpans\x12*.elephant.stream.v1.PutSpeakerSpansRequest\x1a+.elephant.stream.v1.PutSpeakerSpansResponse\x12j\n" +
 	"\x0fPutAttributions\x12*.elephant.stream.v1.PutAttributionsRequest\x1a+.elephant.stream.v1.PutAttributionsResponse\x12^\n" +
-	"\vCompleteRun\x12&.elephant.stream.v1.CompleteRunRequest\x1a'.elephant.stream.v1.CompleteRunResponse\x12o\n" +
-	"\x10StreamTranscript\x12+.elephant.stream.v1.StreamTranscriptRequest\x1a,.elephant.stream.v1.StreamTranscriptResponse0\x01\x12d\n" +
-	"\rGetTranscript\x12(.elephant.stream.v1.GetTranscriptRequest\x1a).elephant.stream.v1.GetTranscriptResponse\x12v\n" +
-	"\x13GetTranscriptStatus\x12..elephant.stream.v1.GetTranscriptStatusRequest\x1a/.elephant.stream.v1.GetTranscriptStatusResponse\x12a\n" +
+	"\vCompleteRun\x12&.elephant.stream.v1.CompleteRunRequest\x1a'.elephant.stream.v1.CompleteRunResponse\x12t\n" +
+	"\x10StreamTranscript\x12+.elephant.stream.v1.StreamTranscriptRequest\x1a,.elephant.stream.v1.StreamTranscriptResponse\"\x03\x90\x02\x010\x01\x12i\n" +
+	"\rGetTranscript\x12(.elephant.stream.v1.GetTranscriptRequest\x1a).elephant.stream.v1.GetTranscriptResponse\"\x03\x90\x02\x01\x12{\n" +
+	"\x13GetTranscriptStatus\x12..elephant.stream.v1.GetTranscriptStatusRequest\x1a/.elephant.stream.v1.GetTranscriptStatusResponse\"\x03\x90\x02\x01\x12a\n" +
 	"\fCorrectWords\x12'.elephant.stream.v1.CorrectWordsRequest\x1a(.elephant.stream.v1.CorrectWordsResponse\x12m\n" +
 	"\x10RevertCorrection\x12+.elephant.stream.v1.RevertCorrectionRequest\x1a,.elephant.stream.v1.RevertCorrectionResponse\x12j\n" +
 	"\x0fReassignSpeaker\x12*.elephant.stream.v1.ReassignSpeakerRequest\x1a+.elephant.stream.v1.ReassignSpeakerResponse\x12\x88\x01\n" +
@@ -5817,8 +5817,8 @@ const file_elephant_stream_v1_transcripts_proto_rawDesc = "" +
 	"\rMarkProofread\x12(.elephant.stream.v1.MarkProofreadRequest\x1a).elephant.stream.v1.MarkProofreadResponse\x12j\n" +
 	"\x0fRevertProofread\x12*.elephant.stream.v1.RevertProofreadRequest\x1a+.elephant.stream.v1.RevertProofreadResponse\x12|\n" +
 	"\x15SetSpeakerInterviewer\x120.elephant.stream.v1.SetSpeakerInterviewerRequest\x1a1.elephant.stream.v1.SetSpeakerInterviewerResponse\x12^\n" +
-	"\vAddBookmark\x12&.elephant.stream.v1.AddBookmarkRequest\x1a'.elephant.stream.v1.AddBookmarkResponse\x12d\n" +
-	"\rListBookmarks\x12(.elephant.stream.v1.ListBookmarksRequest\x1a).elephant.stream.v1.ListBookmarksResponse\x12g\n" +
+	"\vAddBookmark\x12&.elephant.stream.v1.AddBookmarkRequest\x1a'.elephant.stream.v1.AddBookmarkResponse\x12i\n" +
+	"\rListBookmarks\x12(.elephant.stream.v1.ListBookmarksRequest\x1a).elephant.stream.v1.ListBookmarksResponse\"\x03\x90\x02\x01\x12g\n" +
 	"\x0eRemoveBookmark\x12).elephant.stream.v1.RemoveBookmarkRequest\x1a*.elephant.stream.v1.RemoveBookmarkResponseB:Z8github.com/ttab/elephant-api/elephant/stream/v1;streamv1b\x06proto3"
 
 var (

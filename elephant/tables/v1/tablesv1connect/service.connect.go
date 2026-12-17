@@ -594,6 +594,7 @@ func NewDatabasesServiceClient(httpClient connect.HTTPClient, baseURL string, op
 			httpClient,
 			baseURL+DatabasesServiceGetDatabaseProcedure,
 			connect.WithSchema(databasesServiceMethods.ByName("GetDatabase")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
 		fork: connect.NewClient[v1.ForkRequest, v1.ForkResponse](
@@ -612,6 +613,7 @@ func NewDatabasesServiceClient(httpClient connect.HTTPClient, baseURL string, op
 			httpClient,
 			baseURL+DatabasesServiceHistoryProcedure,
 			connect.WithSchema(databasesServiceMethods.ByName("History")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
 		recoverDatabase: connect.NewClient[v1.RecoverDatabaseRequest, v1.RecoverDatabaseResponse](
@@ -905,6 +907,7 @@ func NewDatabasesServiceHandler(svc DatabasesServiceHandler, opts ...connect.Han
 		DatabasesServiceGetDatabaseProcedure,
 		svc.GetDatabase,
 		connect.WithSchema(databasesServiceMethods.ByName("GetDatabase")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
 	databasesServiceForkHandler := connect.NewUnaryHandler(
@@ -923,6 +926,7 @@ func NewDatabasesServiceHandler(svc DatabasesServiceHandler, opts ...connect.Han
 		DatabasesServiceHistoryProcedure,
 		svc.History,
 		connect.WithSchema(databasesServiceMethods.ByName("History")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
 	databasesServiceRecoverDatabaseHandler := connect.NewUnaryHandler(
@@ -1148,6 +1152,7 @@ func NewSchemaServiceClient(httpClient connect.HTTPClient, baseURL string, opts 
 			httpClient,
 			baseURL+SchemaServiceDescribeProcedure,
 			connect.WithSchema(schemaServiceMethods.ByName("Describe")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
 		updateNamespace: connect.NewClient[v1.UpdateNamespaceRequest, v1.UpdateNamespaceResponse](
@@ -1449,6 +1454,7 @@ func NewSchemaServiceHandler(svc SchemaServiceHandler, opts ...connect.HandlerOp
 		SchemaServiceDescribeProcedure,
 		svc.Describe,
 		connect.WithSchema(schemaServiceMethods.ByName("Describe")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
 	schemaServiceUpdateNamespaceHandler := connect.NewUnaryHandler(
@@ -1803,6 +1809,7 @@ func NewDataServiceClient(httpClient connect.HTTPClient, baseURL string, opts ..
 			httpClient,
 			baseURL+DataServiceListProcedure,
 			connect.WithSchema(dataServiceMethods.ByName("List")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
 		mutate: connect.NewClient[v1.MutateRequest, v1.MutateResponse](
@@ -1821,12 +1828,14 @@ func NewDataServiceClient(httpClient connect.HTTPClient, baseURL string, opts ..
 			httpClient,
 			baseURL+DataServiceQueryProcedure,
 			connect.WithSchema(dataServiceMethods.ByName("Query")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
 		changes: connect.NewClient[v1.ChangesRequest, v1.ChangesResponse](
 			httpClient,
 			baseURL+DataServiceChangesProcedure,
 			connect.WithSchema(dataServiceMethods.ByName("Changes")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
 		watch: connect.NewClient[v1.WatchRequest, v1.WatchResponse](
@@ -1851,12 +1860,14 @@ func NewDataServiceClient(httpClient connect.HTTPClient, baseURL string, opts ..
 			httpClient,
 			baseURL+DataServiceListSuggestionsProcedure,
 			connect.WithSchema(dataServiceMethods.ByName("ListSuggestions")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
 		summarize: connect.NewClient[v1.SummarizeRequest, v1.SummarizeResponse](
 			httpClient,
 			baseURL+DataServiceSummarizeProcedure,
 			connect.WithSchema(dataServiceMethods.ByName("Summarize")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
 		updatePresence: connect.NewClient[v1.UpdatePresenceRequest, v1.UpdatePresenceResponse](
@@ -2125,6 +2136,7 @@ func NewDataServiceHandler(svc DataServiceHandler, opts ...connect.HandlerOption
 		DataServiceListProcedure,
 		svc.List,
 		connect.WithSchema(dataServiceMethods.ByName("List")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
 	dataServiceMutateHandler := connect.NewUnaryHandler(
@@ -2143,12 +2155,14 @@ func NewDataServiceHandler(svc DataServiceHandler, opts ...connect.HandlerOption
 		DataServiceQueryProcedure,
 		svc.Query,
 		connect.WithSchema(dataServiceMethods.ByName("Query")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
 	dataServiceChangesHandler := connect.NewUnaryHandler(
 		DataServiceChangesProcedure,
 		svc.Changes,
 		connect.WithSchema(dataServiceMethods.ByName("Changes")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
 	dataServiceWatchHandler := connect.NewServerStreamHandler(
@@ -2173,12 +2187,14 @@ func NewDataServiceHandler(svc DataServiceHandler, opts ...connect.HandlerOption
 		DataServiceListSuggestionsProcedure,
 		svc.ListSuggestions,
 		connect.WithSchema(dataServiceMethods.ByName("ListSuggestions")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
 	dataServiceSummarizeHandler := connect.NewUnaryHandler(
 		DataServiceSummarizeProcedure,
 		svc.Summarize,
 		connect.WithSchema(dataServiceMethods.ByName("Summarize")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
 	dataServiceUpdatePresenceHandler := connect.NewUnaryHandler(
@@ -2336,6 +2352,7 @@ func NewSnapshotsServiceClient(httpClient connect.HTTPClient, baseURL string, op
 			httpClient,
 			baseURL+SnapshotsServiceListSnapshotsProcedure,
 			connect.WithSchema(snapshotsServiceMethods.ByName("ListSnapshots")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
 		publish: connect.NewClient[v1.PublishRequest, v1.PublishResponse](
@@ -2455,6 +2472,7 @@ func NewSnapshotsServiceHandler(svc SnapshotsServiceHandler, opts ...connect.Han
 		SnapshotsServiceListSnapshotsProcedure,
 		svc.ListSnapshots,
 		connect.WithSchema(snapshotsServiceMethods.ByName("ListSnapshots")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
 	snapshotsServicePublishHandler := connect.NewUnaryHandler(
@@ -2570,6 +2588,7 @@ func NewImportsServiceClient(httpClient connect.HTTPClient, baseURL string, opts
 			httpClient,
 			baseURL+ImportsServiceAnalyzeProcedure,
 			connect.WithSchema(importsServiceMethods.ByName("Analyze")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
 		apply: connect.NewClient[v1.ApplyRequest, v1.ApplyResponse](
@@ -2582,6 +2601,7 @@ func NewImportsServiceClient(httpClient connect.HTTPClient, baseURL string, opts
 			httpClient,
 			baseURL+ImportsServiceGetJobProcedure,
 			connect.WithSchema(importsServiceMethods.ByName("GetJob")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
 	}
@@ -2671,6 +2691,7 @@ func NewImportsServiceHandler(svc ImportsServiceHandler, opts ...connect.Handler
 		ImportsServiceAnalyzeProcedure,
 		svc.Analyze,
 		connect.WithSchema(importsServiceMethods.ByName("Analyze")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
 	importsServiceApplyHandler := connect.NewUnaryHandler(
@@ -2683,6 +2704,7 @@ func NewImportsServiceHandler(svc ImportsServiceHandler, opts ...connect.Handler
 		ImportsServiceGetJobProcedure,
 		svc.GetJob,
 		connect.WithSchema(importsServiceMethods.ByName("GetJob")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
 	return "/elephant.tables.v1.ImportsService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -2794,6 +2816,7 @@ func NewEventsServiceClient(httpClient connect.HTTPClient, baseURL string, opts 
 			httpClient,
 			baseURL+EventsServiceWatchEventsProcedure,
 			connect.WithSchema(eventsServiceMethods.ByName("WatchEvents")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
 	}
@@ -2879,6 +2902,7 @@ func NewEventsServiceHandler(svc EventsServiceHandler, opts ...connect.HandlerOp
 		EventsServiceWatchEventsProcedure,
 		svc.WatchEvents,
 		connect.WithSchema(eventsServiceMethods.ByName("WatchEvents")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
 	return "/elephant.tables.v1.EventsService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -2965,6 +2989,7 @@ func NewAdminServiceClient(httpClient connect.HTTPClient, baseURL string, opts .
 			httpClient,
 			baseURL+AdminServiceListOutOfSyncProcedure,
 			connect.WithSchema(adminServiceMethods.ByName("ListOutOfSync")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
 		reconcile: connect.NewClient[v1.ReconcileRequest, v1.ReconcileResponse](
@@ -2977,6 +3002,7 @@ func NewAdminServiceClient(httpClient connect.HTTPClient, baseURL string, opts .
 			httpClient,
 			baseURL+AdminServiceGetLimitsProcedure,
 			connect.WithSchema(adminServiceMethods.ByName("GetLimits")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
 		updateLimits: connect.NewClient[v1.UpdateLimitsRequest, v1.UpdateLimitsResponse](
@@ -3079,6 +3105,7 @@ func NewAdminServiceHandler(svc AdminServiceHandler, opts ...connect.HandlerOpti
 		AdminServiceListOutOfSyncProcedure,
 		svc.ListOutOfSync,
 		connect.WithSchema(adminServiceMethods.ByName("ListOutOfSync")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
 	adminServiceReconcileHandler := connect.NewUnaryHandler(
@@ -3091,6 +3118,7 @@ func NewAdminServiceHandler(svc AdminServiceHandler, opts ...connect.HandlerOpti
 		AdminServiceGetLimitsProcedure,
 		svc.GetLimits,
 		connect.WithSchema(adminServiceMethods.ByName("GetLimits")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
 	adminServiceUpdateLimitsHandler := connect.NewUnaryHandler(

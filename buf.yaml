@@ -59,10 +59,29 @@ breaking:
     - FILE
   # Covers the comments and configuration services leaving user/service.proto
   # for elephant/user/v1/service.proto. Removed in the next change.
+  #
+  # RPC_SAME_IDEMPOTENCY_LEVEL covers marking the read-only methods
+  # NO_SIDE_EFFECTS, which only lets a Connect handler also accept a unary
+  # call over HTTP GET. Removed in the next change.
   ignore_only:
     ENUM_NO_DELETE:
       - user/service.proto
     MESSAGE_NO_DELETE:
+      - user/service.proto
+    RPC_SAME_IDEMPOTENCY_LEVEL:
+      - elephant/collab/v1/service.proto
+      - elephant/environment/v1/config_source.proto
+      - elephant/environment/v1/service.proto
+      - elephant/stream/v1/audio.proto
+      - elephant/stream/v1/playback.proto
+      - elephant/stream/v1/service.proto
+      - elephant/stream/v1/transcripts.proto
+      - elephant/tables/v1/service.proto
+      - elephant/user/v1/service.proto
+      - index/service.proto
+      - replicant/service.proto
+      - repository/service.proto
+      - spell/service.proto
       - user/service.proto
     SERVICE_NO_DELETE:
       - user/service.proto

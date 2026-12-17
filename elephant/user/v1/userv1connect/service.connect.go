@@ -176,6 +176,7 @@ func NewNotificationsServiceClient(httpClient connect.HTTPClient, baseURL string
 			httpClient,
 			baseURL+NotificationsServiceListNotificationsProcedure,
 			connect.WithSchema(notificationsServiceMethods.ByName("ListNotifications")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
 		subscribe: connect.NewClient[v1.SubscribeRequest, v1.SubscribeResponse](
@@ -194,6 +195,7 @@ func NewNotificationsServiceClient(httpClient connect.HTTPClient, baseURL string
 			httpClient,
 			baseURL+NotificationsServiceListSubscriptionsProcedure,
 			connect.WithSchema(notificationsServiceMethods.ByName("ListSubscriptions")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
 		ingest: connect.NewClient[v1.IngestRequest, v1.IngestResponse](
@@ -300,6 +302,7 @@ func NewNotificationsServiceHandler(svc NotificationsServiceHandler, opts ...con
 		NotificationsServiceListNotificationsProcedure,
 		svc.ListNotifications,
 		connect.WithSchema(notificationsServiceMethods.ByName("ListNotifications")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
 	notificationsServiceSubscribeHandler := connect.NewUnaryHandler(
@@ -318,6 +321,7 @@ func NewNotificationsServiceHandler(svc NotificationsServiceHandler, opts ...con
 		NotificationsServiceListSubscriptionsProcedure,
 		svc.ListSubscriptions,
 		connect.WithSchema(notificationsServiceMethods.ByName("ListSubscriptions")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
 	notificationsServiceIngestHandler := connect.NewUnaryHandler(
@@ -413,12 +417,14 @@ func NewInboxServiceClient(httpClient connect.HTTPClient, baseURL string, opts .
 			httpClient,
 			baseURL+InboxServiceGetMessageProcedure,
 			connect.WithSchema(inboxServiceMethods.ByName("GetMessage")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
 		listMessages: connect.NewClient[v1.ListMessagesRequest, v1.ListMessagesResponse](
 			httpClient,
 			baseURL+InboxServiceListMessagesProcedure,
 			connect.WithSchema(inboxServiceMethods.ByName("ListMessages")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
 		setReadState: connect.NewClient[v1.SetReadStateRequest, v1.SetReadStateResponse](
@@ -506,12 +512,14 @@ func NewInboxServiceHandler(svc InboxServiceHandler, opts ...connect.HandlerOpti
 		InboxServiceGetMessageProcedure,
 		svc.GetMessage,
 		connect.WithSchema(inboxServiceMethods.ByName("GetMessage")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
 	inboxServiceListMessagesHandler := connect.NewUnaryHandler(
 		InboxServiceListMessagesProcedure,
 		svc.ListMessages,
 		connect.WithSchema(inboxServiceMethods.ByName("ListMessages")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
 	inboxServiceSetReadStateHandler := connect.NewUnaryHandler(
@@ -618,24 +626,28 @@ func NewConfigurationServiceClient(httpClient connect.HTTPClient, baseURL string
 			httpClient,
 			baseURL+ConfigurationServiceGetActiveConfigGenerationProcedure,
 			connect.WithSchema(configurationServiceMethods.ByName("GetActiveConfigGeneration")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
 		listConfigGenerations: connect.NewClient[v1.ListConfigGenerationsRequest, v1.ListConfigGenerationsResponse](
 			httpClient,
 			baseURL+ConfigurationServiceListConfigGenerationsProcedure,
 			connect.WithSchema(configurationServiceMethods.ByName("ListConfigGenerations")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
 		getSchema: connect.NewClient[v1.GetSchemaRequest, v1.GetSchemaResponse](
 			httpClient,
 			baseURL+ConfigurationServiceGetSchemaProcedure,
 			connect.WithSchema(configurationServiceMethods.ByName("GetSchema")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
 		getDeprecations: connect.NewClient[v1.GetDeprecationsRequest, v1.GetDeprecationsResponse](
 			httpClient,
 			baseURL+ConfigurationServiceGetDeprecationsProcedure,
 			connect.WithSchema(configurationServiceMethods.ByName("GetDeprecations")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
 		updateDeprecation: connect.NewClient[v1.UpdateDeprecationRequest, v1.UpdateDeprecationResponse](
@@ -741,24 +753,28 @@ func NewConfigurationServiceHandler(svc ConfigurationServiceHandler, opts ...con
 		ConfigurationServiceGetActiveConfigGenerationProcedure,
 		svc.GetActiveConfigGeneration,
 		connect.WithSchema(configurationServiceMethods.ByName("GetActiveConfigGeneration")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
 	configurationServiceListConfigGenerationsHandler := connect.NewUnaryHandler(
 		ConfigurationServiceListConfigGenerationsProcedure,
 		svc.ListConfigGenerations,
 		connect.WithSchema(configurationServiceMethods.ByName("ListConfigGenerations")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
 	configurationServiceGetSchemaHandler := connect.NewUnaryHandler(
 		ConfigurationServiceGetSchemaProcedure,
 		svc.GetSchema,
 		connect.WithSchema(configurationServiceMethods.ByName("GetSchema")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
 	configurationServiceGetDeprecationsHandler := connect.NewUnaryHandler(
 		ConfigurationServiceGetDeprecationsProcedure,
 		svc.GetDeprecations,
 		connect.WithSchema(configurationServiceMethods.ByName("GetDeprecations")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
 	configurationServiceUpdateDeprecationHandler := connect.NewUnaryHandler(
@@ -885,12 +901,14 @@ func NewCommentsServiceClient(httpClient connect.HTTPClient, baseURL string, opt
 			httpClient,
 			baseURL+CommentsServiceGetThreadProcedure,
 			connect.WithSchema(commentsServiceMethods.ByName("GetThread")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
 		listThreads: connect.NewClient[v1.ListThreadsRequest, v1.ListThreadsResponse](
 			httpClient,
 			baseURL+CommentsServiceListThreadsProcedure,
 			connect.WithSchema(commentsServiceMethods.ByName("ListThreads")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
 		resolveThread: connect.NewClient[v1.ResolveThreadRequest, v1.ResolveThreadResponse](
@@ -909,6 +927,7 @@ func NewCommentsServiceClient(httpClient connect.HTTPClient, baseURL string, opt
 			httpClient,
 			baseURL+CommentsServiceListMentionsProcedure,
 			connect.WithSchema(commentsServiceMethods.ByName("ListMentions")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
 	}
@@ -1027,12 +1046,14 @@ func NewCommentsServiceHandler(svc CommentsServiceHandler, opts ...connect.Handl
 		CommentsServiceGetThreadProcedure,
 		svc.GetThread,
 		connect.WithSchema(commentsServiceMethods.ByName("GetThread")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
 	commentsServiceListThreadsHandler := connect.NewUnaryHandler(
 		CommentsServiceListThreadsProcedure,
 		svc.ListThreads,
 		connect.WithSchema(commentsServiceMethods.ByName("ListThreads")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
 	commentsServiceResolveThreadHandler := connect.NewUnaryHandler(
@@ -1051,6 +1072,7 @@ func NewCommentsServiceHandler(svc CommentsServiceHandler, opts ...connect.Handl
 		CommentsServiceListMentionsProcedure,
 		svc.ListMentions,
 		connect.WithSchema(commentsServiceMethods.ByName("ListMentions")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
 	return "/elephant.user.v1.CommentsService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

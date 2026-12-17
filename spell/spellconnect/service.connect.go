@@ -98,12 +98,14 @@ func NewCheckClient(httpClient connect.HTTPClient, baseURL string, opts ...conne
 			httpClient,
 			baseURL+CheckTextProcedure,
 			connect.WithSchema(checkMethods.ByName("Text")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
 		suggestions: connect.NewClient[spell.SuggestionsRequest, spell.SuggestionsResponse](
 			httpClient,
 			baseURL+CheckSuggestionsProcedure,
 			connect.WithSchema(checkMethods.ByName("Suggestions")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
 	}
@@ -144,12 +146,14 @@ func NewCheckHandler(svc CheckHandler, opts ...connect.HandlerOption) (string, h
 		CheckTextProcedure,
 		svc.Text,
 		connect.WithSchema(checkMethods.ByName("Text")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
 	checkSuggestionsHandler := connect.NewUnaryHandler(
 		CheckSuggestionsProcedure,
 		svc.Suggestions,
 		connect.WithSchema(checkMethods.ByName("Suggestions")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
 	return "/elephant.spell.Check/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -214,24 +218,28 @@ func NewDictionariesClient(httpClient connect.HTTPClient, baseURL string, opts .
 			httpClient,
 			baseURL+DictionariesSupportedLanguagesProcedure,
 			connect.WithSchema(dictionariesMethods.ByName("SupportedLanguages")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
 		listDictionaries: connect.NewClient[spell.ListDictionariesRequest, spell.ListDictionariesResponse](
 			httpClient,
 			baseURL+DictionariesListDictionariesProcedure,
 			connect.WithSchema(dictionariesMethods.ByName("ListDictionaries")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
 		listEntries: connect.NewClient[spell.ListEntriesRequest, spell.ListEntriesResponse](
 			httpClient,
 			baseURL+DictionariesListEntriesProcedure,
 			connect.WithSchema(dictionariesMethods.ByName("ListEntries")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
 		getEntry: connect.NewClient[spell.GetEntryRequest, spell.GetEntryResponse](
 			httpClient,
 			baseURL+DictionariesGetEntryProcedure,
 			connect.WithSchema(dictionariesMethods.ByName("GetEntry")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
 		setEntry: connect.NewClient[spell.SetEntryRequest, spell.SetEntryResponse](
@@ -348,24 +356,28 @@ func NewDictionariesHandler(svc DictionariesHandler, opts ...connect.HandlerOpti
 		DictionariesSupportedLanguagesProcedure,
 		svc.SupportedLanguages,
 		connect.WithSchema(dictionariesMethods.ByName("SupportedLanguages")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
 	dictionariesListDictionariesHandler := connect.NewUnaryHandler(
 		DictionariesListDictionariesProcedure,
 		svc.ListDictionaries,
 		connect.WithSchema(dictionariesMethods.ByName("ListDictionaries")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
 	dictionariesListEntriesHandler := connect.NewUnaryHandler(
 		DictionariesListEntriesProcedure,
 		svc.ListEntries,
 		connect.WithSchema(dictionariesMethods.ByName("ListEntries")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
 	dictionariesGetEntryHandler := connect.NewUnaryHandler(
 		DictionariesGetEntryProcedure,
 		svc.GetEntry,
 		connect.WithSchema(dictionariesMethods.ByName("GetEntry")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
 	dictionariesSetEntryHandler := connect.NewUnaryHandler(
@@ -480,12 +492,14 @@ func NewRulesClient(httpClient connect.HTTPClient, baseURL string, opts ...conne
 			httpClient,
 			baseURL+RulesListRulesProcedure,
 			connect.WithSchema(rulesMethods.ByName("ListRules")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
 		getRule: connect.NewClient[spell.GetRuleRequest, spell.GetRuleResponse](
 			httpClient,
 			baseURL+RulesGetRuleProcedure,
 			connect.WithSchema(rulesMethods.ByName("GetRule")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
 		setRule: connect.NewClient[spell.SetRuleRequest, spell.SetRuleResponse](
@@ -568,12 +582,14 @@ func NewRulesHandler(svc RulesHandler, opts ...connect.HandlerOption) (string, h
 		RulesListRulesProcedure,
 		svc.ListRules,
 		connect.WithSchema(rulesMethods.ByName("ListRules")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
 	rulesGetRuleHandler := connect.NewUnaryHandler(
 		RulesGetRuleProcedure,
 		svc.GetRule,
 		connect.WithSchema(rulesMethods.ByName("GetRule")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
 	rulesSetRuleHandler := connect.NewUnaryHandler(

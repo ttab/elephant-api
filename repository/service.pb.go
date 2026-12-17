@@ -11522,79 +11522,79 @@ const file_repository_service_proto_rawDesc = "" +
 	"\x0eFILTER_OP_NONE\x10\x03*B\n" +
 	"\vListVersion\x12\x19\n" +
 	"\x15LIST_VERSION_SELECTED\x10\x00\x12\x18\n" +
-	"\x14LIST_VERSION_CURRENT\x10\x012\xb2\x1a\n" +
+	"\x14LIST_VERSION_CURRENT\x10\x012\x9d\x1b\n" +
 	"\tDocuments\x12X\n" +
-	"\x03Get\x12'.elephant.repository.GetDocumentRequest\x1a(.elephant.repository.GetDocumentResponse\x12T\n" +
-	"\aBulkGet\x12#.elephant.repository.BulkGetRequest\x1a$.elephant.repository.BulkGetResponse\x12]\n" +
+	"\x03Get\x12'.elephant.repository.GetDocumentRequest\x1a(.elephant.repository.GetDocumentResponse\x12Y\n" +
+	"\aBulkGet\x12#.elephant.repository.BulkGetRequest\x1a$.elephant.repository.BulkGetResponse\"\x03\x90\x02\x01\x12b\n" +
 	"\n" +
-	"GetHistory\x12&.elephant.repository.GetHistoryRequest\x1a'.elephant.repository.GetHistoryResponse\x12Q\n" +
+	"GetHistory\x12&.elephant.repository.GetHistoryRequest\x1a'.elephant.repository.GetHistoryResponse\"\x03\x90\x02\x01\x12Q\n" +
 	"\x06Update\x12\".elephant.repository.UpdateRequest\x1a#.elephant.repository.UpdateResponse\x12]\n" +
 	"\n" +
-	"BulkUpdate\x12&.elephant.repository.BulkUpdateRequest\x1a'.elephant.repository.BulkUpdateResponse\x12W\n" +
-	"\bValidate\x12$.elephant.repository.ValidateRequest\x1a%.elephant.repository.ValidateResponse\x12N\n" +
-	"\x05Prune\x12!.elephant.repository.PruneRequest\x1a\".elephant.repository.PruneResponse\x12N\n" +
+	"BulkUpdate\x12&.elephant.repository.BulkUpdateRequest\x1a'.elephant.repository.BulkUpdateResponse\x12\\\n" +
+	"\bValidate\x12$.elephant.repository.ValidateRequest\x1a%.elephant.repository.ValidateResponse\"\x03\x90\x02\x01\x12S\n" +
+	"\x05Prune\x12!.elephant.repository.PruneRequest\x1a\".elephant.repository.PruneResponse\"\x03\x90\x02\x01\x12N\n" +
 	"\x05Evict\x12!.elephant.repository.EvictRequest\x1a\".elephant.repository.EvictResponse\x12a\n" +
-	"\x06Delete\x12*.elephant.repository.DeleteDocumentRequest\x1a+.elephant.repository.DeleteDocumentResponse\x12`\n" +
-	"\vListDeleted\x12'.elephant.repository.ListDeletedRequest\x1a(.elephant.repository.ListDeletedResponse\x12T\n" +
+	"\x06Delete\x12*.elephant.repository.DeleteDocumentRequest\x1a+.elephant.repository.DeleteDocumentResponse\x12e\n" +
+	"\vListDeleted\x12'.elephant.repository.ListDeletedRequest\x1a(.elephant.repository.ListDeletedResponse\"\x03\x90\x02\x01\x12T\n" +
 	"\aRestore\x12#.elephant.repository.RestoreRequest\x1a$.elephant.repository.RestoreResponse\x12N\n" +
-	"\x05Purge\x12!.elephant.repository.PurgeRequest\x1a\".elephant.repository.PurgeResponse\x12T\n" +
-	"\aGetMeta\x12#.elephant.repository.GetMetaRequest\x1a$.elephant.repository.GetMetaResponse\x12]\n" +
-	"\bEventlog\x12'.elephant.repository.GetEventlogRequest\x1a(.elephant.repository.GetEventlogResponse\x12x\n" +
-	"\x11CompactedEventlog\x120.elephant.repository.GetCompactedEventlogRequest\x1a1.elephant.repository.GetCompactedEventlogResponse\x12Z\n" +
-	"\tGetStatus\x12%.elephant.repository.GetStatusRequest\x1a&.elephant.repository.GetStatusResponse\x12n\n" +
-	"\x10GetStatusHistory\x12,.elephant.repository.GetStatusHistoryRequest\x1a,.elephant.repository.GetStatusHistoryReponse\x12i\n" +
-	"\x0eGetNilStatuses\x12*.elephant.repository.GetNilStatusesRequest\x1a+.elephant.repository.GetNilStatusesResponse\x12r\n" +
-	"\x11GetStatusOverview\x12-.elephant.repository.GetStatusOverviewRequest\x1a..elephant.repository.GetStatusOverviewResponse\x12i\n" +
-	"\x0eGetPermissions\x12*.elephant.repository.GetPermissionsRequest\x1a+.elephant.repository.GetPermissionsResponse\x12{\n" +
-	"\x14BulkCheckPermissions\x120.elephant.repository.BulkCheckPermissionsRequest\x1a1.elephant.repository.BulkCheckPermissionsResponse\x12K\n" +
+	"\x05Purge\x12!.elephant.repository.PurgeRequest\x1a\".elephant.repository.PurgeResponse\x12Y\n" +
+	"\aGetMeta\x12#.elephant.repository.GetMetaRequest\x1a$.elephant.repository.GetMetaResponse\"\x03\x90\x02\x01\x12b\n" +
+	"\bEventlog\x12'.elephant.repository.GetEventlogRequest\x1a(.elephant.repository.GetEventlogResponse\"\x03\x90\x02\x01\x12}\n" +
+	"\x11CompactedEventlog\x120.elephant.repository.GetCompactedEventlogRequest\x1a1.elephant.repository.GetCompactedEventlogResponse\"\x03\x90\x02\x01\x12_\n" +
+	"\tGetStatus\x12%.elephant.repository.GetStatusRequest\x1a&.elephant.repository.GetStatusResponse\"\x03\x90\x02\x01\x12s\n" +
+	"\x10GetStatusHistory\x12,.elephant.repository.GetStatusHistoryRequest\x1a,.elephant.repository.GetStatusHistoryReponse\"\x03\x90\x02\x01\x12n\n" +
+	"\x0eGetNilStatuses\x12*.elephant.repository.GetNilStatusesRequest\x1a+.elephant.repository.GetNilStatusesResponse\"\x03\x90\x02\x01\x12w\n" +
+	"\x11GetStatusOverview\x12-.elephant.repository.GetStatusOverviewRequest\x1a..elephant.repository.GetStatusOverviewResponse\"\x03\x90\x02\x01\x12n\n" +
+	"\x0eGetPermissions\x12*.elephant.repository.GetPermissionsRequest\x1a+.elephant.repository.GetPermissionsResponse\"\x03\x90\x02\x01\x12\x80\x01\n" +
+	"\x14BulkCheckPermissions\x120.elephant.repository.BulkCheckPermissionsRequest\x1a1.elephant.repository.BulkCheckPermissionsResponse\"\x03\x90\x02\x01\x12K\n" +
 	"\x04Lock\x12 .elephant.repository.LockRequest\x1a!.elephant.repository.LockResponse\x12W\n" +
 	"\n" +
 	"ExtendLock\x12&.elephant.repository.ExtendLockRequest\x1a!.elephant.repository.LockResponse\x12Q\n" +
-	"\x06Unlock\x12\".elephant.repository.UnlockRequest\x1a#.elephant.repository.UnlockResponse\x12`\n" +
-	"\vGetWithheld\x12'.elephant.repository.GetWithheldRequest\x1a(.elephant.repository.GetWithheldResponse\x12u\n" +
-	"\x12GetDeliverableInfo\x12..elephant.repository.GetDeliverableInfoRequest\x1a/.elephant.repository.GetDeliverableInfoResponse\x12\x81\x01\n" +
-	"\x16BulkGetDeliverableInfo\x122.elephant.repository.BulkGetDeliverableInfoRequest\x1a3.elephant.repository.BulkGetDeliverableInfoResponse\x12~\n" +
-	"\x15BulkGetAssignmentInfo\x121.elephant.repository.BulkGetAssignmentInfoRequest\x1a2.elephant.repository.BulkGetAssignmentInfoResponse\x12c\n" +
+	"\x06Unlock\x12\".elephant.repository.UnlockRequest\x1a#.elephant.repository.UnlockResponse\x12e\n" +
+	"\vGetWithheld\x12'.elephant.repository.GetWithheldRequest\x1a(.elephant.repository.GetWithheldResponse\"\x03\x90\x02\x01\x12z\n" +
+	"\x12GetDeliverableInfo\x12..elephant.repository.GetDeliverableInfoRequest\x1a/.elephant.repository.GetDeliverableInfoResponse\"\x03\x90\x02\x01\x12\x86\x01\n" +
+	"\x16BulkGetDeliverableInfo\x122.elephant.repository.BulkGetDeliverableInfoRequest\x1a3.elephant.repository.BulkGetDeliverableInfoResponse\"\x03\x90\x02\x01\x12\x83\x01\n" +
+	"\x15BulkGetAssignmentInfo\x121.elephant.repository.BulkGetAssignmentInfoRequest\x1a2.elephant.repository.BulkGetAssignmentInfoResponse\"\x03\x90\x02\x01\x12c\n" +
 	"\fCreateUpload\x12(.elephant.repository.CreateUploadRequest\x1a).elephant.repository.CreateUploadResponse\x12i\n" +
-	"\x0eGetAttachments\x12*.elephant.repository.GetAttachmentsRequest\x1a+.elephant.repository.GetAttachmentsResponse\x12`\n" +
-	"\vGetMatching\x12'.elephant.repository.GetMatchingRequest\x1a(.elephant.repository.GetMatchingResponse\x12i\n" +
-	"\x0eGetSocketToken\x12*.elephant.repository.GetSocketTokenRequest\x1a+.elephant.repository.GetSocketTokenResponse\x12f\n" +
-	"\rListDocuments\x12).elephant.repository.ListDocumentsRequest\x1a*.elephant.repository.ListDocumentsResponse\x12c\n" +
-	"\fEvaluateSets\x12(.elephant.repository.EvaluateSetsRequest\x1a).elephant.repository.EvaluateSetsResponse2\x87\r\n" +
+	"\x0eGetAttachments\x12*.elephant.repository.GetAttachmentsRequest\x1a+.elephant.repository.GetAttachmentsResponse\x12e\n" +
+	"\vGetMatching\x12'.elephant.repository.GetMatchingRequest\x1a(.elephant.repository.GetMatchingResponse\"\x03\x90\x02\x01\x12i\n" +
+	"\x0eGetSocketToken\x12*.elephant.repository.GetSocketTokenRequest\x1a+.elephant.repository.GetSocketTokenResponse\x12k\n" +
+	"\rListDocuments\x12).elephant.repository.ListDocumentsRequest\x1a*.elephant.repository.ListDocumentsResponse\"\x03\x90\x02\x01\x12h\n" +
+	"\fEvaluateSets\x12(.elephant.repository.EvaluateSetsRequest\x1a).elephant.repository.EvaluateSetsResponse\"\x03\x90\x02\x012\xb5\r\n" +
 	"\aSchemas\x12u\n" +
 	"\x12RegisterGeneration\x12..elephant.repository.RegisterGenerationRequest\x1a/.elephant.repository.RegisterGenerationResponse\x12h\n" +
-	"\tSetActive\x12,.elephant.repository.SetActiveSchemasRequest\x1a-.elephant.repository.SetActiveSchemasResponse\x12x\n" +
-	"\x0fListGenerations\x121.elephant.repository.ListSchemaGenerationsRequest\x1a2.elephant.repository.ListSchemaGenerationsResponse\x12c\n" +
-	"\fGetExemplars\x12(.elephant.repository.GetExemplarsRequest\x1a).elephant.repository.GetExemplarsResponse\x12T\n" +
-	"\x03Get\x12%.elephant.repository.GetSchemaRequest\x1a&.elephant.repository.GetSchemaResponse\x12q\n" +
-	"\fGetAllActive\x12/.elephant.repository.GetAllActiveSchemasRequest\x1a0.elephant.repository.GetAllActiveSchemasResponse\x12k\n" +
+	"\tSetActive\x12,.elephant.repository.SetActiveSchemasRequest\x1a-.elephant.repository.SetActiveSchemasResponse\x12}\n" +
+	"\x0fListGenerations\x121.elephant.repository.ListSchemaGenerationsRequest\x1a2.elephant.repository.ListSchemaGenerationsResponse\"\x03\x90\x02\x01\x12h\n" +
+	"\fGetExemplars\x12(.elephant.repository.GetExemplarsRequest\x1a).elephant.repository.GetExemplarsResponse\"\x03\x90\x02\x01\x12Y\n" +
+	"\x03Get\x12%.elephant.repository.GetSchemaRequest\x1a&.elephant.repository.GetSchemaResponse\"\x03\x90\x02\x01\x12v\n" +
+	"\fGetAllActive\x12/.elephant.repository.GetAllActiveSchemasRequest\x1a0.elephant.repository.GetAllActiveSchemasResponse\"\x03\x90\x02\x01\x12p\n" +
 	"\n" +
-	"ListActive\x12-.elephant.repository.ListActiveSchemasRequest\x1a..elephant.repository.ListActiveSchemasResponse\x12o\n" +
+	"ListActive\x12-.elephant.repository.ListActiveSchemasRequest\x1a..elephant.repository.ListActiveSchemasResponse\"\x03\x90\x02\x01\x12o\n" +
 	"\x10RegisterMetaType\x12,.elephant.repository.RegisterMetaTypeRequest\x1a-.elephant.repository.RegisterMetaTypeResponse\x12x\n" +
-	"\x13RegisterMetaTypeUse\x12/.elephant.repository.RegisterMetaTypeUseRequest\x1a0.elephant.repository.RegisterMetaTypeUseResponse\x12c\n" +
-	"\fGetMetaTypes\x12(.elephant.repository.GetMetaTypesRequest\x1a).elephant.repository.GetMetaTypesResponse\x12l\n" +
-	"\x0fGetDeprecations\x12+.elephant.repository.GetDeprecationsRequest\x1a,.elephant.repository.GetDeprecationsResponse\x12r\n" +
-	"\x11UpdateDeprecation\x12-.elephant.repository.UpdateDeprecationRequest\x1a..elephant.repository.UpdateDeprecationResponse\x12o\n" +
-	"\x10GetDocumentTypes\x12,.elephant.repository.GetDocumentTypesRequest\x1a-.elephant.repository.GetDocumentTypesResponse\x12f\n" +
-	"\rConfigureType\x12).elephant.repository.ConfigureTypeRequest\x1a*.elephant.repository.ConfigureTypeResponse\x12{\n" +
-	"\x14GetTypeConfiguration\x120.elephant.repository.GetTypeConfigurationRequest\x1a1.elephant.repository.GetTypeConfigurationResponse2\xce\x06\n" +
+	"\x13RegisterMetaTypeUse\x12/.elephant.repository.RegisterMetaTypeUseRequest\x1a0.elephant.repository.RegisterMetaTypeUseResponse\x12h\n" +
+	"\fGetMetaTypes\x12(.elephant.repository.GetMetaTypesRequest\x1a).elephant.repository.GetMetaTypesResponse\"\x03\x90\x02\x01\x12q\n" +
+	"\x0fGetDeprecations\x12+.elephant.repository.GetDeprecationsRequest\x1a,.elephant.repository.GetDeprecationsResponse\"\x03\x90\x02\x01\x12r\n" +
+	"\x11UpdateDeprecation\x12-.elephant.repository.UpdateDeprecationRequest\x1a..elephant.repository.UpdateDeprecationResponse\x12t\n" +
+	"\x10GetDocumentTypes\x12,.elephant.repository.GetDocumentTypesRequest\x1a-.elephant.repository.GetDocumentTypesResponse\"\x03\x90\x02\x01\x12f\n" +
+	"\rConfigureType\x12).elephant.repository.ConfigureTypeRequest\x1a*.elephant.repository.ConfigureTypeResponse\x12\x80\x01\n" +
+	"\x14GetTypeConfiguration\x120.elephant.repository.GetTypeConfigurationRequest\x1a1.elephant.repository.GetTypeConfigurationResponse\"\x03\x90\x02\x012\xdd\x06\n" +
 	"\tWorkflows\x12c\n" +
-	"\fUpdateStatus\x12(.elephant.repository.UpdateStatusRequest\x1a).elephant.repository.UpdateStatusResponse\x12`\n" +
-	"\vGetStatuses\x12'.elephant.repository.GetStatusesRequest\x1a(.elephant.repository.GetStatusesResponse\x12o\n" +
+	"\fUpdateStatus\x12(.elephant.repository.UpdateStatusRequest\x1a).elephant.repository.UpdateStatusResponse\x12e\n" +
+	"\vGetStatuses\x12'.elephant.repository.GetStatusesRequest\x1a(.elephant.repository.GetStatusesResponse\"\x03\x90\x02\x01\x12o\n" +
 	"\x10CreateStatusRule\x12,.elephant.repository.CreateStatusRuleRequest\x1a-.elephant.repository.CreateStatusRuleResponse\x12o\n" +
-	"\x10DeleteStatusRule\x12,.elephant.repository.DeleteStatusRuleRequest\x1a-.elephant.repository.DeleteStatusRuleResponse\x12i\n" +
-	"\x0eGetStatusRules\x12*.elephant.repository.GetStatusRulesRequest\x1a+.elephant.repository.GetStatusRulesResponse\x12`\n" +
-	"\vSetWorkflow\x12'.elephant.repository.SetWorkflowRequest\x1a(.elephant.repository.SetWorkflowResponse\x12`\n" +
-	"\vGetWorkflow\x12'.elephant.repository.GetWorkflowRequest\x1a(.elephant.repository.GetWorkflowResponse\x12i\n" +
-	"\x0eDeleteWorkflow\x12*.elephant.repository.DeleteWorkflowRequest\x1a+.elephant.repository.DeleteWorkflowResponse2\x94\x04\n" +
+	"\x10DeleteStatusRule\x12,.elephant.repository.DeleteStatusRuleRequest\x1a-.elephant.repository.DeleteStatusRuleResponse\x12n\n" +
+	"\x0eGetStatusRules\x12*.elephant.repository.GetStatusRulesRequest\x1a+.elephant.repository.GetStatusRulesResponse\"\x03\x90\x02\x01\x12`\n" +
+	"\vSetWorkflow\x12'.elephant.repository.SetWorkflowRequest\x1a(.elephant.repository.SetWorkflowResponse\x12e\n" +
+	"\vGetWorkflow\x12'.elephant.repository.GetWorkflowRequest\x1a(.elephant.repository.GetWorkflowResponse\"\x03\x90\x02\x01\x12i\n" +
+	"\x0eDeleteWorkflow\x12*.elephant.repository.DeleteWorkflowRequest\x1a+.elephant.repository.DeleteWorkflowResponse2\x9e\x04\n" +
 	"\aMetrics\x12o\n" +
 	"\fRegisterKind\x12..elephant.repository.RegisterMetricKindRequest\x1a/.elephant.repository.RegisterMetricKindResponse\x12i\n" +
 	"\n" +
-	"DeleteKind\x12,.elephant.repository.DeleteMetricKindRequest\x1a-.elephant.repository.DeleteMetricKindResponse\x12c\n" +
-	"\bGetKinds\x12*.elephant.repository.GetMetricKindsRequest\x1a+.elephant.repository.GetMetricKindsResponse\x12i\n" +
-	"\x0eRegisterMetric\x12*.elephant.repository.RegisterMetricRequest\x1a+.elephant.repository.RegisterMetricResponse\x12]\n" +
+	"DeleteKind\x12,.elephant.repository.DeleteMetricKindRequest\x1a-.elephant.repository.DeleteMetricKindResponse\x12h\n" +
+	"\bGetKinds\x12*.elephant.repository.GetMetricKindsRequest\x1a+.elephant.repository.GetMetricKindsResponse\"\x03\x90\x02\x01\x12i\n" +
+	"\x0eRegisterMetric\x12*.elephant.repository.RegisterMetricRequest\x1a+.elephant.repository.RegisterMetricResponse\x12b\n" +
 	"\n" +
-	"GetMetrics\x12&.elephant.repository.GetMetricsRequest\x1a'.elephant.repository.GetMetricsResponseB)Z'github.com/ttab/elephant-api/repositoryb\x06proto3"
+	"GetMetrics\x12&.elephant.repository.GetMetricsRequest\x1a'.elephant.repository.GetMetricsResponse\"\x03\x90\x02\x01B)Z'github.com/ttab/elephant-api/repositoryb\x06proto3"
 
 var (
 	file_repository_service_proto_rawDescOnce sync.Once

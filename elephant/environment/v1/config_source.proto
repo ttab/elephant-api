@@ -43,7 +43,9 @@ option go_package = "github.com/ttab/elephant-api/elephant/environment/v1;enviro
 service ConfigSourceService {
   // GetConfigSource answers the source, if one is registered, and the log
   // of every change made to the deployment's source.
-  rpc GetConfigSource(GetConfigSourceRequest) returns (GetConfigSourceResponse);
+  rpc GetConfigSource(GetConfigSourceRequest) returns (GetConfigSourceResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
   // RegisterConfigSource registers the deployment's source and generates
   // its deploy key. It is refused with already_exists, reason
   // source_exists, when a source is registered: change it with
@@ -67,16 +69,22 @@ service ConfigSourceService {
   // the one with the digest asked for. It is refused with not_found,
   // reason not_planned, before the first plan is stored, and reason
   // no_config_source when no source is registered.
-  rpc GetPlan(GetPlanRequest) returns (GetPlanResponse);
+  rpc GetPlan(GetPlanRequest) returns (GetPlanResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
   // ListPlans answers the stored plans of the deployment's source, newest
   // first, without their changes.
-  rpc ListPlans(ListPlansRequest) returns (ListPlansResponse);
+  rpc ListPlans(ListPlansRequest) returns (ListPlansResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
   // PlanBranch fetches a branch of the source's repository and plans its
   // head now, to look at. The plan is answered, not stored, and can never
   // be applied: only the registered branch's head is applied. A branch
   // that cannot be fetched or planned is refused with failed_precondition
   // and the reason a SourcePoll fails with.
-  rpc PlanBranch(PlanBranchRequest) returns (PlanBranchResponse);
+  rpc PlanBranch(PlanBranchRequest) returns (PlanBranchResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
   // ApplyPlan applies the plan of the registered branch's head: the
   // repository's changes first, in order, then each environment's write,
   // which validation holds to the schema set the repository then has
@@ -118,10 +126,14 @@ service ConfigSourceService {
   rpc ApplyPlan(ApplyPlanRequest) returns (ApplyPlanResponse);
   // GetApply answers one recorded apply, with what it executed. An id no
   // apply has is refused with not_found, reason no_such_apply.
-  rpc GetApply(GetApplyRequest) returns (GetApplyResponse);
+  rpc GetApply(GetApplyRequest) returns (GetApplyResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
   // ListApplies answers the recorded applies of the deployment, newest
   // first, without what they executed.
-  rpc ListApplies(ListAppliesRequest) returns (ListAppliesResponse);
+  rpc ListApplies(ListAppliesRequest) returns (ListAppliesResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
 }
 
 // ConfigSource is the deployment's config source.

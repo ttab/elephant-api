@@ -3746,22 +3746,22 @@ const file_index_service_proto_rawDesc = "" +
 	"\rEnabledFilter\x12\x16\n" +
 	"\x12STATUS_UNSPECIFIED\x10\x00\x12\x12\n" +
 	"\x0eSTATUS_ENABLED\x10\x01\x12\x13\n" +
-	"\x0fSTATUS_DISABLED\x10\x032\xff\x05\n" +
+	"\x0fSTATUS_DISABLED\x10\x032\x89\x06\n" +
 	"\n" +
 	"Management\x12b\n" +
-	"\x0fRegisterCluster\x12&.elephant.index.RegisterClusterRequest\x1a'.elephant.index.RegisterClusterResponse\x12Y\n" +
-	"\fListClusters\x12#.elephant.index.ListClustersRequest\x1a$.elephant.index.ListClustersResponse\x12\\\n" +
+	"\x0fRegisterCluster\x12&.elephant.index.RegisterClusterRequest\x1a'.elephant.index.RegisterClusterResponse\x12^\n" +
+	"\fListClusters\x12#.elephant.index.ListClustersRequest\x1a$.elephant.index.ListClustersResponse\"\x03\x90\x02\x01\x12\\\n" +
 	"\rDeleteCluster\x12$.elephant.index.DeleteClusterRequest\x1a%.elephant.index.DeleteClusterResponse\x12_\n" +
 	"\x0eDeleteIndexSet\x12%.elephant.index.DeleteIndexSetRequest\x1a&.elephant.index.DeleteIndexSetResponse\x12J\n" +
 	"\aReindex\x12\x1e.elephant.index.ReindexRequest\x1a\x1f.elephant.index.ReindexResponse\x12_\n" +
-	"\x0ePartialReindex\x12%.elephant.index.PartialReindexRequest\x1a&.elephant.index.PartialReindexResponse\x12\\\n" +
-	"\rListIndexSets\x12$.elephant.index.ListIndexSetsRequest\x1a%.elephant.index.ListIndexSetsResponse\x12h\n" +
-	"\x11SetIndexSetStatus\x12(.elephant.index.SetIndexSetStatusRequest\x1a).elephant.index.SetIndexSetStatusResponse2\xb7\x04\n" +
+	"\x0ePartialReindex\x12%.elephant.index.PartialReindexRequest\x1a&.elephant.index.PartialReindexResponse\x12a\n" +
+	"\rListIndexSets\x12$.elephant.index.ListIndexSetsRequest\x1a%.elephant.index.ListIndexSetsResponse\"\x03\x90\x02\x01\x12h\n" +
+	"\x11SetIndexSetStatus\x12(.elephant.index.SetIndexSetStatusRequest\x1a).elephant.index.SetIndexSetStatusResponse2\xc6\x04\n" +
 	"\bSearchV1\x12H\n" +
-	"\x05Query\x12\x1e.elephant.index.QueryRequestV1\x1a\x1f.elephant.index.QueryResponseV1\x12V\n" +
-	"\vMultiSearch\x12\".elephant.index.MultiSearchRequest\x1a#.elephant.index.MultiSearchResponse\x12b\n" +
-	"\x0fGetFlatDocument\x12&.elephant.index.GetFlatDocumentRequest\x1a'.elephant.index.GetFlatDocumentResponse\x12Z\n" +
-	"\vGetMappings\x12$.elephant.index.GetMappingsRequestV1\x1a%.elephant.index.GetMappingsResponseV1\x12e\n" +
+	"\x05Query\x12\x1e.elephant.index.QueryRequestV1\x1a\x1f.elephant.index.QueryResponseV1\x12[\n" +
+	"\vMultiSearch\x12\".elephant.index.MultiSearchRequest\x1a#.elephant.index.MultiSearchResponse\"\x03\x90\x02\x01\x12g\n" +
+	"\x0fGetFlatDocument\x12&.elephant.index.GetFlatDocumentRequest\x1a'.elephant.index.GetFlatDocumentResponse\"\x03\x90\x02\x01\x12_\n" +
+	"\vGetMappings\x12$.elephant.index.GetMappingsRequestV1\x1a%.elephant.index.GetMappingsResponseV1\"\x03\x90\x02\x01\x12e\n" +
 	"\x10PollSubscription\x12'.elephant.index.PollSubscriptionRequest\x1a(.elephant.index.PollSubscriptionResponse\x12b\n" +
 	"\x0fEndSubscription\x12&.elephant.index.EndSubscriptionRequest\x1a'.elephant.index.EndSubscriptionResponseB$Z\"github.com/ttab/elephant-api/indexb\x06proto3"
 
