@@ -1,0 +1,29 @@
+syntax = "proto3";
+
+package elephant.api.v1;
+
+import "google/protobuf/descriptor.proto";
+
+option go_package = "github.com/ttab/elephant-api/elephant/api/v1;apiv1";
+
+extend google.protobuf.MethodOptions {
+  // WritesWhen names the request fields that make an otherwise read-only
+  // method write. Each value is the name of a field of the method's request
+  // message, or a dotted path to a nested field, such as "lock" or
+  // "lock.ttl".
+  //
+  // A call to the method has no side effects when every named field is
+  // unset in the request: a message field absent, a scalar at its default
+  // value, a repeated or map field empty. A call that sets any of them must
+  // be treated as a write. A method without the option, and without
+  // idempotency_level = NO_SIDE_EFFECTS, is always a write.
+  //
+  // A method that carries this option must not also set
+  // idempotency_level = NO_SIDE_EFFECTS: that would let a Connect handler
+  // accept the method over HTTP GET, and a GET that sets one of the fields
+  // would then write.
+  //
+  // 50001 is in the range protobuf reserves for in-house use, and is not
+  // registered in the global extension registry.
+  repeated string writes_when = 50001;
+}
