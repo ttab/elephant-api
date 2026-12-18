@@ -9,9 +9,10 @@ option go_package = "github.com/ttab/elephant-api/elephant/environment/v1;enviro
 // ConfigSourceService is for the organisation's administrators, as the
 // user: the deployment's config source, the git repository, branch and
 // folder the installation's configuration is kept in. A deployment has at
-// most one, and it plans the repository's configuration and every
-// environment of the deployment with an "<environment id>.env.hcl" file in
-// the folder.
+// most one, and it plans the repository's configuration and the
+// environment, whose content is the folder's shared files. The folder holds
+// only what installations share: an installation's own values are the
+// deployment's configuration.
 //
 // The service reads the repository with a deploy key of its own: an
 // Ed25519 key pair it generates when the source is registered, of which it
@@ -22,9 +23,8 @@ option go_package = "github.com/ttab/elephant-api/elephant/environment/v1;enviro
 // Nothing in a source is part of an environment revision.
 //
 // The service polls the source's branch and keeps a plan for its head
-// commit: what applying it would change in the repository and in every
-// environment with an "<environment id>.env.hcl" file, and what validation
-// thinks of it. Planning only reads; nothing is applied by a poll. Plans
+// commit: what applying it would change in the repository and in the
+// environment, and what validation thinks of it. Planning only reads; nothing is applied by a poll. Plans
 // show the configuration repository's contents, so they are read under
 // env_admin only: env_read and env_validate see no plan.
 //
@@ -32,7 +32,7 @@ option go_package = "github.com/ttab/elephant-api/elephant/environment/v1;enviro
 // the plan's digest. Nothing is applied without a person: a poll never
 // applies. Every write an apply makes is made as the person applying: the
 // repository's changes with their token, forwarded to the repository, and
-// the environments' revisions in the service as the authenticated caller.
+// the environment's revision in the service as the authenticated caller.
 // The service's own credentials never execute a change.
 //
 // Every method takes env_admin. Refusals carry a reason in the error
@@ -86,7 +86,7 @@ service ConfigSourceService {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
   // ApplyPlan applies the plan of the registered branch's head: the
-  // repository's changes first, in order, then each environment's write,
+  // repository's changes first, in order, then the environment's write,
   // which validation holds to the schema set the repository then has
   // active. It takes env_admin, and the scopes the plan's changes need
   // (Plan.required_scopes); a plan with no repository changes needs
@@ -104,10 +104,8 @@ service ConfigSourceService {
   //   the new digest in the "digest" metadata and the new Plan as an
   //   error detail; the plan is also stored, for GetPlan;
   // - validation found an error in the plan: reason plan_invalid;
-  // - a revision is pending on an environment the plan writes: reason
-  //   revision_pending, with "environment" and "pending";
-  // - the plan lowers a part or the core and lower is not set: reason
-  //   lower_required.
+  // - a revision is pending and the plan writes the environment: reason
+  //   revision_pending, with "pending".
   //
   // A token missing a scope the plan needs is refused with
   // permission_denied, reason missing_scopes, naming them in the
@@ -178,9 +176,8 @@ message SourcePoll {
   // exemplar, differ from schema.lock.json, or the lockfile is missing),
   // schema_unavailable (a schema is not on the hub at its set's version,
   // or is revoked or unsigned), schema_publisher_unknown (a schema is
-  // signed by a publisher that is not on the allow-list of every
-  // environment the plan covers, or whose signature does not verify with
-  // the allow-list's key), hub_unavailable, repository_unavailable (the
+  // signed by a publisher that is not on the environment's allow-list, or
+  // whose signature does not verify with the allow-list's key), hub_unavailable, repository_unavailable (the
   // repository's current state could not be read) or plan_failed.
   string reason = 3;
   // A message for a person, when not ok.
@@ -201,34 +198,27 @@ message Plan {
   string commit = 3;
   // The hash over the plan's changes in execution order,
   // "sha256:<hex>". It covers only what git says the changes write:
-  // never the carried-over user targets, an if_revision or lower. An
-  // apply names it.
+  // never the carried-over user targets or an if_revision. An apply
+  // names it.
   string digest = 4;
   // RFC 3339; when the plan was made.
   string created_at = 5;
   // True for a plan of the registered branch's head, the only kind that
   // can be applied.
   bool head = 6;
-  // False when validation found an error in any environment.
+  // False when validation found an error in the environment.
   bool valid = 7;
-  // True when an environment change lowers a part or the core, which an
-  // apply has to confirm with lower.
-  bool lowers = 8;
   // The scopes a token needs to apply every change: schema_admin,
   // workflow_admin, metrics_admin, env_admin.
-  repeated string required_scopes = 9;
+  repeated string required_scopes = 8;
   // The schema set the plan leaves active, as loaded from the hub and
   // checked against schema.lock.json.
-  repeated PlanSchema schemas = 10;
+  repeated PlanSchema schemas = 9;
   // The repository's changes, in execution order. They run before the
-  // environments' changes.
-  repeated RepositoryChange repository = 11;
-  // One entry per environment the plan covers, by id.
-  repeated EnvironmentPlan environments = 12;
-  // Environments the commit has a file for that the deployment does not
-  // hold, such as another deployment's on a branch that carries every
-  // environment's file. They are neither planned nor created.
-  repeated string not_held = 13;
+  // environment's change.
+  repeated RepositoryChange repository = 10;
+  // The environment's change; the tree's shared files are its content.
+  EnvironmentPlan environment = 11;
 }
 
 // PlanSchema is one schema of the set a plan activates.
@@ -255,41 +245,41 @@ message RepositoryChange {
   repeated string scopes = 5;
 }
 
-// EnvironmentPlan is what a plan says about one environment.
+// EnvironmentPlan is what a plan says about the environment.
 message EnvironmentPlan {
-  string id = 1;
   // False when the environment already holds what the commit says.
-  bool changed = 2;
+  bool changed = 1;
   // "+" for a first revision, "~" for a new one; empty when unchanged.
-  string operation = 3;
+  string operation = 2;
   // The current revision the write would be made over; 0 when none is
   // current.
-  int64 current_revision = 4;
+  int64 current_revision = 3;
   // The pending revision when the plan was made: the write is refused
   // while one is pending.
-  int64 pending_revision = 5;
+  int64 pending_revision = 4;
   // The whole content the write would supply: the commit's content with
   // the current user targets carried over. Unset when unchanged.
-  EnvironmentContent content = 6;
+  EnvironmentContent content = 5;
   // A unified diff of the current content and the commit's, both
   // without user targets, as indented JSON. Empty when unchanged.
-  string diff = 7;
+  string diff = 6;
   // Validation's answer for the content the write would supply, or for
   // the current content when nothing changes, assuming the schema set
-  // the same plan activates.
-  ValidateEnvironmentResponse validation = 8;
+  // the same plan activates. Its new_generation says whether the write
+  // starts a new generation.
+  ValidateEnvironmentResponse validation = 7;
   // The problems that sit in a carried-over user target, which a commit
   // cannot fix: they are fixed through the API.
-  repeated Problem user_target_problems = 9;
+  repeated Problem user_target_problems = 8;
   // Set when the current revision was made by Restore, which the change
   // undoes: the revision restored.
-  int64 undoes_restore_of = 10;
+  int64 undoes_restore_of = 9;
   // True when the change undoes a direct write: the current revision was
   // written through the API after an apply from the source.
-  bool undoes_direct_write = 11;
+  bool undoes_direct_write = 10;
   // For a person: a pending revision, an undone restore or direct write,
-  // lowerings and validation's problems.
-  repeated string warnings = 12;
+  // a new generation and validation's problems.
+  repeated string warnings = 11;
 }
 
 // PlanSummary is a stored plan without its changes.
@@ -300,9 +290,8 @@ message PlanSummary {
   string digest = 4;
   string created_at = 5;
   bool valid = 6;
-  bool lowers = 7;
-  // The number of changes, the repository's and the environments'.
-  int32 changes = 8;
+  // The number of changes, the repository's and the environment's.
+  int32 changes = 7;
 }
 
 // DeployKey is the public half of a source's deploy key.
@@ -464,8 +453,6 @@ message ApplyPlanRequest {
   string commit = 1;
   // The digest of the plan the caller read and means to apply.
   string digest = 2;
-  // Confirms that the plan may lower a part or the core.
-  bool lower = 3;
 }
 
 message ApplyPlanResponse {
@@ -489,7 +476,7 @@ message ListAppliesRequest {
 }
 
 message ListAppliesResponse {
-  // Newest first, without repository and revisions.
+  // Newest first, without repository and revision.
   repeated Apply applies = 1;
 }
 
@@ -510,27 +497,25 @@ message Apply {
   string started_at = 8;
   // RFC 3339; empty while running.
   string finished_at = 9;
-  // True when the caller confirmed lowerings with lower.
-  bool lower = 10;
   // The id of the partial or interrupted apply this one resumes, 0 when
   // none. The apply it resumes names this one in resumed_by.
-  int64 resumes = 11;
+  int64 resumes = 10;
   // The id of the apply that resumed this one, 0 when none.
-  int64 resumed_by = 12;
+  int64 resumed_by = 11;
   // Why it was refused or failed, for a refused, failed, partial or
   // interrupted apply: a refusal's reason, or apply_failed and
   // apply_partial.
-  string reason = 13;
+  string reason = 12;
   // A message for a person, with the reason.
-  string message = 14;
+  string message = 13;
   // The repository's changes executed, in order. A change that failed is
   // not listed; the message says why.
-  repeated AppliedChange repository = 15;
-  // The environment revisions written, in order.
-  repeated AppliedRevision revisions = 16;
+  repeated AppliedChange repository = 14;
+  // The environment revision written; unset when none was.
+  AppliedRevision revision = 15;
   // The number of changes in the plan applied, the repository's and the
-  // environments'; 0 for a refused apply.
-  int32 planned_changes = 17;
+  // environment's; 0 for a refused apply.
+  int32 planned_changes = 16;
 }
 
 // ApplyState is where an apply is.
@@ -546,7 +531,7 @@ enum ApplyState {
   // The first change failed: nothing was made.
   APPLY_STATE_FAILED = 4;
   // A change failed after others were made: the repository or the
-  // environments hold part of the commit. Applying the new head plan
+  // environment holds part of the commit. Applying the new head plan
   // resumes it.
   APPLY_STATE_PARTIAL = 5;
   // Left running by a replica that stopped, and cleaned up by another.
@@ -563,12 +548,10 @@ message AppliedChange {
   string description = 3;
 }
 
-// AppliedRevision is one environment revision an apply wrote.
+// AppliedRevision is the environment revision an apply wrote.
 message AppliedRevision {
-  string environment = 1;
-  int64 revision = 2;
-  // True when the revision was pending when written: it becomes current
-  // when chrome's server reports that the collab instance took it, or is
-  // abandoned.
-  bool pending = 3;
+  int64 revision = 1;
+  // True when the revision was registering with collab when written: it
+  // becomes current when collab has registered it, or is abandoned.
+  bool pending = 2;
 }

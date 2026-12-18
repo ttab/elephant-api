@@ -111,7 +111,7 @@ type ConfigSourceServiceClient interface {
 	// and the reason a SourcePoll fails with.
 	PlanBranch(context.Context, *connect.Request[v1.PlanBranchRequest]) (*connect.Response[v1.PlanBranchResponse], error)
 	// ApplyPlan applies the plan of the registered branch's head: the
-	// repository's changes first, in order, then each environment's write,
+	// repository's changes first, in order, then the environment's write,
 	// which validation holds to the schema set the repository then has
 	// active. It takes env_admin, and the scopes the plan's changes need
 	// (Plan.required_scopes); a plan with no repository changes needs
@@ -129,10 +129,8 @@ type ConfigSourceServiceClient interface {
 	//   the new digest in the "digest" metadata and the new Plan as an
 	//   error detail; the plan is also stored, for GetPlan;
 	// - validation found an error in the plan: reason plan_invalid;
-	// - a revision is pending on an environment the plan writes: reason
-	//   revision_pending, with "environment" and "pending";
-	// - the plan lowers a part or the core and lower is not set: reason
-	//   lower_required.
+	// - a revision is pending and the plan writes the environment: reason
+	//   revision_pending, with "pending".
 	//
 	// A token missing a scope the plan needs is refused with
 	// permission_denied, reason missing_scopes, naming them in the
@@ -366,7 +364,7 @@ type ConfigSourceServiceHandler interface {
 	// and the reason a SourcePoll fails with.
 	PlanBranch(context.Context, *connect.Request[v1.PlanBranchRequest]) (*connect.Response[v1.PlanBranchResponse], error)
 	// ApplyPlan applies the plan of the registered branch's head: the
-	// repository's changes first, in order, then each environment's write,
+	// repository's changes first, in order, then the environment's write,
 	// which validation holds to the schema set the repository then has
 	// active. It takes env_admin, and the scopes the plan's changes need
 	// (Plan.required_scopes); a plan with no repository changes needs
@@ -384,10 +382,8 @@ type ConfigSourceServiceHandler interface {
 	//   the new digest in the "digest" metadata and the new Plan as an
 	//   error detail; the plan is also stored, for GetPlan;
 	// - validation found an error in the plan: reason plan_invalid;
-	// - a revision is pending on an environment the plan writes: reason
-	//   revision_pending, with "environment" and "pending";
-	// - the plan lowers a part or the core and lower is not set: reason
-	//   lower_required.
+	// - a revision is pending and the plan writes the environment: reason
+	//   revision_pending, with "pending".
 	//
 	// A token missing a scope the plan needs is refused with
 	// permission_denied, reason missing_scopes, naming them in the

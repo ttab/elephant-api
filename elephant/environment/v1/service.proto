@@ -13,16 +13,20 @@ option go_package = "github.com/ttab/elephant-api/elephant/environment/v1;enviro
 // permission_denied, reason wrong_org, and one naming none with
 // permission_denied, reason no_org.
 //
-// An environment is one installation of the newsroom client, such as an
-// organisation's stage or production. A deployment can hold several: an
-// environment that owns its collab instance and the guests that use it.
-// Everything an environment holds may reach a browser: it carries no
+// The environment is one installation of the newsroom client, such as an
+// organisation's stage or production, and a deployment of the service is
+// that environment: it holds exactly one, and no request names it. The
+// installation's own values, its service addresses, observability
+// collector and label, are the deployment's configuration, not content.
+// Everything the environment holds may reach a browser: it carries no
 // secrets.
 service EnvironmentsService {
   // GetEnvironment answers the current revision, the pending one if any,
   // and the allow-list. With after_change set it is a long poll: it answers
   // once the environment's change counter passes after_change, or with
-  // changed=false when wait runs out. Scope: env_read (env_admin also).
+  // changed=false when wait runs out. Before the first revision it answers
+  // at once with no current revision, so a long poll can wait for it.
+  // Scope: env_read (env_admin also).
   rpc GetEnvironment(GetEnvironmentRequest) returns (GetEnvironmentResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
@@ -31,13 +35,8 @@ service EnvironmentsService {
   rpc GetRevision(GetRevisionRequest) returns (GetRevisionResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
-  // Report records what a BFF provides, sees and registered. A
-  // configuration report for the pending revision decides it: accepted
-  // makes it current, refused abandons it. A report whose configuration id
-  // differs from the one stored on the revision is logged, decides nothing
-  // and is refused with failed_precondition, reason configuration_mismatch.
-  // An owner report naming an owning environment the deployment does not
-  // hold is refused whole with failed_precondition, reason unknown_owner.
+  // Report records what a BFF's chrome build provides to plugins, the
+  // host manifest, which validation holds a write to. It decides nothing.
   // Scope: env_report.
   rpc Report(ReportRequest) returns (ReportResponse);
 }
@@ -48,23 +47,26 @@ service EnvironmentsService {
 // env_trust alone, and env_admin does not imply it.
 //
 // Refusals carry a reason in the error metadata: revision_mismatch (with
-// "current"), revision_pending (with "pending"), validation_failed,
-// lower_required, hub_unavailable, no_org and wrong_org.
+// "current"), revision_pending (with "pending"), registration_in_flight,
+// validation_failed, hub_unavailable, no_org and wrong_org.
 service EnvironmentAdminService {
   // UpdateEnvironment writes a new revision with the whole content. It is
   // made over the current revision named by if_revision, and refused while
-  // another revision is pending. On the environment that owns its collab
-  // instance the revision is pending until a BFF reports that the instance
-  // took its configuration; anywhere else it is current at once.
-  // Scope: env_admin.
+  // another revision is pending. A revision that changes the environment's
+  // configuration (the core, or any plugin's mirror part) starts a new
+  // generation: when the service is configured with a collab instance it
+  // is pending, registering with collab, until collab has registered it,
+  // and is abandoned if collab refuses it. Any other revision is current
+  // at once, as is every revision without a collab instance. Exclusive
+  // configurations never hold a revision pending. Scope: env_admin.
   rpc UpdateEnvironment(UpdateEnvironmentRequest) returns (UpdateEnvironmentResponse);
   // ValidateEnvironment runs every rule over the content without writing
   // anything, and answers all problems. Scope: env_validate or env_admin.
   rpc ValidateEnvironment(ValidateEnvironmentRequest) returns (ValidateEnvironmentResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
-  // ListRevisions lists revisions newest first, without content, lowered
-  // and abandoned ones included. Scope: env_admin.
+  // ListRevisions lists revisions newest first, without content,
+  // abandoned ones included. Scope: env_admin.
   rpc ListRevisions(ListRevisionsRequest) returns (ListRevisionsResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
@@ -78,8 +80,10 @@ service EnvironmentAdminService {
   // is a write like UpdateEnvironment, with the same rules. Restore never
   // touches the allow-list. Scope: env_admin.
   rpc Restore(RestoreRequest) returns (RestoreResponse);
-  // AbandonRevision gives up on the pending revision, for when no BFF
-  // reports on it. Anything but the pending revision is refused.
+  // AbandonRevision gives up on the pending revision, for when collab
+  // does not register it. Anything but the pending revision is refused.
+  // While an offer of it to collab may still be in flight it is refused
+  // with failed_precondition, reason registration_in_flight.
   // Scope: env_admin.
   rpc AbandonRevision(AbandonRevisionRequest) returns (AbandonRevisionResponse);
   // ListPublishers answers the allow-list and its log.
@@ -95,26 +99,32 @@ service EnvironmentAdminService {
   // answers what the current and pending revisions name that it signed.
   // It refuses nothing. Scope: env_trust.
   rpc RemovePublisher(RemovePublisherRequest) returns (RemovePublisherResponse);
+  // RetireGenerations records a higher minimum generation and wakes the
+  // registrar, which re-offers the current generation with it. It stops
+  // new sessions below it only; open sessions are each saved once more
+  // under their own rules when they are handed over. The current
+  // generation cannot be retired: a minimum above it is refused with
+  // invalid_argument. A minimum at or below the recorded one changes
+  // nothing. The answer is what was recorded, not what collab took.
+  // Scope: env_admin.
+  rpc RetireGenerations(RetireGenerationsRequest) returns (RetireGenerationsResponse);
 }
 
 // EnvironmentContent is what a write supplies and a revision stores. Fields
 // marked output only are set by the service and ignored on input.
 message EnvironmentContent {
   Identity identity = 1;
-  // Public service name to public address. Names are what a plugin asks
-  // useServiceClient for, such as "repository" or "tables".
-  map<string, string> services = 2;
   // The base plugin set, one entry per plugin id.
-  repeated PluginEntry plugins = 3;
+  repeated PluginEntry plugins = 2;
   // Plugin id to its settings, a JSON object as text. One value per id,
   // the same for every target.
-  map<string, string> settings = 4;
-  // The mirror core module. Only on the owning environment.
-  CoreModule core = 5;
+  map<string, string> settings = 3;
+  // The mirror core module.
+  CoreModule core = 4;
   // The base flags.
-  map<string, bool> flags = 6;
-  repeated Target targets = 7;
-  HostSettings host = 8;
+  map<string, bool> flags = 5;
+  repeated Target targets = 6;
+  HostSettings host = 7;
 }
 
 message Identity {
@@ -122,8 +132,6 @@ message Identity {
   string name = 1;
   // BCP 47, e.g. "sv-se". Replaces SYSTEM_LANGUAGE.
   string language = 2;
-  // "development", "stage" or "production".
-  string label = 3;
 }
 
 message PluginEntry {
@@ -200,13 +208,12 @@ message PreferredHandler {
 message HostSettings {
   // UI configuration, a JSON object as text. Replaces UI_CONFIGURATION.
   string ui_configuration = 1;
-  // Observability collector address. Replaces FARO_URL.
-  string observability_collector = 2;
 }
 
-// Revision is one numbered, immutable version of an environment's content.
+// Revision is one numbered, immutable version of the environment's content.
 message Revision {
   int64 number = 1;
+  // PENDING: registering with collab.
   RevisionState state = 2;
   // Unset in a ListRevisions answer.
   EnvironmentContent content = 3;
@@ -217,32 +224,63 @@ message Revision {
   int64 written_over = 6;
   // Set when the revision was made by Restore.
   int64 restored_from = 7;
-  // The write said lower=true, and the revision lowers a part or the core.
-  bool lowered = 8;
-  // The revision moved the format floor to itself.
-  bool raises_floor = 9;
-  int64 format_floor = 10;
-  // Empty until pins exist for the core and every part.
-  string configuration_id = 11;
+  // The environment's configuration id, the generation's identity. Empty
+  // until pins exist for the core and every part.
+  string configuration_id = 8;
   // When the revision became current, or was abandoned.
-  string decided_at = 12;
-  // Why it was abandoned: the instance's refusal, or an administrator.
-  string abandon_reason = 13;
-  // Open sessions per application id and block type that the lowering
-  // hit, from the latest session report when the write was made.
-  SessionCounts sessions_hit = 14;
+  string decided_at = 9;
+  // Why it was abandoned: collab's refusal, or an administrator.
+  string abandon_reason = 10;
+  // The generation number; 0 while registering.
+  int64 generation = 11;
+  // What registering it with collab did; unset when nothing was to be
+  // registered.
+  GenerationRegistration registration = 12;
+  // The user targets whose configuration is exclusive.
+  repeated ExclusiveConfiguration exclusive = 13;
+}
+
+// GenerationRegistration is where registering a configuration with the
+// collab instance is.
+message GenerationRegistration {
+  // waiting, offering, taken, refused, conflict or stale.
+  string state = 1;
+  int32 attempts = 2;
+  // RFC 3339.
+  string first_offered_at = 3;
+  // RFC 3339.
+  string last_offered_at = 4;
+  // RFC 3339; when collab answered for good.
+  string answered_at = 5;
+  // collab's error_code and message for a refusal.
+  string code = 6;
+  string message = 7;
+}
+
+// ExclusiveConfiguration is the configuration a user target gives its
+// user, when it names a plugin whose mirror part differs from the
+// environment's configuration, or adds a part that configuration lacks.
+// Only clients running it join its sessions.
+message ExclusiveConfiguration {
+  // The user target's subject.
+  string subject = 1;
+  // Lowercase hex, the configuration id.
+  string configuration_id = 2;
+  // What registering it with collab did; it never holds the revision
+  // pending.
+  GenerationRegistration registration = 3;
 }
 
 enum RevisionState {
   REVISION_STATE_UNSPECIFIED = 0;
-  // Written to the owning environment and not yet reported as taken by the
-  // collab instance.
+  // Registering with collab: written, changing the environment's
+  // configuration, and not yet registered by the collab instance.
   REVISION_STATE_PENDING = 1;
   // The environment's current revision.
   REVISION_STATE_CURRENT = 2;
   // Was current, and a later revision has become current since.
   REVISION_STATE_PREVIOUS = 3;
-  // Refused by the instance, or given up on by an administrator.
+  // Refused by collab, or given up on by an administrator.
   REVISION_STATE_ABANDONED = 4;
 }
 
@@ -251,7 +289,7 @@ message Actor {
   string name = 2;
 }
 
-// Publisher is a signing identity on an environment's allow-list.
+// Publisher is a signing identity on the environment's allow-list.
 message Publisher {
   // SSH SHA256 fingerprint of public_key; the publisher's identity.
   string fingerprint = 1;
@@ -284,7 +322,7 @@ enum PublisherAction {
 // Alert is something that happened outside a write which the current or
 // pending revision is affected by.
 message Alert {
-  // "access_lost", "publisher_removed".
+  // "access_lost", "publisher_removed", "exclusive_unregistered".
   string kind = 1;
   // "plugin" or "core".
   string subject_kind = 2;
@@ -296,12 +334,11 @@ message Alert {
 }
 
 message GetEnvironmentRequest {
-  string id = 1;
   // The change counter of a previous answer. Zero answers at once.
-  int64 after_change = 2;
+  int64 after_change = 1;
   // How long to hold the call, in milliseconds. Capped by the service; 0
   // with after_change set waits for the cap.
-  int32 wait_ms = 3;
+  int32 wait_ms = 2;
 }
 
 message GetEnvironmentResponse {
@@ -309,32 +346,38 @@ message GetEnvironmentResponse {
   // the other fields are then still filled, as of now.
   bool changed = 1;
   // The environment's change counter, bumped by every revision, state
-  // transition, allow-list write, owner report and alert.
+  // transition, allow-list write and alert.
   int64 change = 2;
   // The organisation the deployment serves, the one the caller's token
   // names.
   string org = 3;
+  // "development", "stage" or "production", from the service's
+  // --environment-label.
+  string label = 4;
   // Unset until the first revision becomes current.
-  Revision current = 4;
-  Revision pending = 5;
-  repeated Publisher publishers = 6;
-  // Whether the latest owner report says this environment owns its
-  // collab instance, and which environment does.
-  OwnerState owner = 7;
+  Revision current = 5;
+  Revision pending = 6;
+  repeated Publisher publishers = 7;
   repeated Alert alerts = 8;
+  // The collab instance as the registrar last read it, served from the
+  // database, never read from collab in the handler; unset without a
+  // collab instance.
+  CollabGenerations collab = 9;
 }
 
-message OwnerState {
-  bool reported = 1;
-  string owning_environment = 2;
-  bool is_owner = 3;
+// CollabGenerations is what the collab instance holds, as the registrar
+// last read it.
+message CollabGenerations {
+  int64 current_generation = 1;
+  int64 minimum_generation = 2;
   // RFC 3339.
-  string reported_at = 4;
+  string read_at = 3;
+  // Why the latest read failed; empty when it did not.
+  string read_error = 4;
 }
 
 message GetRevisionRequest {
-  string id = 1;
-  int64 revision = 2;
+  int64 revision = 1;
 }
 
 message GetRevisionResponse {
@@ -342,14 +385,9 @@ message GetRevisionResponse {
 }
 
 message ReportRequest {
-  string id = 1;
   // Free-form replica identity for the logs, e.g. the pod name.
-  string reporter = 2;
-  // Each part is optional; a BFF sends what it has.
-  HostManifest host_manifest = 3;
-  OwnerReport owner = 4;
-  ConfigurationReport configuration = 5;
-  SessionCounts sessions = 6;
+  string reporter = 1;
+  HostManifest host_manifest = 2;
 }
 
 // HostManifest is what one chrome build provides to plugins. Only the
@@ -368,46 +406,14 @@ message HostManifest {
   map<string, bool> server_flags = 7;
 }
 
-message OwnerReport {
-  // The owning environment the collab instance answers.
-  string owning_environment = 1;
-  // The instance's active configuration as it answered.
-  string active_configuration_id = 2;
-  int64 active_revision = 3;
-  int64 active_format_floor = 4;
-}
-
-message ConfigurationReport {
-  int64 revision = 1;
-  string configuration_id = 2;
-  int64 format_floor = 3;
-  bool accepted = 4;
-  // The instance's refusal code and message when accepted is false.
-  string refusal_code = 5;
-  string refusal_message = 6;
-}
-
-message SessionCounts {
-  map<string, int64> application_ids = 1;
-  map<string, int64> block_types = 2;
-  // RFC 3339.
-  string observed_at = 3;
-}
-
-message ReportResponse {
-  // The revision a configuration report decided, and how.
-  RevisionState decided = 1;
-}
+message ReportResponse {}
 
 message UpdateEnvironmentRequest {
-  string id = 1;
-  // The current revision the write is made over; 0 creates the
-  // environment. Refused if it is not the current revision.
-  int64 if_revision = 2;
+  // The current revision the write is made over; 0 for the first
+  // revision. Refused if it is not the current revision.
+  int64 if_revision = 1;
   // The whole new content, not a patch.
-  EnvironmentContent content = 3;
-  // Must be set for a revision that lowers a part or the core.
-  bool lower = 4;
+  EnvironmentContent content = 2;
 }
 
 message UpdateEnvironmentResponse {
@@ -416,27 +422,27 @@ message UpdateEnvironmentResponse {
 }
 
 message ValidateEnvironmentRequest {
-  string id = 1;
-  EnvironmentContent content = 2;
+  EnvironmentContent content = 1;
   // Stands in for the reported host manifest, for the CI gate.
-  HostManifest host = 3;
+  HostManifest host = 2;
   // Publishers to treat as on the allow-list for this call only, so a
   // change that adds a publisher and a plugin can be checked at once.
-  repeated Publisher assume_publishers = 4;
+  repeated Publisher assume_publishers = 3;
 }
 
 message ValidateEnvironmentResponse {
   repeated Problem problems = 1;
   bool valid = 2;
-  bool lowers = 3;
-  // What would go: plugin ids or "core" with the version lowered from.
-  repeated Lowering lowerings = 4;
-  SessionCounts sessions_hit = 5;
-  bool raises_floor = 6;
-  int64 format_floor = 7;
-  string configuration_id = 8;
+  // The environment's configuration id the content gives.
+  string configuration_id = 3;
   // The content as it would be stored, pins filled.
-  EnvironmentContent pinned = 9;
+  EnvironmentContent pinned = 4;
+  // Whether writing this content starts a new generation, which restarts
+  // every open document on first contact.
+  bool new_generation = 5;
+  // The user targets whose configuration would be exclusive; their
+  // registration is unset.
+  repeated ExclusiveConfiguration exclusive = 6;
 }
 
 message Problem {
@@ -454,20 +460,11 @@ enum Severity {
   SEVERITY_WARNING = 2;
 }
 
-message Lowering {
-  // A plugin id, or "core".
-  string name = 1;
-  string from_version = 2;
-  // Empty when removed.
-  string to_version = 3;
-}
-
 message ListRevisionsRequest {
-  string id = 1;
   // Revisions below this number; 0 for the newest.
-  int64 before = 2;
+  int64 before = 1;
   // Default 50, at most 200.
-  int32 limit = 3;
+  int32 limit = 2;
 }
 
 message ListRevisionsResponse {
@@ -476,12 +473,11 @@ message ListRevisionsResponse {
 }
 
 message ResolveRequest {
-  string id = 1;
   // The effective (impersonated) user's units and sub.
-  repeated string units = 2;
-  string user = 3;
+  repeated string units = 1;
+  string user = 2;
   // 0 for the current revision.
-  int64 revision = 4;
+  int64 revision = 3;
 }
 
 message ResolveResponse {
@@ -493,6 +489,11 @@ message ResolveResponse {
   // Preferences that were ignored because a unit earlier in subject order
   // prefers another plugin for the same document type.
   repeated HandlerConflict conflicts = 6;
+  // The user's configuration: the environment's, or an exclusive one.
+  // Lowercase hex.
+  string configuration_id = 7;
+  // True when the user's target gives an exclusive configuration.
+  bool exclusive = 8;
 }
 
 message HandlerConflict {
@@ -525,12 +526,10 @@ message DroppedPlugin {
 }
 
 message RestoreRequest {
-  string id = 1;
   // The revision whose content is written again.
-  int64 revision = 2;
+  int64 revision = 1;
   // As UpdateEnvironment's: the current revision, refused otherwise.
-  int64 if_revision = 3;
-  bool lower = 4;
+  int64 if_revision = 2;
 }
 
 message RestoreResponse {
@@ -539,18 +538,15 @@ message RestoreResponse {
 }
 
 message AbandonRevisionRequest {
-  string id = 1;
-  int64 revision = 2;
-  string reason = 3;
+  int64 revision = 1;
+  string reason = 2;
 }
 
 message AbandonRevisionResponse {
   Revision revision = 1;
 }
 
-message ListPublishersRequest {
-  string id = 1;
-}
+message ListPublishersRequest {}
 
 message ListPublishersResponse {
   repeated Publisher publishers = 1;
@@ -559,12 +555,11 @@ message ListPublishersResponse {
 }
 
 message AddPublisherRequest {
-  string id = 1;
   // Raw 32-byte Ed25519 public key.
-  bytes public_key = 2;
-  string label = 3;
+  bytes public_key = 1;
+  string label = 2;
   // Optional; checked against the key when given.
-  string fingerprint = 4;
+  string fingerprint = 3;
 }
 
 message AddPublisherResponse {
@@ -572,8 +567,7 @@ message AddPublisherResponse {
 }
 
 message RemovePublisherRequest {
-  string id = 1;
-  string fingerprint = 2;
+  string fingerprint = 1;
 }
 
 message RemovePublisherResponse {
@@ -591,4 +585,17 @@ message SignedEntry {
   string version = 4;
   // "base", "unit:<uri>", "user:<sub>" or "core".
   string where = 5;
+}
+
+message RetireGenerationsRequest {
+  // The new minimum generation: the lowest that may start or join a
+  // session. At most the current generation.
+  int64 minimum = 1;
+  // Why, for a person.
+  string reason = 2;
+}
+
+message RetireGenerationsResponse {
+  // The minimum generation recorded.
+  int64 minimum = 1;
 }

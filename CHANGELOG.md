@@ -4,6 +4,69 @@ Everything from v0.25.0 onwards is documented here; earlier releases are not
 reconstructed. The entries are derived from the release tags, and the linked
 pull requests hold the detail.
 
+## [v0.36.0] - Unreleased
+
+**Breaking (environment API):** a deployment of elephant-environment is
+now the environment, so `elephant.environment.v1` names none. `id` is
+deleted from every request, `Plan.environments` and `Plan.not_held`
+become one `Plan.environment`, and `Apply.revisions` becomes one
+`Apply.revision`; `EnvironmentPlan.id` and `AppliedRevision.environment`
+are deleted. `EnvironmentContent.services`,
+`HostSettings.observability_collector` and `Identity.label` are deleted:
+they are the deployment's configuration, and the label is answered in the
+new `GetEnvironmentResponse.label`. The format floor, lowering and the
+owner, configuration and session reports are deleted with their fields
+(`lower` on every write and on `Apply`, `lowers`, `lowerings`,
+`sessions_hit`, `raises_floor`, `format_floor`, `Revision.lowered`,
+`GetEnvironmentResponse.owner`, `ReportRequest.owner`, `configuration` and
+`sessions`, `ReportResponse.decided`) and the messages `Lowering`,
+`OwnerState`, `OwnerReport`, `ConfigurationReport` and `SessionCounts`;
+`Report` carries the host manifest only. Nothing is reserved, and the
+fields that remain are renumbered, so this release cannot talk to
+elephant-environment v0.1.x: chrome, eleconf and elephant-environment move
+to it together, with elephant-environment v0.2.0.
+
+**Environment, generations:** a revision that changes the environment's
+configuration is pending while elephant-environment registers it with
+collab. `Revision` gains `generation`, `registration` and `exclusive`;
+`ValidateEnvironmentResponse` gains `new_generation` and `exclusive`;
+`ResolveResponse` gains the user's `configuration_id` and `exclusive`;
+`GetEnvironmentResponse` gains `collab`, the generations the instance held
+when last read; and `EnvironmentAdminService` gains `RetireGenerations`.
+`AbandonRevision` is refused with `registration_in_flight` while an offer
+may still be in flight.
+
+**Collab, generations:** a collaborative session runs one configuration,
+the core module and the plugins' mirror parts, for its whole life, and a
+page declares the configuration its codecs run in
+`Subscribe.configuration_id`. The environment service registers the
+environment's configurations as numbered generations with
+`RegisterGeneration`, under the new `collab_configuration` scope, and
+`GetGenerations` reads them. Against v0.35.4 the change only adds: a
+client that declares nothing is generation 0, and is served as today while
+nothing is registered. A client that declares a configuration has to
+handle the new closes `generation_refused` and `generation_handover`, the
+`session_terminated` reasons `superseded` and `exclusive_idle`, the
+`lineage_mismatch` reasons `superseded` and `exclusive_closed`, the update
+refusal `handover_in_progress`, and the events `generation_handover` and
+`generation_handover_postponed`, all documented on
+`CollaborateResponse`.
+
+Changes:
+
+- Collab: `CollaborationService` gains `RegisterGeneration` and
+  `GetGenerations`, with the messages `MirrorGeneration`, `MirrorCore` and
+  `MirrorPin`, whose fields and numbers are
+  `elephant.environment.v1.Pin`'s.
+- Collab: `GetMirrorResponse`, `DescribeMirrorResponse`,
+  `RenderFieldResponse`, `StageBlocksResponse` and `RegisterMirrorResponse`
+  gain `generation`, the configuration that answered, and
+  `DescribeMirrorRequest` and `StageBlocksRequest` gain `configuration_id`,
+  so a page on a lower generation or an exclusive configuration stages
+  with its own rules.
+- Collab: `Snapshot`, `BulkSnapshot` and `BeginPublish` are refused with
+  `handover_in_progress` while a session is being handed over.
+
 ## [v0.35.4] - 2026-12-18
 
 - Every method that only reads is marked `idempotency_level =

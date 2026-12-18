@@ -74,14 +74,14 @@ type RevisionState int32
 
 const (
 	RevisionState_REVISION_STATE_UNSPECIFIED RevisionState = 0
-	// Written to the owning environment and not yet reported as taken by the
-	// collab instance.
+	// Registering with collab: written, changing the environment's
+	// configuration, and not yet registered by the collab instance.
 	RevisionState_REVISION_STATE_PENDING RevisionState = 1
 	// The environment's current revision.
 	RevisionState_REVISION_STATE_CURRENT RevisionState = 2
 	// Was current, and a later revision has become current since.
 	RevisionState_REVISION_STATE_PREVIOUS RevisionState = 3
-	// Refused by the instance, or given up on by an administrator.
+	// Refused by collab, or given up on by an administrator.
 	RevisionState_REVISION_STATE_ABANDONED RevisionState = 4
 )
 
@@ -237,20 +237,17 @@ func (Severity) EnumDescriptor() ([]byte, []int) {
 type EnvironmentContent struct {
 	state    protoimpl.MessageState `protogen:"open.v1"`
 	Identity *Identity              `protobuf:"bytes,1,opt,name=identity,proto3" json:"identity,omitempty"`
-	// Public service name to public address. Names are what a plugin asks
-	// useServiceClient for, such as "repository" or "tables".
-	Services map[string]string `protobuf:"bytes,2,rep,name=services,proto3" json:"services,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
 	// The base plugin set, one entry per plugin id.
-	Plugins []*PluginEntry `protobuf:"bytes,3,rep,name=plugins,proto3" json:"plugins,omitempty"`
+	Plugins []*PluginEntry `protobuf:"bytes,2,rep,name=plugins,proto3" json:"plugins,omitempty"`
 	// Plugin id to its settings, a JSON object as text. One value per id,
 	// the same for every target.
-	Settings map[string]string `protobuf:"bytes,4,rep,name=settings,proto3" json:"settings,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
-	// The mirror core module. Only on the owning environment.
-	Core *CoreModule `protobuf:"bytes,5,opt,name=core,proto3" json:"core,omitempty"`
+	Settings map[string]string `protobuf:"bytes,3,rep,name=settings,proto3" json:"settings,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
+	// The mirror core module.
+	Core *CoreModule `protobuf:"bytes,4,opt,name=core,proto3" json:"core,omitempty"`
 	// The base flags.
-	Flags         map[string]bool `protobuf:"bytes,6,rep,name=flags,proto3" json:"flags,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"varint,2,opt,name=value"`
-	Targets       []*Target       `protobuf:"bytes,7,rep,name=targets,proto3" json:"targets,omitempty"`
-	Host          *HostSettings   `protobuf:"bytes,8,opt,name=host,proto3" json:"host,omitempty"`
+	Flags         map[string]bool `protobuf:"bytes,5,rep,name=flags,proto3" json:"flags,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"varint,2,opt,name=value"`
+	Targets       []*Target       `protobuf:"bytes,6,rep,name=targets,proto3" json:"targets,omitempty"`
+	Host          *HostSettings   `protobuf:"bytes,7,opt,name=host,proto3" json:"host,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -288,13 +285,6 @@ func (*EnvironmentContent) Descriptor() ([]byte, []int) {
 func (x *EnvironmentContent) GetIdentity() *Identity {
 	if x != nil {
 		return x.Identity
-	}
-	return nil
-}
-
-func (x *EnvironmentContent) GetServices() map[string]string {
-	if x != nil {
-		return x.Services
 	}
 	return nil
 }
@@ -346,9 +336,7 @@ type Identity struct {
 	// Display name of the organisation, which replaces ORGANISATION_NAME.
 	Name string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
 	// BCP 47, e.g. "sv-se". Replaces SYSTEM_LANGUAGE.
-	Language string `protobuf:"bytes,2,opt,name=language,proto3" json:"language,omitempty"`
-	// "development", "stage" or "production".
-	Label         string `protobuf:"bytes,3,opt,name=label,proto3" json:"label,omitempty"`
+	Language      string `protobuf:"bytes,2,opt,name=language,proto3" json:"language,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -393,13 +381,6 @@ func (x *Identity) GetName() string {
 func (x *Identity) GetLanguage() string {
 	if x != nil {
 		return x.Language
-	}
-	return ""
-}
-
-func (x *Identity) GetLabel() string {
-	if x != nil {
-		return x.Label
 	}
 	return ""
 }
@@ -839,10 +820,8 @@ type HostSettings struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// UI configuration, a JSON object as text. Replaces UI_CONFIGURATION.
 	UiConfiguration string `protobuf:"bytes,1,opt,name=ui_configuration,json=uiConfiguration,proto3" json:"ui_configuration,omitempty"`
-	// Observability collector address. Replaces FARO_URL.
-	ObservabilityCollector string `protobuf:"bytes,2,opt,name=observability_collector,json=observabilityCollector,proto3" json:"observability_collector,omitempty"`
-	unknownFields          protoimpl.UnknownFields
-	sizeCache              protoimpl.SizeCache
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
 }
 
 func (x *HostSettings) Reset() {
@@ -882,18 +861,12 @@ func (x *HostSettings) GetUiConfiguration() string {
 	return ""
 }
 
-func (x *HostSettings) GetObservabilityCollector() string {
-	if x != nil {
-		return x.ObservabilityCollector
-	}
-	return ""
-}
-
-// Revision is one numbered, immutable version of an environment's content.
+// Revision is one numbered, immutable version of the environment's content.
 type Revision struct {
 	state  protoimpl.MessageState `protogen:"open.v1"`
 	Number int64                  `protobuf:"varint,1,opt,name=number,proto3" json:"number,omitempty"`
-	State  RevisionState          `protobuf:"varint,2,opt,name=state,proto3,enum=elephant.environment.v1.RevisionState" json:"state,omitempty"`
+	// PENDING: registering with collab.
+	State RevisionState `protobuf:"varint,2,opt,name=state,proto3,enum=elephant.environment.v1.RevisionState" json:"state,omitempty"`
 	// Unset in a ListRevisions answer.
 	Content *EnvironmentContent `protobuf:"bytes,3,opt,name=content,proto3" json:"content,omitempty"`
 	// RFC 3339.
@@ -903,20 +876,20 @@ type Revision struct {
 	WrittenOver int64 `protobuf:"varint,6,opt,name=written_over,json=writtenOver,proto3" json:"written_over,omitempty"`
 	// Set when the revision was made by Restore.
 	RestoredFrom int64 `protobuf:"varint,7,opt,name=restored_from,json=restoredFrom,proto3" json:"restored_from,omitempty"`
-	// The write said lower=true, and the revision lowers a part or the core.
-	Lowered bool `protobuf:"varint,8,opt,name=lowered,proto3" json:"lowered,omitempty"`
-	// The revision moved the format floor to itself.
-	RaisesFloor bool  `protobuf:"varint,9,opt,name=raises_floor,json=raisesFloor,proto3" json:"raises_floor,omitempty"`
-	FormatFloor int64 `protobuf:"varint,10,opt,name=format_floor,json=formatFloor,proto3" json:"format_floor,omitempty"`
-	// Empty until pins exist for the core and every part.
-	ConfigurationId string `protobuf:"bytes,11,opt,name=configuration_id,json=configurationId,proto3" json:"configuration_id,omitempty"`
+	// The environment's configuration id, the generation's identity. Empty
+	// until pins exist for the core and every part.
+	ConfigurationId string `protobuf:"bytes,8,opt,name=configuration_id,json=configurationId,proto3" json:"configuration_id,omitempty"`
 	// When the revision became current, or was abandoned.
-	DecidedAt string `protobuf:"bytes,12,opt,name=decided_at,json=decidedAt,proto3" json:"decided_at,omitempty"`
-	// Why it was abandoned: the instance's refusal, or an administrator.
-	AbandonReason string `protobuf:"bytes,13,opt,name=abandon_reason,json=abandonReason,proto3" json:"abandon_reason,omitempty"`
-	// Open sessions per application id and block type that the lowering
-	// hit, from the latest session report when the write was made.
-	SessionsHit   *SessionCounts `protobuf:"bytes,14,opt,name=sessions_hit,json=sessionsHit,proto3" json:"sessions_hit,omitempty"`
+	DecidedAt string `protobuf:"bytes,9,opt,name=decided_at,json=decidedAt,proto3" json:"decided_at,omitempty"`
+	// Why it was abandoned: collab's refusal, or an administrator.
+	AbandonReason string `protobuf:"bytes,10,opt,name=abandon_reason,json=abandonReason,proto3" json:"abandon_reason,omitempty"`
+	// The generation number; 0 while registering.
+	Generation int64 `protobuf:"varint,11,opt,name=generation,proto3" json:"generation,omitempty"`
+	// What registering it with collab did; unset when nothing was to be
+	// registered.
+	Registration *GenerationRegistration `protobuf:"bytes,12,opt,name=registration,proto3" json:"registration,omitempty"`
+	// The user targets whose configuration is exclusive.
+	Exclusive     []*ExclusiveConfiguration `protobuf:"bytes,13,rep,name=exclusive,proto3" json:"exclusive,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1000,27 +973,6 @@ func (x *Revision) GetRestoredFrom() int64 {
 	return 0
 }
 
-func (x *Revision) GetLowered() bool {
-	if x != nil {
-		return x.Lowered
-	}
-	return false
-}
-
-func (x *Revision) GetRaisesFloor() bool {
-	if x != nil {
-		return x.RaisesFloor
-	}
-	return false
-}
-
-func (x *Revision) GetFormatFloor() int64 {
-	if x != nil {
-		return x.FormatFloor
-	}
-	return 0
-}
-
 func (x *Revision) GetConfigurationId() string {
 	if x != nil {
 		return x.ConfigurationId
@@ -1042,9 +994,190 @@ func (x *Revision) GetAbandonReason() string {
 	return ""
 }
 
-func (x *Revision) GetSessionsHit() *SessionCounts {
+func (x *Revision) GetGeneration() int64 {
 	if x != nil {
-		return x.SessionsHit
+		return x.Generation
+	}
+	return 0
+}
+
+func (x *Revision) GetRegistration() *GenerationRegistration {
+	if x != nil {
+		return x.Registration
+	}
+	return nil
+}
+
+func (x *Revision) GetExclusive() []*ExclusiveConfiguration {
+	if x != nil {
+		return x.Exclusive
+	}
+	return nil
+}
+
+// GenerationRegistration is where registering a configuration with the
+// collab instance is.
+type GenerationRegistration struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// waiting, offering, taken, refused, conflict or stale.
+	State    string `protobuf:"bytes,1,opt,name=state,proto3" json:"state,omitempty"`
+	Attempts int32  `protobuf:"varint,2,opt,name=attempts,proto3" json:"attempts,omitempty"`
+	// RFC 3339.
+	FirstOfferedAt string `protobuf:"bytes,3,opt,name=first_offered_at,json=firstOfferedAt,proto3" json:"first_offered_at,omitempty"`
+	// RFC 3339.
+	LastOfferedAt string `protobuf:"bytes,4,opt,name=last_offered_at,json=lastOfferedAt,proto3" json:"last_offered_at,omitempty"`
+	// RFC 3339; when collab answered for good.
+	AnsweredAt string `protobuf:"bytes,5,opt,name=answered_at,json=answeredAt,proto3" json:"answered_at,omitempty"`
+	// collab's error_code and message for a refusal.
+	Code          string `protobuf:"bytes,6,opt,name=code,proto3" json:"code,omitempty"`
+	Message       string `protobuf:"bytes,7,opt,name=message,proto3" json:"message,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GenerationRegistration) Reset() {
+	*x = GenerationRegistration{}
+	mi := &file_elephant_environment_v1_service_proto_msgTypes[10]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GenerationRegistration) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GenerationRegistration) ProtoMessage() {}
+
+func (x *GenerationRegistration) ProtoReflect() protoreflect.Message {
+	mi := &file_elephant_environment_v1_service_proto_msgTypes[10]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GenerationRegistration.ProtoReflect.Descriptor instead.
+func (*GenerationRegistration) Descriptor() ([]byte, []int) {
+	return file_elephant_environment_v1_service_proto_rawDescGZIP(), []int{10}
+}
+
+func (x *GenerationRegistration) GetState() string {
+	if x != nil {
+		return x.State
+	}
+	return ""
+}
+
+func (x *GenerationRegistration) GetAttempts() int32 {
+	if x != nil {
+		return x.Attempts
+	}
+	return 0
+}
+
+func (x *GenerationRegistration) GetFirstOfferedAt() string {
+	if x != nil {
+		return x.FirstOfferedAt
+	}
+	return ""
+}
+
+func (x *GenerationRegistration) GetLastOfferedAt() string {
+	if x != nil {
+		return x.LastOfferedAt
+	}
+	return ""
+}
+
+func (x *GenerationRegistration) GetAnsweredAt() string {
+	if x != nil {
+		return x.AnsweredAt
+	}
+	return ""
+}
+
+func (x *GenerationRegistration) GetCode() string {
+	if x != nil {
+		return x.Code
+	}
+	return ""
+}
+
+func (x *GenerationRegistration) GetMessage() string {
+	if x != nil {
+		return x.Message
+	}
+	return ""
+}
+
+// ExclusiveConfiguration is the configuration a user target gives its
+// user, when it names a plugin whose mirror part differs from the
+// environment's configuration, or adds a part that configuration lacks.
+// Only clients running it join its sessions.
+type ExclusiveConfiguration struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The user target's subject.
+	Subject string `protobuf:"bytes,1,opt,name=subject,proto3" json:"subject,omitempty"`
+	// Lowercase hex, the configuration id.
+	ConfigurationId string `protobuf:"bytes,2,opt,name=configuration_id,json=configurationId,proto3" json:"configuration_id,omitempty"`
+	// What registering it with collab did; it never holds the revision
+	// pending.
+	Registration  *GenerationRegistration `protobuf:"bytes,3,opt,name=registration,proto3" json:"registration,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ExclusiveConfiguration) Reset() {
+	*x = ExclusiveConfiguration{}
+	mi := &file_elephant_environment_v1_service_proto_msgTypes[11]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ExclusiveConfiguration) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ExclusiveConfiguration) ProtoMessage() {}
+
+func (x *ExclusiveConfiguration) ProtoReflect() protoreflect.Message {
+	mi := &file_elephant_environment_v1_service_proto_msgTypes[11]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ExclusiveConfiguration.ProtoReflect.Descriptor instead.
+func (*ExclusiveConfiguration) Descriptor() ([]byte, []int) {
+	return file_elephant_environment_v1_service_proto_rawDescGZIP(), []int{11}
+}
+
+func (x *ExclusiveConfiguration) GetSubject() string {
+	if x != nil {
+		return x.Subject
+	}
+	return ""
+}
+
+func (x *ExclusiveConfiguration) GetConfigurationId() string {
+	if x != nil {
+		return x.ConfigurationId
+	}
+	return ""
+}
+
+func (x *ExclusiveConfiguration) GetRegistration() *GenerationRegistration {
+	if x != nil {
+		return x.Registration
 	}
 	return nil
 }
@@ -1059,7 +1192,7 @@ type Actor struct {
 
 func (x *Actor) Reset() {
 	*x = Actor{}
-	mi := &file_elephant_environment_v1_service_proto_msgTypes[10]
+	mi := &file_elephant_environment_v1_service_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1071,7 +1204,7 @@ func (x *Actor) String() string {
 func (*Actor) ProtoMessage() {}
 
 func (x *Actor) ProtoReflect() protoreflect.Message {
-	mi := &file_elephant_environment_v1_service_proto_msgTypes[10]
+	mi := &file_elephant_environment_v1_service_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1084,7 +1217,7 @@ func (x *Actor) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Actor.ProtoReflect.Descriptor instead.
 func (*Actor) Descriptor() ([]byte, []int) {
-	return file_elephant_environment_v1_service_proto_rawDescGZIP(), []int{10}
+	return file_elephant_environment_v1_service_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *Actor) GetSub() string {
@@ -1101,7 +1234,7 @@ func (x *Actor) GetName() string {
 	return ""
 }
 
-// Publisher is a signing identity on an environment's allow-list.
+// Publisher is a signing identity on the environment's allow-list.
 type Publisher struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// SSH SHA256 fingerprint of public_key; the publisher's identity.
@@ -1118,7 +1251,7 @@ type Publisher struct {
 
 func (x *Publisher) Reset() {
 	*x = Publisher{}
-	mi := &file_elephant_environment_v1_service_proto_msgTypes[11]
+	mi := &file_elephant_environment_v1_service_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1130,7 +1263,7 @@ func (x *Publisher) String() string {
 func (*Publisher) ProtoMessage() {}
 
 func (x *Publisher) ProtoReflect() protoreflect.Message {
-	mi := &file_elephant_environment_v1_service_proto_msgTypes[11]
+	mi := &file_elephant_environment_v1_service_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1143,7 +1276,7 @@ func (x *Publisher) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Publisher.ProtoReflect.Descriptor instead.
 func (*Publisher) Descriptor() ([]byte, []int) {
-	return file_elephant_environment_v1_service_proto_rawDescGZIP(), []int{11}
+	return file_elephant_environment_v1_service_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *Publisher) GetFingerprint() string {
@@ -1196,7 +1329,7 @@ type PublisherLogEntry struct {
 
 func (x *PublisherLogEntry) Reset() {
 	*x = PublisherLogEntry{}
-	mi := &file_elephant_environment_v1_service_proto_msgTypes[12]
+	mi := &file_elephant_environment_v1_service_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1208,7 +1341,7 @@ func (x *PublisherLogEntry) String() string {
 func (*PublisherLogEntry) ProtoMessage() {}
 
 func (x *PublisherLogEntry) ProtoReflect() protoreflect.Message {
-	mi := &file_elephant_environment_v1_service_proto_msgTypes[12]
+	mi := &file_elephant_environment_v1_service_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1221,7 +1354,7 @@ func (x *PublisherLogEntry) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PublisherLogEntry.ProtoReflect.Descriptor instead.
 func (*PublisherLogEntry) Descriptor() ([]byte, []int) {
-	return file_elephant_environment_v1_service_proto_rawDescGZIP(), []int{12}
+	return file_elephant_environment_v1_service_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *PublisherLogEntry) GetId() int64 {
@@ -1270,7 +1403,7 @@ func (x *PublisherLogEntry) GetActor() *Actor {
 // pending revision is affected by.
 type Alert struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// "access_lost", "publisher_removed".
+	// "access_lost", "publisher_removed", "exclusive_unregistered".
 	Kind string `protobuf:"bytes,1,opt,name=kind,proto3" json:"kind,omitempty"`
 	// "plugin" or "core".
 	SubjectKind string `protobuf:"bytes,2,opt,name=subject_kind,json=subjectKind,proto3" json:"subject_kind,omitempty"`
@@ -1285,7 +1418,7 @@ type Alert struct {
 
 func (x *Alert) Reset() {
 	*x = Alert{}
-	mi := &file_elephant_environment_v1_service_proto_msgTypes[13]
+	mi := &file_elephant_environment_v1_service_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1297,7 +1430,7 @@ func (x *Alert) String() string {
 func (*Alert) ProtoMessage() {}
 
 func (x *Alert) ProtoReflect() protoreflect.Message {
-	mi := &file_elephant_environment_v1_service_proto_msgTypes[13]
+	mi := &file_elephant_environment_v1_service_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1310,7 +1443,7 @@ func (x *Alert) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Alert.ProtoReflect.Descriptor instead.
 func (*Alert) Descriptor() ([]byte, []int) {
-	return file_elephant_environment_v1_service_proto_rawDescGZIP(), []int{13}
+	return file_elephant_environment_v1_service_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *Alert) GetKind() string {
@@ -1357,19 +1490,18 @@ func (x *Alert) GetRaisedAt() string {
 
 type GetEnvironmentRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	Id    string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
 	// The change counter of a previous answer. Zero answers at once.
-	AfterChange int64 `protobuf:"varint,2,opt,name=after_change,json=afterChange,proto3" json:"after_change,omitempty"`
+	AfterChange int64 `protobuf:"varint,1,opt,name=after_change,json=afterChange,proto3" json:"after_change,omitempty"`
 	// How long to hold the call, in milliseconds. Capped by the service; 0
 	// with after_change set waits for the cap.
-	WaitMs        int32 `protobuf:"varint,3,opt,name=wait_ms,json=waitMs,proto3" json:"wait_ms,omitempty"`
+	WaitMs        int32 `protobuf:"varint,2,opt,name=wait_ms,json=waitMs,proto3" json:"wait_ms,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *GetEnvironmentRequest) Reset() {
 	*x = GetEnvironmentRequest{}
-	mi := &file_elephant_environment_v1_service_proto_msgTypes[14]
+	mi := &file_elephant_environment_v1_service_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1381,7 +1513,7 @@ func (x *GetEnvironmentRequest) String() string {
 func (*GetEnvironmentRequest) ProtoMessage() {}
 
 func (x *GetEnvironmentRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_elephant_environment_v1_service_proto_msgTypes[14]
+	mi := &file_elephant_environment_v1_service_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1394,14 +1526,7 @@ func (x *GetEnvironmentRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetEnvironmentRequest.ProtoReflect.Descriptor instead.
 func (*GetEnvironmentRequest) Descriptor() ([]byte, []int) {
-	return file_elephant_environment_v1_service_proto_rawDescGZIP(), []int{14}
-}
-
-func (x *GetEnvironmentRequest) GetId() string {
-	if x != nil {
-		return x.Id
-	}
-	return ""
+	return file_elephant_environment_v1_service_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *GetEnvironmentRequest) GetAfterChange() int64 {
@@ -1424,26 +1549,30 @@ type GetEnvironmentResponse struct {
 	// the other fields are then still filled, as of now.
 	Changed bool `protobuf:"varint,1,opt,name=changed,proto3" json:"changed,omitempty"`
 	// The environment's change counter, bumped by every revision, state
-	// transition, allow-list write, owner report and alert.
+	// transition, allow-list write and alert.
 	Change int64 `protobuf:"varint,2,opt,name=change,proto3" json:"change,omitempty"`
 	// The organisation the deployment serves, the one the caller's token
 	// names.
 	Org string `protobuf:"bytes,3,opt,name=org,proto3" json:"org,omitempty"`
+	// "development", "stage" or "production", from the service's
+	// --environment-label.
+	Label string `protobuf:"bytes,4,opt,name=label,proto3" json:"label,omitempty"`
 	// Unset until the first revision becomes current.
-	Current    *Revision    `protobuf:"bytes,4,opt,name=current,proto3" json:"current,omitempty"`
-	Pending    *Revision    `protobuf:"bytes,5,opt,name=pending,proto3" json:"pending,omitempty"`
-	Publishers []*Publisher `protobuf:"bytes,6,rep,name=publishers,proto3" json:"publishers,omitempty"`
-	// Whether the latest owner report says this environment owns its
-	// collab instance, and which environment does.
-	Owner         *OwnerState `protobuf:"bytes,7,opt,name=owner,proto3" json:"owner,omitempty"`
-	Alerts        []*Alert    `protobuf:"bytes,8,rep,name=alerts,proto3" json:"alerts,omitempty"`
+	Current    *Revision    `protobuf:"bytes,5,opt,name=current,proto3" json:"current,omitempty"`
+	Pending    *Revision    `protobuf:"bytes,6,opt,name=pending,proto3" json:"pending,omitempty"`
+	Publishers []*Publisher `protobuf:"bytes,7,rep,name=publishers,proto3" json:"publishers,omitempty"`
+	Alerts     []*Alert     `protobuf:"bytes,8,rep,name=alerts,proto3" json:"alerts,omitempty"`
+	// The collab instance as the registrar last read it, served from the
+	// database, never read from collab in the handler; unset without a
+	// collab instance.
+	Collab        *CollabGenerations `protobuf:"bytes,9,opt,name=collab,proto3" json:"collab,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *GetEnvironmentResponse) Reset() {
 	*x = GetEnvironmentResponse{}
-	mi := &file_elephant_environment_v1_service_proto_msgTypes[15]
+	mi := &file_elephant_environment_v1_service_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1455,7 +1584,7 @@ func (x *GetEnvironmentResponse) String() string {
 func (*GetEnvironmentResponse) ProtoMessage() {}
 
 func (x *GetEnvironmentResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_elephant_environment_v1_service_proto_msgTypes[15]
+	mi := &file_elephant_environment_v1_service_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1468,7 +1597,7 @@ func (x *GetEnvironmentResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetEnvironmentResponse.ProtoReflect.Descriptor instead.
 func (*GetEnvironmentResponse) Descriptor() ([]byte, []int) {
-	return file_elephant_environment_v1_service_proto_rawDescGZIP(), []int{15}
+	return file_elephant_environment_v1_service_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *GetEnvironmentResponse) GetChanged() bool {
@@ -1488,6 +1617,13 @@ func (x *GetEnvironmentResponse) GetChange() int64 {
 func (x *GetEnvironmentResponse) GetOrg() string {
 	if x != nil {
 		return x.Org
+	}
+	return ""
+}
+
+func (x *GetEnvironmentResponse) GetLabel() string {
+	if x != nil {
+		return x.Label
 	}
 	return ""
 }
@@ -1513,13 +1649,6 @@ func (x *GetEnvironmentResponse) GetPublishers() []*Publisher {
 	return nil
 }
 
-func (x *GetEnvironmentResponse) GetOwner() *OwnerState {
-	if x != nil {
-		return x.Owner
-	}
-	return nil
-}
-
 func (x *GetEnvironmentResponse) GetAlerts() []*Alert {
 	if x != nil {
 		return x.Alerts
@@ -1527,32 +1656,42 @@ func (x *GetEnvironmentResponse) GetAlerts() []*Alert {
 	return nil
 }
 
-type OwnerState struct {
+func (x *GetEnvironmentResponse) GetCollab() *CollabGenerations {
+	if x != nil {
+		return x.Collab
+	}
+	return nil
+}
+
+// CollabGenerations is what the collab instance holds, as the registrar
+// last read it.
+type CollabGenerations struct {
 	state             protoimpl.MessageState `protogen:"open.v1"`
-	Reported          bool                   `protobuf:"varint,1,opt,name=reported,proto3" json:"reported,omitempty"`
-	OwningEnvironment string                 `protobuf:"bytes,2,opt,name=owning_environment,json=owningEnvironment,proto3" json:"owning_environment,omitempty"`
-	IsOwner           bool                   `protobuf:"varint,3,opt,name=is_owner,json=isOwner,proto3" json:"is_owner,omitempty"`
+	CurrentGeneration int64                  `protobuf:"varint,1,opt,name=current_generation,json=currentGeneration,proto3" json:"current_generation,omitempty"`
+	MinimumGeneration int64                  `protobuf:"varint,2,opt,name=minimum_generation,json=minimumGeneration,proto3" json:"minimum_generation,omitempty"`
 	// RFC 3339.
-	ReportedAt    string `protobuf:"bytes,4,opt,name=reported_at,json=reportedAt,proto3" json:"reported_at,omitempty"`
+	ReadAt string `protobuf:"bytes,3,opt,name=read_at,json=readAt,proto3" json:"read_at,omitempty"`
+	// Why the latest read failed; empty when it did not.
+	ReadError     string `protobuf:"bytes,4,opt,name=read_error,json=readError,proto3" json:"read_error,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *OwnerState) Reset() {
-	*x = OwnerState{}
-	mi := &file_elephant_environment_v1_service_proto_msgTypes[16]
+func (x *CollabGenerations) Reset() {
+	*x = CollabGenerations{}
+	mi := &file_elephant_environment_v1_service_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *OwnerState) String() string {
+func (x *CollabGenerations) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*OwnerState) ProtoMessage() {}
+func (*CollabGenerations) ProtoMessage() {}
 
-func (x *OwnerState) ProtoReflect() protoreflect.Message {
-	mi := &file_elephant_environment_v1_service_proto_msgTypes[16]
+func (x *CollabGenerations) ProtoReflect() protoreflect.Message {
+	mi := &file_elephant_environment_v1_service_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1563,50 +1702,49 @@ func (x *OwnerState) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use OwnerState.ProtoReflect.Descriptor instead.
-func (*OwnerState) Descriptor() ([]byte, []int) {
-	return file_elephant_environment_v1_service_proto_rawDescGZIP(), []int{16}
+// Deprecated: Use CollabGenerations.ProtoReflect.Descriptor instead.
+func (*CollabGenerations) Descriptor() ([]byte, []int) {
+	return file_elephant_environment_v1_service_proto_rawDescGZIP(), []int{18}
 }
 
-func (x *OwnerState) GetReported() bool {
+func (x *CollabGenerations) GetCurrentGeneration() int64 {
 	if x != nil {
-		return x.Reported
+		return x.CurrentGeneration
 	}
-	return false
+	return 0
 }
 
-func (x *OwnerState) GetOwningEnvironment() string {
+func (x *CollabGenerations) GetMinimumGeneration() int64 {
 	if x != nil {
-		return x.OwningEnvironment
+		return x.MinimumGeneration
+	}
+	return 0
+}
+
+func (x *CollabGenerations) GetReadAt() string {
+	if x != nil {
+		return x.ReadAt
 	}
 	return ""
 }
 
-func (x *OwnerState) GetIsOwner() bool {
+func (x *CollabGenerations) GetReadError() string {
 	if x != nil {
-		return x.IsOwner
-	}
-	return false
-}
-
-func (x *OwnerState) GetReportedAt() string {
-	if x != nil {
-		return x.ReportedAt
+		return x.ReadError
 	}
 	return ""
 }
 
 type GetRevisionRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
-	Revision      int64                  `protobuf:"varint,2,opt,name=revision,proto3" json:"revision,omitempty"`
+	Revision      int64                  `protobuf:"varint,1,opt,name=revision,proto3" json:"revision,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *GetRevisionRequest) Reset() {
 	*x = GetRevisionRequest{}
-	mi := &file_elephant_environment_v1_service_proto_msgTypes[17]
+	mi := &file_elephant_environment_v1_service_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1618,7 +1756,7 @@ func (x *GetRevisionRequest) String() string {
 func (*GetRevisionRequest) ProtoMessage() {}
 
 func (x *GetRevisionRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_elephant_environment_v1_service_proto_msgTypes[17]
+	mi := &file_elephant_environment_v1_service_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1631,14 +1769,7 @@ func (x *GetRevisionRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetRevisionRequest.ProtoReflect.Descriptor instead.
 func (*GetRevisionRequest) Descriptor() ([]byte, []int) {
-	return file_elephant_environment_v1_service_proto_rawDescGZIP(), []int{17}
-}
-
-func (x *GetRevisionRequest) GetId() string {
-	if x != nil {
-		return x.Id
-	}
-	return ""
+	return file_elephant_environment_v1_service_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *GetRevisionRequest) GetRevision() int64 {
@@ -1657,7 +1788,7 @@ type GetRevisionResponse struct {
 
 func (x *GetRevisionResponse) Reset() {
 	*x = GetRevisionResponse{}
-	mi := &file_elephant_environment_v1_service_proto_msgTypes[18]
+	mi := &file_elephant_environment_v1_service_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1669,7 +1800,7 @@ func (x *GetRevisionResponse) String() string {
 func (*GetRevisionResponse) ProtoMessage() {}
 
 func (x *GetRevisionResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_elephant_environment_v1_service_proto_msgTypes[18]
+	mi := &file_elephant_environment_v1_service_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1682,7 +1813,7 @@ func (x *GetRevisionResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetRevisionResponse.ProtoReflect.Descriptor instead.
 func (*GetRevisionResponse) Descriptor() ([]byte, []int) {
-	return file_elephant_environment_v1_service_proto_rawDescGZIP(), []int{18}
+	return file_elephant_environment_v1_service_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *GetRevisionResponse) GetRevision() *Revision {
@@ -1694,21 +1825,16 @@ func (x *GetRevisionResponse) GetRevision() *Revision {
 
 type ReportRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	Id    string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
 	// Free-form replica identity for the logs, e.g. the pod name.
-	Reporter string `protobuf:"bytes,2,opt,name=reporter,proto3" json:"reporter,omitempty"`
-	// Each part is optional; a BFF sends what it has.
-	HostManifest  *HostManifest        `protobuf:"bytes,3,opt,name=host_manifest,json=hostManifest,proto3" json:"host_manifest,omitempty"`
-	Owner         *OwnerReport         `protobuf:"bytes,4,opt,name=owner,proto3" json:"owner,omitempty"`
-	Configuration *ConfigurationReport `protobuf:"bytes,5,opt,name=configuration,proto3" json:"configuration,omitempty"`
-	Sessions      *SessionCounts       `protobuf:"bytes,6,opt,name=sessions,proto3" json:"sessions,omitempty"`
+	Reporter      string        `protobuf:"bytes,1,opt,name=reporter,proto3" json:"reporter,omitempty"`
+	HostManifest  *HostManifest `protobuf:"bytes,2,opt,name=host_manifest,json=hostManifest,proto3" json:"host_manifest,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *ReportRequest) Reset() {
 	*x = ReportRequest{}
-	mi := &file_elephant_environment_v1_service_proto_msgTypes[19]
+	mi := &file_elephant_environment_v1_service_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1720,7 +1846,7 @@ func (x *ReportRequest) String() string {
 func (*ReportRequest) ProtoMessage() {}
 
 func (x *ReportRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_elephant_environment_v1_service_proto_msgTypes[19]
+	mi := &file_elephant_environment_v1_service_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1733,14 +1859,7 @@ func (x *ReportRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReportRequest.ProtoReflect.Descriptor instead.
 func (*ReportRequest) Descriptor() ([]byte, []int) {
-	return file_elephant_environment_v1_service_proto_rawDescGZIP(), []int{19}
-}
-
-func (x *ReportRequest) GetId() string {
-	if x != nil {
-		return x.Id
-	}
-	return ""
+	return file_elephant_environment_v1_service_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *ReportRequest) GetReporter() string {
@@ -1753,27 +1872,6 @@ func (x *ReportRequest) GetReporter() string {
 func (x *ReportRequest) GetHostManifest() *HostManifest {
 	if x != nil {
 		return x.HostManifest
-	}
-	return nil
-}
-
-func (x *ReportRequest) GetOwner() *OwnerReport {
-	if x != nil {
-		return x.Owner
-	}
-	return nil
-}
-
-func (x *ReportRequest) GetConfiguration() *ConfigurationReport {
-	if x != nil {
-		return x.Configuration
-	}
-	return nil
-}
-
-func (x *ReportRequest) GetSessions() *SessionCounts {
-	if x != nil {
-		return x.Sessions
 	}
 	return nil
 }
@@ -1799,7 +1897,7 @@ type HostManifest struct {
 
 func (x *HostManifest) Reset() {
 	*x = HostManifest{}
-	mi := &file_elephant_environment_v1_service_proto_msgTypes[20]
+	mi := &file_elephant_environment_v1_service_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1811,7 +1909,7 @@ func (x *HostManifest) String() string {
 func (*HostManifest) ProtoMessage() {}
 
 func (x *HostManifest) ProtoReflect() protoreflect.Message {
-	mi := &file_elephant_environment_v1_service_proto_msgTypes[20]
+	mi := &file_elephant_environment_v1_service_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1824,7 +1922,7 @@ func (x *HostManifest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HostManifest.ProtoReflect.Descriptor instead.
 func (*HostManifest) Descriptor() ([]byte, []int) {
-	return file_elephant_environment_v1_service_proto_rawDescGZIP(), []int{20}
+	return file_elephant_environment_v1_service_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *HostManifest) GetChromeVersion() string {
@@ -1876,233 +1974,15 @@ func (x *HostManifest) GetServerFlags() map[string]bool {
 	return nil
 }
 
-type OwnerReport struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// The owning environment the collab instance answers.
-	OwningEnvironment string `protobuf:"bytes,1,opt,name=owning_environment,json=owningEnvironment,proto3" json:"owning_environment,omitempty"`
-	// The instance's active configuration as it answered.
-	ActiveConfigurationId string `protobuf:"bytes,2,opt,name=active_configuration_id,json=activeConfigurationId,proto3" json:"active_configuration_id,omitempty"`
-	ActiveRevision        int64  `protobuf:"varint,3,opt,name=active_revision,json=activeRevision,proto3" json:"active_revision,omitempty"`
-	ActiveFormatFloor     int64  `protobuf:"varint,4,opt,name=active_format_floor,json=activeFormatFloor,proto3" json:"active_format_floor,omitempty"`
-	unknownFields         protoimpl.UnknownFields
-	sizeCache             protoimpl.SizeCache
-}
-
-func (x *OwnerReport) Reset() {
-	*x = OwnerReport{}
-	mi := &file_elephant_environment_v1_service_proto_msgTypes[21]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *OwnerReport) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*OwnerReport) ProtoMessage() {}
-
-func (x *OwnerReport) ProtoReflect() protoreflect.Message {
-	mi := &file_elephant_environment_v1_service_proto_msgTypes[21]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use OwnerReport.ProtoReflect.Descriptor instead.
-func (*OwnerReport) Descriptor() ([]byte, []int) {
-	return file_elephant_environment_v1_service_proto_rawDescGZIP(), []int{21}
-}
-
-func (x *OwnerReport) GetOwningEnvironment() string {
-	if x != nil {
-		return x.OwningEnvironment
-	}
-	return ""
-}
-
-func (x *OwnerReport) GetActiveConfigurationId() string {
-	if x != nil {
-		return x.ActiveConfigurationId
-	}
-	return ""
-}
-
-func (x *OwnerReport) GetActiveRevision() int64 {
-	if x != nil {
-		return x.ActiveRevision
-	}
-	return 0
-}
-
-func (x *OwnerReport) GetActiveFormatFloor() int64 {
-	if x != nil {
-		return x.ActiveFormatFloor
-	}
-	return 0
-}
-
-type ConfigurationReport struct {
-	state           protoimpl.MessageState `protogen:"open.v1"`
-	Revision        int64                  `protobuf:"varint,1,opt,name=revision,proto3" json:"revision,omitempty"`
-	ConfigurationId string                 `protobuf:"bytes,2,opt,name=configuration_id,json=configurationId,proto3" json:"configuration_id,omitempty"`
-	FormatFloor     int64                  `protobuf:"varint,3,opt,name=format_floor,json=formatFloor,proto3" json:"format_floor,omitempty"`
-	Accepted        bool                   `protobuf:"varint,4,opt,name=accepted,proto3" json:"accepted,omitempty"`
-	// The instance's refusal code and message when accepted is false.
-	RefusalCode    string `protobuf:"bytes,5,opt,name=refusal_code,json=refusalCode,proto3" json:"refusal_code,omitempty"`
-	RefusalMessage string `protobuf:"bytes,6,opt,name=refusal_message,json=refusalMessage,proto3" json:"refusal_message,omitempty"`
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
-}
-
-func (x *ConfigurationReport) Reset() {
-	*x = ConfigurationReport{}
-	mi := &file_elephant_environment_v1_service_proto_msgTypes[22]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *ConfigurationReport) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*ConfigurationReport) ProtoMessage() {}
-
-func (x *ConfigurationReport) ProtoReflect() protoreflect.Message {
-	mi := &file_elephant_environment_v1_service_proto_msgTypes[22]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use ConfigurationReport.ProtoReflect.Descriptor instead.
-func (*ConfigurationReport) Descriptor() ([]byte, []int) {
-	return file_elephant_environment_v1_service_proto_rawDescGZIP(), []int{22}
-}
-
-func (x *ConfigurationReport) GetRevision() int64 {
-	if x != nil {
-		return x.Revision
-	}
-	return 0
-}
-
-func (x *ConfigurationReport) GetConfigurationId() string {
-	if x != nil {
-		return x.ConfigurationId
-	}
-	return ""
-}
-
-func (x *ConfigurationReport) GetFormatFloor() int64 {
-	if x != nil {
-		return x.FormatFloor
-	}
-	return 0
-}
-
-func (x *ConfigurationReport) GetAccepted() bool {
-	if x != nil {
-		return x.Accepted
-	}
-	return false
-}
-
-func (x *ConfigurationReport) GetRefusalCode() string {
-	if x != nil {
-		return x.RefusalCode
-	}
-	return ""
-}
-
-func (x *ConfigurationReport) GetRefusalMessage() string {
-	if x != nil {
-		return x.RefusalMessage
-	}
-	return ""
-}
-
-type SessionCounts struct {
-	state          protoimpl.MessageState `protogen:"open.v1"`
-	ApplicationIds map[string]int64       `protobuf:"bytes,1,rep,name=application_ids,json=applicationIds,proto3" json:"application_ids,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"varint,2,opt,name=value"`
-	BlockTypes     map[string]int64       `protobuf:"bytes,2,rep,name=block_types,json=blockTypes,proto3" json:"block_types,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"varint,2,opt,name=value"`
-	// RFC 3339.
-	ObservedAt    string `protobuf:"bytes,3,opt,name=observed_at,json=observedAt,proto3" json:"observed_at,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *SessionCounts) Reset() {
-	*x = SessionCounts{}
-	mi := &file_elephant_environment_v1_service_proto_msgTypes[23]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *SessionCounts) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*SessionCounts) ProtoMessage() {}
-
-func (x *SessionCounts) ProtoReflect() protoreflect.Message {
-	mi := &file_elephant_environment_v1_service_proto_msgTypes[23]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use SessionCounts.ProtoReflect.Descriptor instead.
-func (*SessionCounts) Descriptor() ([]byte, []int) {
-	return file_elephant_environment_v1_service_proto_rawDescGZIP(), []int{23}
-}
-
-func (x *SessionCounts) GetApplicationIds() map[string]int64 {
-	if x != nil {
-		return x.ApplicationIds
-	}
-	return nil
-}
-
-func (x *SessionCounts) GetBlockTypes() map[string]int64 {
-	if x != nil {
-		return x.BlockTypes
-	}
-	return nil
-}
-
-func (x *SessionCounts) GetObservedAt() string {
-	if x != nil {
-		return x.ObservedAt
-	}
-	return ""
-}
-
 type ReportResponse struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// The revision a configuration report decided, and how.
-	Decided       RevisionState `protobuf:"varint,1,opt,name=decided,proto3,enum=elephant.environment.v1.RevisionState" json:"decided,omitempty"`
+	state         protoimpl.MessageState `protogen:"open.v1"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *ReportResponse) Reset() {
 	*x = ReportResponse{}
-	mi := &file_elephant_environment_v1_service_proto_msgTypes[24]
+	mi := &file_elephant_environment_v1_service_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2114,7 +1994,7 @@ func (x *ReportResponse) String() string {
 func (*ReportResponse) ProtoMessage() {}
 
 func (x *ReportResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_elephant_environment_v1_service_proto_msgTypes[24]
+	mi := &file_elephant_environment_v1_service_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2127,33 +2007,23 @@ func (x *ReportResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReportResponse.ProtoReflect.Descriptor instead.
 func (*ReportResponse) Descriptor() ([]byte, []int) {
-	return file_elephant_environment_v1_service_proto_rawDescGZIP(), []int{24}
-}
-
-func (x *ReportResponse) GetDecided() RevisionState {
-	if x != nil {
-		return x.Decided
-	}
-	return RevisionState_REVISION_STATE_UNSPECIFIED
+	return file_elephant_environment_v1_service_proto_rawDescGZIP(), []int{23}
 }
 
 type UpdateEnvironmentRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	Id    string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
-	// The current revision the write is made over; 0 creates the
-	// environment. Refused if it is not the current revision.
-	IfRevision int64 `protobuf:"varint,2,opt,name=if_revision,json=ifRevision,proto3" json:"if_revision,omitempty"`
+	// The current revision the write is made over; 0 for the first
+	// revision. Refused if it is not the current revision.
+	IfRevision int64 `protobuf:"varint,1,opt,name=if_revision,json=ifRevision,proto3" json:"if_revision,omitempty"`
 	// The whole new content, not a patch.
-	Content *EnvironmentContent `protobuf:"bytes,3,opt,name=content,proto3" json:"content,omitempty"`
-	// Must be set for a revision that lowers a part or the core.
-	Lower         bool `protobuf:"varint,4,opt,name=lower,proto3" json:"lower,omitempty"`
+	Content       *EnvironmentContent `protobuf:"bytes,2,opt,name=content,proto3" json:"content,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *UpdateEnvironmentRequest) Reset() {
 	*x = UpdateEnvironmentRequest{}
-	mi := &file_elephant_environment_v1_service_proto_msgTypes[25]
+	mi := &file_elephant_environment_v1_service_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2165,7 +2035,7 @@ func (x *UpdateEnvironmentRequest) String() string {
 func (*UpdateEnvironmentRequest) ProtoMessage() {}
 
 func (x *UpdateEnvironmentRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_elephant_environment_v1_service_proto_msgTypes[25]
+	mi := &file_elephant_environment_v1_service_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2178,14 +2048,7 @@ func (x *UpdateEnvironmentRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateEnvironmentRequest.ProtoReflect.Descriptor instead.
 func (*UpdateEnvironmentRequest) Descriptor() ([]byte, []int) {
-	return file_elephant_environment_v1_service_proto_rawDescGZIP(), []int{25}
-}
-
-func (x *UpdateEnvironmentRequest) GetId() string {
-	if x != nil {
-		return x.Id
-	}
-	return ""
+	return file_elephant_environment_v1_service_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *UpdateEnvironmentRequest) GetIfRevision() int64 {
@@ -2202,13 +2065,6 @@ func (x *UpdateEnvironmentRequest) GetContent() *EnvironmentContent {
 	return nil
 }
 
-func (x *UpdateEnvironmentRequest) GetLower() bool {
-	if x != nil {
-		return x.Lower
-	}
-	return false
-}
-
 type UpdateEnvironmentResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Revision      *Revision              `protobuf:"bytes,1,opt,name=revision,proto3" json:"revision,omitempty"`
@@ -2219,7 +2075,7 @@ type UpdateEnvironmentResponse struct {
 
 func (x *UpdateEnvironmentResponse) Reset() {
 	*x = UpdateEnvironmentResponse{}
-	mi := &file_elephant_environment_v1_service_proto_msgTypes[26]
+	mi := &file_elephant_environment_v1_service_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2231,7 +2087,7 @@ func (x *UpdateEnvironmentResponse) String() string {
 func (*UpdateEnvironmentResponse) ProtoMessage() {}
 
 func (x *UpdateEnvironmentResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_elephant_environment_v1_service_proto_msgTypes[26]
+	mi := &file_elephant_environment_v1_service_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2244,7 +2100,7 @@ func (x *UpdateEnvironmentResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateEnvironmentResponse.ProtoReflect.Descriptor instead.
 func (*UpdateEnvironmentResponse) Descriptor() ([]byte, []int) {
-	return file_elephant_environment_v1_service_proto_rawDescGZIP(), []int{26}
+	return file_elephant_environment_v1_service_proto_rawDescGZIP(), []int{25}
 }
 
 func (x *UpdateEnvironmentResponse) GetRevision() *Revision {
@@ -2263,20 +2119,19 @@ func (x *UpdateEnvironmentResponse) GetWarnings() []*Problem {
 
 type ValidateEnvironmentRequest struct {
 	state   protoimpl.MessageState `protogen:"open.v1"`
-	Id      string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
-	Content *EnvironmentContent    `protobuf:"bytes,2,opt,name=content,proto3" json:"content,omitempty"`
+	Content *EnvironmentContent    `protobuf:"bytes,1,opt,name=content,proto3" json:"content,omitempty"`
 	// Stands in for the reported host manifest, for the CI gate.
-	Host *HostManifest `protobuf:"bytes,3,opt,name=host,proto3" json:"host,omitempty"`
+	Host *HostManifest `protobuf:"bytes,2,opt,name=host,proto3" json:"host,omitempty"`
 	// Publishers to treat as on the allow-list for this call only, so a
 	// change that adds a publisher and a plugin can be checked at once.
-	AssumePublishers []*Publisher `protobuf:"bytes,4,rep,name=assume_publishers,json=assumePublishers,proto3" json:"assume_publishers,omitempty"`
+	AssumePublishers []*Publisher `protobuf:"bytes,3,rep,name=assume_publishers,json=assumePublishers,proto3" json:"assume_publishers,omitempty"`
 	unknownFields    protoimpl.UnknownFields
 	sizeCache        protoimpl.SizeCache
 }
 
 func (x *ValidateEnvironmentRequest) Reset() {
 	*x = ValidateEnvironmentRequest{}
-	mi := &file_elephant_environment_v1_service_proto_msgTypes[27]
+	mi := &file_elephant_environment_v1_service_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2288,7 +2143,7 @@ func (x *ValidateEnvironmentRequest) String() string {
 func (*ValidateEnvironmentRequest) ProtoMessage() {}
 
 func (x *ValidateEnvironmentRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_elephant_environment_v1_service_proto_msgTypes[27]
+	mi := &file_elephant_environment_v1_service_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2301,14 +2156,7 @@ func (x *ValidateEnvironmentRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ValidateEnvironmentRequest.ProtoReflect.Descriptor instead.
 func (*ValidateEnvironmentRequest) Descriptor() ([]byte, []int) {
-	return file_elephant_environment_v1_service_proto_rawDescGZIP(), []int{27}
-}
-
-func (x *ValidateEnvironmentRequest) GetId() string {
-	if x != nil {
-		return x.Id
-	}
-	return ""
+	return file_elephant_environment_v1_service_proto_rawDescGZIP(), []int{26}
 }
 
 func (x *ValidateEnvironmentRequest) GetContent() *EnvironmentContent {
@@ -2336,22 +2184,23 @@ type ValidateEnvironmentResponse struct {
 	state    protoimpl.MessageState `protogen:"open.v1"`
 	Problems []*Problem             `protobuf:"bytes,1,rep,name=problems,proto3" json:"problems,omitempty"`
 	Valid    bool                   `protobuf:"varint,2,opt,name=valid,proto3" json:"valid,omitempty"`
-	Lowers   bool                   `protobuf:"varint,3,opt,name=lowers,proto3" json:"lowers,omitempty"`
-	// What would go: plugin ids or "core" with the version lowered from.
-	Lowerings       []*Lowering    `protobuf:"bytes,4,rep,name=lowerings,proto3" json:"lowerings,omitempty"`
-	SessionsHit     *SessionCounts `protobuf:"bytes,5,opt,name=sessions_hit,json=sessionsHit,proto3" json:"sessions_hit,omitempty"`
-	RaisesFloor     bool           `protobuf:"varint,6,opt,name=raises_floor,json=raisesFloor,proto3" json:"raises_floor,omitempty"`
-	FormatFloor     int64          `protobuf:"varint,7,opt,name=format_floor,json=formatFloor,proto3" json:"format_floor,omitempty"`
-	ConfigurationId string         `protobuf:"bytes,8,opt,name=configuration_id,json=configurationId,proto3" json:"configuration_id,omitempty"`
+	// The environment's configuration id the content gives.
+	ConfigurationId string `protobuf:"bytes,3,opt,name=configuration_id,json=configurationId,proto3" json:"configuration_id,omitempty"`
 	// The content as it would be stored, pins filled.
-	Pinned        *EnvironmentContent `protobuf:"bytes,9,opt,name=pinned,proto3" json:"pinned,omitempty"`
+	Pinned *EnvironmentContent `protobuf:"bytes,4,opt,name=pinned,proto3" json:"pinned,omitempty"`
+	// Whether writing this content starts a new generation, which restarts
+	// every open document on first contact.
+	NewGeneration bool `protobuf:"varint,5,opt,name=new_generation,json=newGeneration,proto3" json:"new_generation,omitempty"`
+	// The user targets whose configuration would be exclusive; their
+	// registration is unset.
+	Exclusive     []*ExclusiveConfiguration `protobuf:"bytes,6,rep,name=exclusive,proto3" json:"exclusive,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *ValidateEnvironmentResponse) Reset() {
 	*x = ValidateEnvironmentResponse{}
-	mi := &file_elephant_environment_v1_service_proto_msgTypes[28]
+	mi := &file_elephant_environment_v1_service_proto_msgTypes[27]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2363,7 +2212,7 @@ func (x *ValidateEnvironmentResponse) String() string {
 func (*ValidateEnvironmentResponse) ProtoMessage() {}
 
 func (x *ValidateEnvironmentResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_elephant_environment_v1_service_proto_msgTypes[28]
+	mi := &file_elephant_environment_v1_service_proto_msgTypes[27]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2376,7 +2225,7 @@ func (x *ValidateEnvironmentResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ValidateEnvironmentResponse.ProtoReflect.Descriptor instead.
 func (*ValidateEnvironmentResponse) Descriptor() ([]byte, []int) {
-	return file_elephant_environment_v1_service_proto_rawDescGZIP(), []int{28}
+	return file_elephant_environment_v1_service_proto_rawDescGZIP(), []int{27}
 }
 
 func (x *ValidateEnvironmentResponse) GetProblems() []*Problem {
@@ -2393,41 +2242,6 @@ func (x *ValidateEnvironmentResponse) GetValid() bool {
 	return false
 }
 
-func (x *ValidateEnvironmentResponse) GetLowers() bool {
-	if x != nil {
-		return x.Lowers
-	}
-	return false
-}
-
-func (x *ValidateEnvironmentResponse) GetLowerings() []*Lowering {
-	if x != nil {
-		return x.Lowerings
-	}
-	return nil
-}
-
-func (x *ValidateEnvironmentResponse) GetSessionsHit() *SessionCounts {
-	if x != nil {
-		return x.SessionsHit
-	}
-	return nil
-}
-
-func (x *ValidateEnvironmentResponse) GetRaisesFloor() bool {
-	if x != nil {
-		return x.RaisesFloor
-	}
-	return false
-}
-
-func (x *ValidateEnvironmentResponse) GetFormatFloor() int64 {
-	if x != nil {
-		return x.FormatFloor
-	}
-	return 0
-}
-
 func (x *ValidateEnvironmentResponse) GetConfigurationId() string {
 	if x != nil {
 		return x.ConfigurationId
@@ -2438,6 +2252,20 @@ func (x *ValidateEnvironmentResponse) GetConfigurationId() string {
 func (x *ValidateEnvironmentResponse) GetPinned() *EnvironmentContent {
 	if x != nil {
 		return x.Pinned
+	}
+	return nil
+}
+
+func (x *ValidateEnvironmentResponse) GetNewGeneration() bool {
+	if x != nil {
+		return x.NewGeneration
+	}
+	return false
+}
+
+func (x *ValidateEnvironmentResponse) GetExclusive() []*ExclusiveConfiguration {
+	if x != nil {
+		return x.Exclusive
 	}
 	return nil
 }
@@ -2456,7 +2284,7 @@ type Problem struct {
 
 func (x *Problem) Reset() {
 	*x = Problem{}
-	mi := &file_elephant_environment_v1_service_proto_msgTypes[29]
+	mi := &file_elephant_environment_v1_service_proto_msgTypes[28]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2468,7 +2296,7 @@ func (x *Problem) String() string {
 func (*Problem) ProtoMessage() {}
 
 func (x *Problem) ProtoReflect() protoreflect.Message {
-	mi := &file_elephant_environment_v1_service_proto_msgTypes[29]
+	mi := &file_elephant_environment_v1_service_proto_msgTypes[28]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2481,7 +2309,7 @@ func (x *Problem) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Problem.ProtoReflect.Descriptor instead.
 func (*Problem) Descriptor() ([]byte, []int) {
-	return file_elephant_environment_v1_service_proto_rawDescGZIP(), []int{29}
+	return file_elephant_environment_v1_service_proto_rawDescGZIP(), []int{28}
 }
 
 func (x *Problem) GetSeverity() Severity {
@@ -2512,82 +2340,19 @@ func (x *Problem) GetMessage() string {
 	return ""
 }
 
-type Lowering struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// A plugin id, or "core".
-	Name        string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
-	FromVersion string `protobuf:"bytes,2,opt,name=from_version,json=fromVersion,proto3" json:"from_version,omitempty"`
-	// Empty when removed.
-	ToVersion     string `protobuf:"bytes,3,opt,name=to_version,json=toVersion,proto3" json:"to_version,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *Lowering) Reset() {
-	*x = Lowering{}
-	mi := &file_elephant_environment_v1_service_proto_msgTypes[30]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *Lowering) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*Lowering) ProtoMessage() {}
-
-func (x *Lowering) ProtoReflect() protoreflect.Message {
-	mi := &file_elephant_environment_v1_service_proto_msgTypes[30]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use Lowering.ProtoReflect.Descriptor instead.
-func (*Lowering) Descriptor() ([]byte, []int) {
-	return file_elephant_environment_v1_service_proto_rawDescGZIP(), []int{30}
-}
-
-func (x *Lowering) GetName() string {
-	if x != nil {
-		return x.Name
-	}
-	return ""
-}
-
-func (x *Lowering) GetFromVersion() string {
-	if x != nil {
-		return x.FromVersion
-	}
-	return ""
-}
-
-func (x *Lowering) GetToVersion() string {
-	if x != nil {
-		return x.ToVersion
-	}
-	return ""
-}
-
 type ListRevisionsRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	Id    string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
 	// Revisions below this number; 0 for the newest.
-	Before int64 `protobuf:"varint,2,opt,name=before,proto3" json:"before,omitempty"`
+	Before int64 `protobuf:"varint,1,opt,name=before,proto3" json:"before,omitempty"`
 	// Default 50, at most 200.
-	Limit         int32 `protobuf:"varint,3,opt,name=limit,proto3" json:"limit,omitempty"`
+	Limit         int32 `protobuf:"varint,2,opt,name=limit,proto3" json:"limit,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *ListRevisionsRequest) Reset() {
 	*x = ListRevisionsRequest{}
-	mi := &file_elephant_environment_v1_service_proto_msgTypes[31]
+	mi := &file_elephant_environment_v1_service_proto_msgTypes[29]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2599,7 +2364,7 @@ func (x *ListRevisionsRequest) String() string {
 func (*ListRevisionsRequest) ProtoMessage() {}
 
 func (x *ListRevisionsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_elephant_environment_v1_service_proto_msgTypes[31]
+	mi := &file_elephant_environment_v1_service_proto_msgTypes[29]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2612,14 +2377,7 @@ func (x *ListRevisionsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListRevisionsRequest.ProtoReflect.Descriptor instead.
 func (*ListRevisionsRequest) Descriptor() ([]byte, []int) {
-	return file_elephant_environment_v1_service_proto_rawDescGZIP(), []int{31}
-}
-
-func (x *ListRevisionsRequest) GetId() string {
-	if x != nil {
-		return x.Id
-	}
-	return ""
+	return file_elephant_environment_v1_service_proto_rawDescGZIP(), []int{29}
 }
 
 func (x *ListRevisionsRequest) GetBefore() int64 {
@@ -2646,7 +2404,7 @@ type ListRevisionsResponse struct {
 
 func (x *ListRevisionsResponse) Reset() {
 	*x = ListRevisionsResponse{}
-	mi := &file_elephant_environment_v1_service_proto_msgTypes[32]
+	mi := &file_elephant_environment_v1_service_proto_msgTypes[30]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2658,7 +2416,7 @@ func (x *ListRevisionsResponse) String() string {
 func (*ListRevisionsResponse) ProtoMessage() {}
 
 func (x *ListRevisionsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_elephant_environment_v1_service_proto_msgTypes[32]
+	mi := &file_elephant_environment_v1_service_proto_msgTypes[30]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2671,7 +2429,7 @@ func (x *ListRevisionsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListRevisionsResponse.ProtoReflect.Descriptor instead.
 func (*ListRevisionsResponse) Descriptor() ([]byte, []int) {
-	return file_elephant_environment_v1_service_proto_rawDescGZIP(), []int{32}
+	return file_elephant_environment_v1_service_proto_rawDescGZIP(), []int{30}
 }
 
 func (x *ListRevisionsResponse) GetRevisions() []*Revision {
@@ -2683,19 +2441,18 @@ func (x *ListRevisionsResponse) GetRevisions() []*Revision {
 
 type ResolveRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	Id    string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
 	// The effective (impersonated) user's units and sub.
-	Units []string `protobuf:"bytes,2,rep,name=units,proto3" json:"units,omitempty"`
-	User  string   `protobuf:"bytes,3,opt,name=user,proto3" json:"user,omitempty"`
+	Units []string `protobuf:"bytes,1,rep,name=units,proto3" json:"units,omitempty"`
+	User  string   `protobuf:"bytes,2,opt,name=user,proto3" json:"user,omitempty"`
 	// 0 for the current revision.
-	Revision      int64 `protobuf:"varint,4,opt,name=revision,proto3" json:"revision,omitempty"`
+	Revision      int64 `protobuf:"varint,3,opt,name=revision,proto3" json:"revision,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *ResolveRequest) Reset() {
 	*x = ResolveRequest{}
-	mi := &file_elephant_environment_v1_service_proto_msgTypes[33]
+	mi := &file_elephant_environment_v1_service_proto_msgTypes[31]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2707,7 +2464,7 @@ func (x *ResolveRequest) String() string {
 func (*ResolveRequest) ProtoMessage() {}
 
 func (x *ResolveRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_elephant_environment_v1_service_proto_msgTypes[33]
+	mi := &file_elephant_environment_v1_service_proto_msgTypes[31]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2720,14 +2477,7 @@ func (x *ResolveRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ResolveRequest.ProtoReflect.Descriptor instead.
 func (*ResolveRequest) Descriptor() ([]byte, []int) {
-	return file_elephant_environment_v1_service_proto_rawDescGZIP(), []int{33}
-}
-
-func (x *ResolveRequest) GetId() string {
-	if x != nil {
-		return x.Id
-	}
-	return ""
+	return file_elephant_environment_v1_service_proto_rawDescGZIP(), []int{31}
 }
 
 func (x *ResolveRequest) GetUnits() []string {
@@ -2760,14 +2510,19 @@ type ResolveResponse struct {
 	Dropped           []*DroppedPlugin       `protobuf:"bytes,5,rep,name=dropped,proto3" json:"dropped,omitempty"`
 	// Preferences that were ignored because a unit earlier in subject order
 	// prefers another plugin for the same document type.
-	Conflicts     []*HandlerConflict `protobuf:"bytes,6,rep,name=conflicts,proto3" json:"conflicts,omitempty"`
+	Conflicts []*HandlerConflict `protobuf:"bytes,6,rep,name=conflicts,proto3" json:"conflicts,omitempty"`
+	// The user's configuration: the environment's, or an exclusive one.
+	// Lowercase hex.
+	ConfigurationId string `protobuf:"bytes,7,opt,name=configuration_id,json=configurationId,proto3" json:"configuration_id,omitempty"`
+	// True when the user's target gives an exclusive configuration.
+	Exclusive     bool `protobuf:"varint,8,opt,name=exclusive,proto3" json:"exclusive,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *ResolveResponse) Reset() {
 	*x = ResolveResponse{}
-	mi := &file_elephant_environment_v1_service_proto_msgTypes[34]
+	mi := &file_elephant_environment_v1_service_proto_msgTypes[32]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2779,7 +2534,7 @@ func (x *ResolveResponse) String() string {
 func (*ResolveResponse) ProtoMessage() {}
 
 func (x *ResolveResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_elephant_environment_v1_service_proto_msgTypes[34]
+	mi := &file_elephant_environment_v1_service_proto_msgTypes[32]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2792,7 +2547,7 @@ func (x *ResolveResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ResolveResponse.ProtoReflect.Descriptor instead.
 func (*ResolveResponse) Descriptor() ([]byte, []int) {
-	return file_elephant_environment_v1_service_proto_rawDescGZIP(), []int{34}
+	return file_elephant_environment_v1_service_proto_rawDescGZIP(), []int{32}
 }
 
 func (x *ResolveResponse) GetRevision() int64 {
@@ -2837,6 +2592,20 @@ func (x *ResolveResponse) GetConflicts() []*HandlerConflict {
 	return nil
 }
 
+func (x *ResolveResponse) GetConfigurationId() string {
+	if x != nil {
+		return x.ConfigurationId
+	}
+	return ""
+}
+
+func (x *ResolveResponse) GetExclusive() bool {
+	if x != nil {
+		return x.Exclusive
+	}
+	return false
+}
+
 type HandlerConflict struct {
 	state        protoimpl.MessageState `protogen:"open.v1"`
 	DocumentType string                 `protobuf:"bytes,1,opt,name=document_type,json=documentType,proto3" json:"document_type,omitempty"`
@@ -2853,7 +2622,7 @@ type HandlerConflict struct {
 
 func (x *HandlerConflict) Reset() {
 	*x = HandlerConflict{}
-	mi := &file_elephant_environment_v1_service_proto_msgTypes[35]
+	mi := &file_elephant_environment_v1_service_proto_msgTypes[33]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2865,7 +2634,7 @@ func (x *HandlerConflict) String() string {
 func (*HandlerConflict) ProtoMessage() {}
 
 func (x *HandlerConflict) ProtoReflect() protoreflect.Message {
-	mi := &file_elephant_environment_v1_service_proto_msgTypes[35]
+	mi := &file_elephant_environment_v1_service_proto_msgTypes[33]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2878,7 +2647,7 @@ func (x *HandlerConflict) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HandlerConflict.ProtoReflect.Descriptor instead.
 func (*HandlerConflict) Descriptor() ([]byte, []int) {
-	return file_elephant_environment_v1_service_proto_rawDescGZIP(), []int{35}
+	return file_elephant_environment_v1_service_proto_rawDescGZIP(), []int{33}
 }
 
 func (x *HandlerConflict) GetDocumentType() string {
@@ -2931,7 +2700,7 @@ type ResolvedPlugin struct {
 
 func (x *ResolvedPlugin) Reset() {
 	*x = ResolvedPlugin{}
-	mi := &file_elephant_environment_v1_service_proto_msgTypes[36]
+	mi := &file_elephant_environment_v1_service_proto_msgTypes[34]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2943,7 +2712,7 @@ func (x *ResolvedPlugin) String() string {
 func (*ResolvedPlugin) ProtoMessage() {}
 
 func (x *ResolvedPlugin) ProtoReflect() protoreflect.Message {
-	mi := &file_elephant_environment_v1_service_proto_msgTypes[36]
+	mi := &file_elephant_environment_v1_service_proto_msgTypes[34]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2956,7 +2725,7 @@ func (x *ResolvedPlugin) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ResolvedPlugin.ProtoReflect.Descriptor instead.
 func (*ResolvedPlugin) Descriptor() ([]byte, []int) {
-	return file_elephant_environment_v1_service_proto_rawDescGZIP(), []int{36}
+	return file_elephant_environment_v1_service_proto_rawDescGZIP(), []int{34}
 }
 
 func (x *ResolvedPlugin) GetId() string {
@@ -3007,7 +2776,7 @@ type DroppedPlugin struct {
 
 func (x *DroppedPlugin) Reset() {
 	*x = DroppedPlugin{}
-	mi := &file_elephant_environment_v1_service_proto_msgTypes[37]
+	mi := &file_elephant_environment_v1_service_proto_msgTypes[35]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3019,7 +2788,7 @@ func (x *DroppedPlugin) String() string {
 func (*DroppedPlugin) ProtoMessage() {}
 
 func (x *DroppedPlugin) ProtoReflect() protoreflect.Message {
-	mi := &file_elephant_environment_v1_service_proto_msgTypes[37]
+	mi := &file_elephant_environment_v1_service_proto_msgTypes[35]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3032,7 +2801,7 @@ func (x *DroppedPlugin) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DroppedPlugin.ProtoReflect.Descriptor instead.
 func (*DroppedPlugin) Descriptor() ([]byte, []int) {
-	return file_elephant_environment_v1_service_proto_rawDescGZIP(), []int{37}
+	return file_elephant_environment_v1_service_proto_rawDescGZIP(), []int{35}
 }
 
 func (x *DroppedPlugin) GetId() string {
@@ -3065,19 +2834,17 @@ func (x *DroppedPlugin) GetDetail() string {
 
 type RestoreRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	Id    string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
 	// The revision whose content is written again.
-	Revision int64 `protobuf:"varint,2,opt,name=revision,proto3" json:"revision,omitempty"`
+	Revision int64 `protobuf:"varint,1,opt,name=revision,proto3" json:"revision,omitempty"`
 	// As UpdateEnvironment's: the current revision, refused otherwise.
-	IfRevision    int64 `protobuf:"varint,3,opt,name=if_revision,json=ifRevision,proto3" json:"if_revision,omitempty"`
-	Lower         bool  `protobuf:"varint,4,opt,name=lower,proto3" json:"lower,omitempty"`
+	IfRevision    int64 `protobuf:"varint,2,opt,name=if_revision,json=ifRevision,proto3" json:"if_revision,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *RestoreRequest) Reset() {
 	*x = RestoreRequest{}
-	mi := &file_elephant_environment_v1_service_proto_msgTypes[38]
+	mi := &file_elephant_environment_v1_service_proto_msgTypes[36]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3089,7 +2856,7 @@ func (x *RestoreRequest) String() string {
 func (*RestoreRequest) ProtoMessage() {}
 
 func (x *RestoreRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_elephant_environment_v1_service_proto_msgTypes[38]
+	mi := &file_elephant_environment_v1_service_proto_msgTypes[36]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3102,14 +2869,7 @@ func (x *RestoreRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RestoreRequest.ProtoReflect.Descriptor instead.
 func (*RestoreRequest) Descriptor() ([]byte, []int) {
-	return file_elephant_environment_v1_service_proto_rawDescGZIP(), []int{38}
-}
-
-func (x *RestoreRequest) GetId() string {
-	if x != nil {
-		return x.Id
-	}
-	return ""
+	return file_elephant_environment_v1_service_proto_rawDescGZIP(), []int{36}
 }
 
 func (x *RestoreRequest) GetRevision() int64 {
@@ -3126,13 +2886,6 @@ func (x *RestoreRequest) GetIfRevision() int64 {
 	return 0
 }
 
-func (x *RestoreRequest) GetLower() bool {
-	if x != nil {
-		return x.Lower
-	}
-	return false
-}
-
 type RestoreResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Revision      *Revision              `protobuf:"bytes,1,opt,name=revision,proto3" json:"revision,omitempty"`
@@ -3143,7 +2896,7 @@ type RestoreResponse struct {
 
 func (x *RestoreResponse) Reset() {
 	*x = RestoreResponse{}
-	mi := &file_elephant_environment_v1_service_proto_msgTypes[39]
+	mi := &file_elephant_environment_v1_service_proto_msgTypes[37]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3155,7 +2908,7 @@ func (x *RestoreResponse) String() string {
 func (*RestoreResponse) ProtoMessage() {}
 
 func (x *RestoreResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_elephant_environment_v1_service_proto_msgTypes[39]
+	mi := &file_elephant_environment_v1_service_proto_msgTypes[37]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3168,7 +2921,7 @@ func (x *RestoreResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RestoreResponse.ProtoReflect.Descriptor instead.
 func (*RestoreResponse) Descriptor() ([]byte, []int) {
-	return file_elephant_environment_v1_service_proto_rawDescGZIP(), []int{39}
+	return file_elephant_environment_v1_service_proto_rawDescGZIP(), []int{37}
 }
 
 func (x *RestoreResponse) GetRevision() *Revision {
@@ -3187,16 +2940,15 @@ func (x *RestoreResponse) GetWarnings() []*Problem {
 
 type AbandonRevisionRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
-	Revision      int64                  `protobuf:"varint,2,opt,name=revision,proto3" json:"revision,omitempty"`
-	Reason        string                 `protobuf:"bytes,3,opt,name=reason,proto3" json:"reason,omitempty"`
+	Revision      int64                  `protobuf:"varint,1,opt,name=revision,proto3" json:"revision,omitempty"`
+	Reason        string                 `protobuf:"bytes,2,opt,name=reason,proto3" json:"reason,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *AbandonRevisionRequest) Reset() {
 	*x = AbandonRevisionRequest{}
-	mi := &file_elephant_environment_v1_service_proto_msgTypes[40]
+	mi := &file_elephant_environment_v1_service_proto_msgTypes[38]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3208,7 +2960,7 @@ func (x *AbandonRevisionRequest) String() string {
 func (*AbandonRevisionRequest) ProtoMessage() {}
 
 func (x *AbandonRevisionRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_elephant_environment_v1_service_proto_msgTypes[40]
+	mi := &file_elephant_environment_v1_service_proto_msgTypes[38]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3221,14 +2973,7 @@ func (x *AbandonRevisionRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AbandonRevisionRequest.ProtoReflect.Descriptor instead.
 func (*AbandonRevisionRequest) Descriptor() ([]byte, []int) {
-	return file_elephant_environment_v1_service_proto_rawDescGZIP(), []int{40}
-}
-
-func (x *AbandonRevisionRequest) GetId() string {
-	if x != nil {
-		return x.Id
-	}
-	return ""
+	return file_elephant_environment_v1_service_proto_rawDescGZIP(), []int{38}
 }
 
 func (x *AbandonRevisionRequest) GetRevision() int64 {
@@ -3254,7 +2999,7 @@ type AbandonRevisionResponse struct {
 
 func (x *AbandonRevisionResponse) Reset() {
 	*x = AbandonRevisionResponse{}
-	mi := &file_elephant_environment_v1_service_proto_msgTypes[41]
+	mi := &file_elephant_environment_v1_service_proto_msgTypes[39]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3266,7 +3011,7 @@ func (x *AbandonRevisionResponse) String() string {
 func (*AbandonRevisionResponse) ProtoMessage() {}
 
 func (x *AbandonRevisionResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_elephant_environment_v1_service_proto_msgTypes[41]
+	mi := &file_elephant_environment_v1_service_proto_msgTypes[39]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3279,7 +3024,7 @@ func (x *AbandonRevisionResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AbandonRevisionResponse.ProtoReflect.Descriptor instead.
 func (*AbandonRevisionResponse) Descriptor() ([]byte, []int) {
-	return file_elephant_environment_v1_service_proto_rawDescGZIP(), []int{41}
+	return file_elephant_environment_v1_service_proto_rawDescGZIP(), []int{39}
 }
 
 func (x *AbandonRevisionResponse) GetRevision() *Revision {
@@ -3291,14 +3036,13 @@ func (x *AbandonRevisionResponse) GetRevision() *Revision {
 
 type ListPublishersRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *ListPublishersRequest) Reset() {
 	*x = ListPublishersRequest{}
-	mi := &file_elephant_environment_v1_service_proto_msgTypes[42]
+	mi := &file_elephant_environment_v1_service_proto_msgTypes[40]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3310,7 +3054,7 @@ func (x *ListPublishersRequest) String() string {
 func (*ListPublishersRequest) ProtoMessage() {}
 
 func (x *ListPublishersRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_elephant_environment_v1_service_proto_msgTypes[42]
+	mi := &file_elephant_environment_v1_service_proto_msgTypes[40]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3323,14 +3067,7 @@ func (x *ListPublishersRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListPublishersRequest.ProtoReflect.Descriptor instead.
 func (*ListPublishersRequest) Descriptor() ([]byte, []int) {
-	return file_elephant_environment_v1_service_proto_rawDescGZIP(), []int{42}
-}
-
-func (x *ListPublishersRequest) GetId() string {
-	if x != nil {
-		return x.Id
-	}
-	return ""
+	return file_elephant_environment_v1_service_proto_rawDescGZIP(), []int{40}
 }
 
 type ListPublishersResponse struct {
@@ -3344,7 +3081,7 @@ type ListPublishersResponse struct {
 
 func (x *ListPublishersResponse) Reset() {
 	*x = ListPublishersResponse{}
-	mi := &file_elephant_environment_v1_service_proto_msgTypes[43]
+	mi := &file_elephant_environment_v1_service_proto_msgTypes[41]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3356,7 +3093,7 @@ func (x *ListPublishersResponse) String() string {
 func (*ListPublishersResponse) ProtoMessage() {}
 
 func (x *ListPublishersResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_elephant_environment_v1_service_proto_msgTypes[43]
+	mi := &file_elephant_environment_v1_service_proto_msgTypes[41]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3369,7 +3106,7 @@ func (x *ListPublishersResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListPublishersResponse.ProtoReflect.Descriptor instead.
 func (*ListPublishersResponse) Descriptor() ([]byte, []int) {
-	return file_elephant_environment_v1_service_proto_rawDescGZIP(), []int{43}
+	return file_elephant_environment_v1_service_proto_rawDescGZIP(), []int{41}
 }
 
 func (x *ListPublishersResponse) GetPublishers() []*Publisher {
@@ -3388,19 +3125,18 @@ func (x *ListPublishersResponse) GetLog() []*PublisherLogEntry {
 
 type AddPublisherRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	Id    string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
 	// Raw 32-byte Ed25519 public key.
-	PublicKey []byte `protobuf:"bytes,2,opt,name=public_key,json=publicKey,proto3" json:"public_key,omitempty"`
-	Label     string `protobuf:"bytes,3,opt,name=label,proto3" json:"label,omitempty"`
+	PublicKey []byte `protobuf:"bytes,1,opt,name=public_key,json=publicKey,proto3" json:"public_key,omitempty"`
+	Label     string `protobuf:"bytes,2,opt,name=label,proto3" json:"label,omitempty"`
 	// Optional; checked against the key when given.
-	Fingerprint   string `protobuf:"bytes,4,opt,name=fingerprint,proto3" json:"fingerprint,omitempty"`
+	Fingerprint   string `protobuf:"bytes,3,opt,name=fingerprint,proto3" json:"fingerprint,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *AddPublisherRequest) Reset() {
 	*x = AddPublisherRequest{}
-	mi := &file_elephant_environment_v1_service_proto_msgTypes[44]
+	mi := &file_elephant_environment_v1_service_proto_msgTypes[42]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3412,7 +3148,7 @@ func (x *AddPublisherRequest) String() string {
 func (*AddPublisherRequest) ProtoMessage() {}
 
 func (x *AddPublisherRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_elephant_environment_v1_service_proto_msgTypes[44]
+	mi := &file_elephant_environment_v1_service_proto_msgTypes[42]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3425,14 +3161,7 @@ func (x *AddPublisherRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AddPublisherRequest.ProtoReflect.Descriptor instead.
 func (*AddPublisherRequest) Descriptor() ([]byte, []int) {
-	return file_elephant_environment_v1_service_proto_rawDescGZIP(), []int{44}
-}
-
-func (x *AddPublisherRequest) GetId() string {
-	if x != nil {
-		return x.Id
-	}
-	return ""
+	return file_elephant_environment_v1_service_proto_rawDescGZIP(), []int{42}
 }
 
 func (x *AddPublisherRequest) GetPublicKey() []byte {
@@ -3465,7 +3194,7 @@ type AddPublisherResponse struct {
 
 func (x *AddPublisherResponse) Reset() {
 	*x = AddPublisherResponse{}
-	mi := &file_elephant_environment_v1_service_proto_msgTypes[45]
+	mi := &file_elephant_environment_v1_service_proto_msgTypes[43]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3477,7 +3206,7 @@ func (x *AddPublisherResponse) String() string {
 func (*AddPublisherResponse) ProtoMessage() {}
 
 func (x *AddPublisherResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_elephant_environment_v1_service_proto_msgTypes[45]
+	mi := &file_elephant_environment_v1_service_proto_msgTypes[43]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3490,7 +3219,7 @@ func (x *AddPublisherResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AddPublisherResponse.ProtoReflect.Descriptor instead.
 func (*AddPublisherResponse) Descriptor() ([]byte, []int) {
-	return file_elephant_environment_v1_service_proto_rawDescGZIP(), []int{45}
+	return file_elephant_environment_v1_service_proto_rawDescGZIP(), []int{43}
 }
 
 func (x *AddPublisherResponse) GetPublisher() *Publisher {
@@ -3502,15 +3231,14 @@ func (x *AddPublisherResponse) GetPublisher() *Publisher {
 
 type RemovePublisherRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
-	Fingerprint   string                 `protobuf:"bytes,2,opt,name=fingerprint,proto3" json:"fingerprint,omitempty"`
+	Fingerprint   string                 `protobuf:"bytes,1,opt,name=fingerprint,proto3" json:"fingerprint,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *RemovePublisherRequest) Reset() {
 	*x = RemovePublisherRequest{}
-	mi := &file_elephant_environment_v1_service_proto_msgTypes[46]
+	mi := &file_elephant_environment_v1_service_proto_msgTypes[44]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3522,7 +3250,7 @@ func (x *RemovePublisherRequest) String() string {
 func (*RemovePublisherRequest) ProtoMessage() {}
 
 func (x *RemovePublisherRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_elephant_environment_v1_service_proto_msgTypes[46]
+	mi := &file_elephant_environment_v1_service_proto_msgTypes[44]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3535,14 +3263,7 @@ func (x *RemovePublisherRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RemovePublisherRequest.ProtoReflect.Descriptor instead.
 func (*RemovePublisherRequest) Descriptor() ([]byte, []int) {
-	return file_elephant_environment_v1_service_proto_rawDescGZIP(), []int{46}
-}
-
-func (x *RemovePublisherRequest) GetId() string {
-	if x != nil {
-		return x.Id
-	}
-	return ""
+	return file_elephant_environment_v1_service_proto_rawDescGZIP(), []int{44}
 }
 
 func (x *RemovePublisherRequest) GetFingerprint() string {
@@ -3563,7 +3284,7 @@ type RemovePublisherResponse struct {
 
 func (x *RemovePublisherResponse) Reset() {
 	*x = RemovePublisherResponse{}
-	mi := &file_elephant_environment_v1_service_proto_msgTypes[47]
+	mi := &file_elephant_environment_v1_service_proto_msgTypes[45]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3575,7 +3296,7 @@ func (x *RemovePublisherResponse) String() string {
 func (*RemovePublisherResponse) ProtoMessage() {}
 
 func (x *RemovePublisherResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_elephant_environment_v1_service_proto_msgTypes[47]
+	mi := &file_elephant_environment_v1_service_proto_msgTypes[45]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3588,7 +3309,7 @@ func (x *RemovePublisherResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RemovePublisherResponse.ProtoReflect.Descriptor instead.
 func (*RemovePublisherResponse) Descriptor() ([]byte, []int) {
-	return file_elephant_environment_v1_service_proto_rawDescGZIP(), []int{47}
+	return file_elephant_environment_v1_service_proto_rawDescGZIP(), []int{45}
 }
 
 func (x *RemovePublisherResponse) GetAffected() []*SignedEntry {
@@ -3614,7 +3335,7 @@ type SignedEntry struct {
 
 func (x *SignedEntry) Reset() {
 	*x = SignedEntry{}
-	mi := &file_elephant_environment_v1_service_proto_msgTypes[48]
+	mi := &file_elephant_environment_v1_service_proto_msgTypes[46]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3626,7 +3347,7 @@ func (x *SignedEntry) String() string {
 func (*SignedEntry) ProtoMessage() {}
 
 func (x *SignedEntry) ProtoReflect() protoreflect.Message {
-	mi := &file_elephant_environment_v1_service_proto_msgTypes[48]
+	mi := &file_elephant_environment_v1_service_proto_msgTypes[46]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3639,7 +3360,7 @@ func (x *SignedEntry) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SignedEntry.ProtoReflect.Descriptor instead.
 func (*SignedEntry) Descriptor() ([]byte, []int) {
-	return file_elephant_environment_v1_service_proto_rawDescGZIP(), []int{48}
+	return file_elephant_environment_v1_service_proto_rawDescGZIP(), []int{46}
 }
 
 func (x *SignedEntry) GetRevisionState() string {
@@ -3677,34 +3398,129 @@ func (x *SignedEntry) GetWhere() string {
 	return ""
 }
 
+type RetireGenerationsRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The new minimum generation: the lowest that may start or join a
+	// session. At most the current generation.
+	Minimum int64 `protobuf:"varint,1,opt,name=minimum,proto3" json:"minimum,omitempty"`
+	// Why, for a person.
+	Reason        string `protobuf:"bytes,2,opt,name=reason,proto3" json:"reason,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RetireGenerationsRequest) Reset() {
+	*x = RetireGenerationsRequest{}
+	mi := &file_elephant_environment_v1_service_proto_msgTypes[47]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RetireGenerationsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RetireGenerationsRequest) ProtoMessage() {}
+
+func (x *RetireGenerationsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_elephant_environment_v1_service_proto_msgTypes[47]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RetireGenerationsRequest.ProtoReflect.Descriptor instead.
+func (*RetireGenerationsRequest) Descriptor() ([]byte, []int) {
+	return file_elephant_environment_v1_service_proto_rawDescGZIP(), []int{47}
+}
+
+func (x *RetireGenerationsRequest) GetMinimum() int64 {
+	if x != nil {
+		return x.Minimum
+	}
+	return 0
+}
+
+func (x *RetireGenerationsRequest) GetReason() string {
+	if x != nil {
+		return x.Reason
+	}
+	return ""
+}
+
+type RetireGenerationsResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The minimum generation recorded.
+	Minimum       int64 `protobuf:"varint,1,opt,name=minimum,proto3" json:"minimum,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RetireGenerationsResponse) Reset() {
+	*x = RetireGenerationsResponse{}
+	mi := &file_elephant_environment_v1_service_proto_msgTypes[48]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RetireGenerationsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RetireGenerationsResponse) ProtoMessage() {}
+
+func (x *RetireGenerationsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_elephant_environment_v1_service_proto_msgTypes[48]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RetireGenerationsResponse.ProtoReflect.Descriptor instead.
+func (*RetireGenerationsResponse) Descriptor() ([]byte, []int) {
+	return file_elephant_environment_v1_service_proto_rawDescGZIP(), []int{48}
+}
+
+func (x *RetireGenerationsResponse) GetMinimum() int64 {
+	if x != nil {
+		return x.Minimum
+	}
+	return 0
+}
+
 var File_elephant_environment_v1_service_proto protoreflect.FileDescriptor
 
 const file_elephant_environment_v1_service_proto_rawDesc = "" +
 	"\n" +
-	"%elephant/environment/v1/service.proto\x12\x17elephant.environment.v1\"\xf2\x05\n" +
+	"%elephant/environment/v1/service.proto\x12\x17elephant.environment.v1\"\xde\x04\n" +
 	"\x12EnvironmentContent\x12=\n" +
-	"\bidentity\x18\x01 \x01(\v2!.elephant.environment.v1.IdentityR\bidentity\x12U\n" +
-	"\bservices\x18\x02 \x03(\v29.elephant.environment.v1.EnvironmentContent.ServicesEntryR\bservices\x12>\n" +
-	"\aplugins\x18\x03 \x03(\v2$.elephant.environment.v1.PluginEntryR\aplugins\x12U\n" +
-	"\bsettings\x18\x04 \x03(\v29.elephant.environment.v1.EnvironmentContent.SettingsEntryR\bsettings\x127\n" +
-	"\x04core\x18\x05 \x01(\v2#.elephant.environment.v1.CoreModuleR\x04core\x12L\n" +
-	"\x05flags\x18\x06 \x03(\v26.elephant.environment.v1.EnvironmentContent.FlagsEntryR\x05flags\x129\n" +
-	"\atargets\x18\a \x03(\v2\x1f.elephant.environment.v1.TargetR\atargets\x129\n" +
-	"\x04host\x18\b \x01(\v2%.elephant.environment.v1.HostSettingsR\x04host\x1a;\n" +
-	"\rServicesEntry\x12\x10\n" +
-	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
-	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\x1a;\n" +
+	"\bidentity\x18\x01 \x01(\v2!.elephant.environment.v1.IdentityR\bidentity\x12>\n" +
+	"\aplugins\x18\x02 \x03(\v2$.elephant.environment.v1.PluginEntryR\aplugins\x12U\n" +
+	"\bsettings\x18\x03 \x03(\v29.elephant.environment.v1.EnvironmentContent.SettingsEntryR\bsettings\x127\n" +
+	"\x04core\x18\x04 \x01(\v2#.elephant.environment.v1.CoreModuleR\x04core\x12L\n" +
+	"\x05flags\x18\x05 \x03(\v26.elephant.environment.v1.EnvironmentContent.FlagsEntryR\x05flags\x129\n" +
+	"\atargets\x18\x06 \x03(\v2\x1f.elephant.environment.v1.TargetR\atargets\x129\n" +
+	"\x04host\x18\a \x01(\v2%.elephant.environment.v1.HostSettingsR\x04host\x1a;\n" +
 	"\rSettingsEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
 	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\x1a8\n" +
 	"\n" +
 	"FlagsEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
-	"\x05value\x18\x02 \x01(\bR\x05value:\x028\x01\"P\n" +
+	"\x05value\x18\x02 \x01(\bR\x05value:\x028\x01\":\n" +
 	"\bIdentity\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x1a\n" +
-	"\blanguage\x18\x02 \x01(\tR\blanguage\x12\x14\n" +
-	"\x05label\x18\x03 \x01(\tR\x05label\"g\n" +
+	"\blanguage\x18\x02 \x01(\tR\blanguage\"g\n" +
 	"\vPluginEntry\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x18\n" +
 	"\aversion\x18\x02 \x01(\tR\aversion\x12.\n" +
@@ -3740,10 +3556,9 @@ const file_elephant_environment_v1_service_proto_rawDesc = "" +
 	"\x03pin\x18\x04 \x01(\v2\x1c.elephant.environment.v1.PinR\x03pin\"T\n" +
 	"\x10PreferredHandler\x12#\n" +
 	"\rdocument_type\x18\x01 \x01(\tR\fdocumentType\x12\x1b\n" +
-	"\tplugin_id\x18\x02 \x01(\tR\bpluginId\"r\n" +
+	"\tplugin_id\x18\x02 \x01(\tR\bpluginId\"9\n" +
 	"\fHostSettings\x12)\n" +
-	"\x10ui_configuration\x18\x01 \x01(\tR\x0fuiConfiguration\x127\n" +
-	"\x17observability_collector\x18\x02 \x01(\tR\x16observabilityCollector\"\xe9\x04\n" +
+	"\x10ui_configuration\x18\x01 \x01(\tR\x0fuiConfiguration\"\x82\x05\n" +
 	"\bRevision\x12\x16\n" +
 	"\x06number\x18\x01 \x01(\x03R\x06number\x12<\n" +
 	"\x05state\x18\x02 \x01(\x0e2&.elephant.environment.v1.RevisionStateR\x05state\x12E\n" +
@@ -3753,16 +3568,30 @@ const file_elephant_environment_v1_service_proto_rawDesc = "" +
 	"\n" +
 	"created_by\x18\x05 \x01(\v2\x1e.elephant.environment.v1.ActorR\tcreatedBy\x12!\n" +
 	"\fwritten_over\x18\x06 \x01(\x03R\vwrittenOver\x12#\n" +
-	"\rrestored_from\x18\a \x01(\x03R\frestoredFrom\x12\x18\n" +
-	"\alowered\x18\b \x01(\bR\alowered\x12!\n" +
-	"\fraises_floor\x18\t \x01(\bR\vraisesFloor\x12!\n" +
-	"\fformat_floor\x18\n" +
-	" \x01(\x03R\vformatFloor\x12)\n" +
-	"\x10configuration_id\x18\v \x01(\tR\x0fconfigurationId\x12\x1d\n" +
+	"\rrestored_from\x18\a \x01(\x03R\frestoredFrom\x12)\n" +
+	"\x10configuration_id\x18\b \x01(\tR\x0fconfigurationId\x12\x1d\n" +
 	"\n" +
-	"decided_at\x18\f \x01(\tR\tdecidedAt\x12%\n" +
-	"\x0eabandon_reason\x18\r \x01(\tR\rabandonReason\x12I\n" +
-	"\fsessions_hit\x18\x0e \x01(\v2&.elephant.environment.v1.SessionCountsR\vsessionsHit\"-\n" +
+	"decided_at\x18\t \x01(\tR\tdecidedAt\x12%\n" +
+	"\x0eabandon_reason\x18\n" +
+	" \x01(\tR\rabandonReason\x12\x1e\n" +
+	"\n" +
+	"generation\x18\v \x01(\x03R\n" +
+	"generation\x12S\n" +
+	"\fregistration\x18\f \x01(\v2/.elephant.environment.v1.GenerationRegistrationR\fregistration\x12M\n" +
+	"\texclusive\x18\r \x03(\v2/.elephant.environment.v1.ExclusiveConfigurationR\texclusive\"\xeb\x01\n" +
+	"\x16GenerationRegistration\x12\x14\n" +
+	"\x05state\x18\x01 \x01(\tR\x05state\x12\x1a\n" +
+	"\battempts\x18\x02 \x01(\x05R\battempts\x12(\n" +
+	"\x10first_offered_at\x18\x03 \x01(\tR\x0efirstOfferedAt\x12&\n" +
+	"\x0flast_offered_at\x18\x04 \x01(\tR\rlastOfferedAt\x12\x1f\n" +
+	"\vanswered_at\x18\x05 \x01(\tR\n" +
+	"answeredAt\x12\x12\n" +
+	"\x04code\x18\x06 \x01(\tR\x04code\x12\x18\n" +
+	"\amessage\x18\a \x01(\tR\amessage\"\xb2\x01\n" +
+	"\x16ExclusiveConfiguration\x12\x18\n" +
+	"\asubject\x18\x01 \x01(\tR\asubject\x12)\n" +
+	"\x10configuration_id\x18\x02 \x01(\tR\x0fconfigurationId\x12S\n" +
+	"\fregistration\x18\x03 \x01(\v2/.elephant.environment.v1.GenerationRegistrationR\fregistration\"-\n" +
 	"\x05Actor\x12\x10\n" +
 	"\x03sub\x18\x01 \x01(\tR\x03sub\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\"\xb8\x01\n" +
@@ -3787,41 +3616,35 @@ const file_elephant_environment_v1_service_proto_rawDesc = "" +
 	"\x04name\x18\x03 \x01(\tR\x04name\x12\x18\n" +
 	"\aversion\x18\x04 \x01(\tR\aversion\x12\x16\n" +
 	"\x06detail\x18\x05 \x01(\tR\x06detail\x12\x1b\n" +
-	"\traised_at\x18\x06 \x01(\tR\braisedAt\"c\n" +
-	"\x15GetEnvironmentRequest\x12\x0e\n" +
-	"\x02id\x18\x01 \x01(\tR\x02id\x12!\n" +
-	"\fafter_change\x18\x02 \x01(\x03R\vafterChange\x12\x17\n" +
-	"\await_ms\x18\x03 \x01(\x05R\x06waitMs\"\x8d\x03\n" +
+	"\traised_at\x18\x06 \x01(\tR\braisedAt\"S\n" +
+	"\x15GetEnvironmentRequest\x12!\n" +
+	"\fafter_change\x18\x01 \x01(\x03R\vafterChange\x12\x17\n" +
+	"\await_ms\x18\x02 \x01(\x05R\x06waitMs\"\xac\x03\n" +
 	"\x16GetEnvironmentResponse\x12\x18\n" +
 	"\achanged\x18\x01 \x01(\bR\achanged\x12\x16\n" +
 	"\x06change\x18\x02 \x01(\x03R\x06change\x12\x10\n" +
-	"\x03org\x18\x03 \x01(\tR\x03org\x12;\n" +
-	"\acurrent\x18\x04 \x01(\v2!.elephant.environment.v1.RevisionR\acurrent\x12;\n" +
-	"\apending\x18\x05 \x01(\v2!.elephant.environment.v1.RevisionR\apending\x12B\n" +
+	"\x03org\x18\x03 \x01(\tR\x03org\x12\x14\n" +
+	"\x05label\x18\x04 \x01(\tR\x05label\x12;\n" +
+	"\acurrent\x18\x05 \x01(\v2!.elephant.environment.v1.RevisionR\acurrent\x12;\n" +
+	"\apending\x18\x06 \x01(\v2!.elephant.environment.v1.RevisionR\apending\x12B\n" +
 	"\n" +
-	"publishers\x18\x06 \x03(\v2\".elephant.environment.v1.PublisherR\n" +
-	"publishers\x129\n" +
-	"\x05owner\x18\a \x01(\v2#.elephant.environment.v1.OwnerStateR\x05owner\x126\n" +
-	"\x06alerts\x18\b \x03(\v2\x1e.elephant.environment.v1.AlertR\x06alerts\"\x93\x01\n" +
+	"publishers\x18\a \x03(\v2\".elephant.environment.v1.PublisherR\n" +
+	"publishers\x126\n" +
+	"\x06alerts\x18\b \x03(\v2\x1e.elephant.environment.v1.AlertR\x06alerts\x12B\n" +
+	"\x06collab\x18\t \x01(\v2*.elephant.environment.v1.CollabGenerationsR\x06collab\"\xa9\x01\n" +
+	"\x11CollabGenerations\x12-\n" +
+	"\x12current_generation\x18\x01 \x01(\x03R\x11currentGeneration\x12-\n" +
+	"\x12minimum_generation\x18\x02 \x01(\x03R\x11minimumGeneration\x12\x17\n" +
+	"\aread_at\x18\x03 \x01(\tR\x06readAt\x12\x1d\n" +
 	"\n" +
-	"OwnerState\x12\x1a\n" +
-	"\breported\x18\x01 \x01(\bR\breported\x12-\n" +
-	"\x12owning_environment\x18\x02 \x01(\tR\x11owningEnvironment\x12\x19\n" +
-	"\bis_owner\x18\x03 \x01(\bR\aisOwner\x12\x1f\n" +
-	"\vreported_at\x18\x04 \x01(\tR\n" +
-	"reportedAt\"@\n" +
-	"\x12GetRevisionRequest\x12\x0e\n" +
-	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1a\n" +
-	"\brevision\x18\x02 \x01(\x03R\brevision\"T\n" +
+	"read_error\x18\x04 \x01(\tR\treadError\"0\n" +
+	"\x12GetRevisionRequest\x12\x1a\n" +
+	"\brevision\x18\x01 \x01(\x03R\brevision\"T\n" +
 	"\x13GetRevisionResponse\x12=\n" +
-	"\brevision\x18\x01 \x01(\v2!.elephant.environment.v1.RevisionR\brevision\"\xdb\x02\n" +
-	"\rReportRequest\x12\x0e\n" +
-	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1a\n" +
-	"\breporter\x18\x02 \x01(\tR\breporter\x12J\n" +
-	"\rhost_manifest\x18\x03 \x01(\v2%.elephant.environment.v1.HostManifestR\fhostManifest\x12:\n" +
-	"\x05owner\x18\x04 \x01(\v2$.elephant.environment.v1.OwnerReportR\x05owner\x12R\n" +
-	"\rconfiguration\x18\x05 \x01(\v2,.elephant.environment.v1.ConfigurationReportR\rconfiguration\x12B\n" +
-	"\bsessions\x18\x06 \x01(\v2&.elephant.environment.v1.SessionCountsR\bsessions\"\xa6\x05\n" +
+	"\brevision\x18\x01 \x01(\v2!.elephant.environment.v1.RevisionR\brevision\"w\n" +
+	"\rReportRequest\x12\x1a\n" +
+	"\breporter\x18\x01 \x01(\tR\breporter\x12J\n" +
+	"\rhost_manifest\x18\x02 \x01(\v2%.elephant.environment.v1.HostManifestR\fhostManifest\"\xa6\x05\n" +
 	"\fHostManifest\x12%\n" +
 	"\x0echrome_version\x18\x01 \x01(\tR\rchromeVersion\x12(\n" +
 	"\x10host_api_version\x18\x02 \x01(\x05R\x0ehostApiVersion\x12(\n" +
@@ -3838,85 +3661,49 @@ const file_elephant_environment_v1_service_proto_rawDesc = "" +
 	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\x1a>\n" +
 	"\x10ServerFlagsEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
-	"\x05value\x18\x02 \x01(\bR\x05value:\x028\x01\"\xcd\x01\n" +
-	"\vOwnerReport\x12-\n" +
-	"\x12owning_environment\x18\x01 \x01(\tR\x11owningEnvironment\x126\n" +
-	"\x17active_configuration_id\x18\x02 \x01(\tR\x15activeConfigurationId\x12'\n" +
-	"\x0factive_revision\x18\x03 \x01(\x03R\x0eactiveRevision\x12.\n" +
-	"\x13active_format_floor\x18\x04 \x01(\x03R\x11activeFormatFloor\"\xe7\x01\n" +
-	"\x13ConfigurationReport\x12\x1a\n" +
-	"\brevision\x18\x01 \x01(\x03R\brevision\x12)\n" +
-	"\x10configuration_id\x18\x02 \x01(\tR\x0fconfigurationId\x12!\n" +
-	"\fformat_floor\x18\x03 \x01(\x03R\vformatFloor\x12\x1a\n" +
-	"\baccepted\x18\x04 \x01(\bR\baccepted\x12!\n" +
-	"\frefusal_code\x18\x05 \x01(\tR\vrefusalCode\x12'\n" +
-	"\x0frefusal_message\x18\x06 \x01(\tR\x0erefusalMessage\"\xf0\x02\n" +
-	"\rSessionCounts\x12c\n" +
-	"\x0fapplication_ids\x18\x01 \x03(\v2:.elephant.environment.v1.SessionCounts.ApplicationIdsEntryR\x0eapplicationIds\x12W\n" +
-	"\vblock_types\x18\x02 \x03(\v26.elephant.environment.v1.SessionCounts.BlockTypesEntryR\n" +
-	"blockTypes\x12\x1f\n" +
-	"\vobserved_at\x18\x03 \x01(\tR\n" +
-	"observedAt\x1aA\n" +
-	"\x13ApplicationIdsEntry\x12\x10\n" +
-	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
-	"\x05value\x18\x02 \x01(\x03R\x05value:\x028\x01\x1a=\n" +
-	"\x0fBlockTypesEntry\x12\x10\n" +
-	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
-	"\x05value\x18\x02 \x01(\x03R\x05value:\x028\x01\"R\n" +
-	"\x0eReportResponse\x12@\n" +
-	"\adecided\x18\x01 \x01(\x0e2&.elephant.environment.v1.RevisionStateR\adecided\"\xa8\x01\n" +
-	"\x18UpdateEnvironmentRequest\x12\x0e\n" +
-	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1f\n" +
-	"\vif_revision\x18\x02 \x01(\x03R\n" +
+	"\x05value\x18\x02 \x01(\bR\x05value:\x028\x01\"\x10\n" +
+	"\x0eReportResponse\"\x82\x01\n" +
+	"\x18UpdateEnvironmentRequest\x12\x1f\n" +
+	"\vif_revision\x18\x01 \x01(\x03R\n" +
 	"ifRevision\x12E\n" +
-	"\acontent\x18\x03 \x01(\v2+.elephant.environment.v1.EnvironmentContentR\acontent\x12\x14\n" +
-	"\x05lower\x18\x04 \x01(\bR\x05lower\"\x98\x01\n" +
+	"\acontent\x18\x02 \x01(\v2+.elephant.environment.v1.EnvironmentContentR\acontent\"\x98\x01\n" +
 	"\x19UpdateEnvironmentResponse\x12=\n" +
 	"\brevision\x18\x01 \x01(\v2!.elephant.environment.v1.RevisionR\brevision\x12<\n" +
-	"\bwarnings\x18\x02 \x03(\v2 .elephant.environment.v1.ProblemR\bwarnings\"\xff\x01\n" +
-	"\x1aValidateEnvironmentRequest\x12\x0e\n" +
-	"\x02id\x18\x01 \x01(\tR\x02id\x12E\n" +
-	"\acontent\x18\x02 \x01(\v2+.elephant.environment.v1.EnvironmentContentR\acontent\x129\n" +
-	"\x04host\x18\x03 \x01(\v2%.elephant.environment.v1.HostManifestR\x04host\x12O\n" +
-	"\x11assume_publishers\x18\x04 \x03(\v2\".elephant.environment.v1.PublisherR\x10assumePublishers\"\xcb\x03\n" +
+	"\bwarnings\x18\x02 \x03(\v2 .elephant.environment.v1.ProblemR\bwarnings\"\xef\x01\n" +
+	"\x1aValidateEnvironmentRequest\x12E\n" +
+	"\acontent\x18\x01 \x01(\v2+.elephant.environment.v1.EnvironmentContentR\acontent\x129\n" +
+	"\x04host\x18\x02 \x01(\v2%.elephant.environment.v1.HostManifestR\x04host\x12O\n" +
+	"\x11assume_publishers\x18\x03 \x03(\v2\".elephant.environment.v1.PublisherR\x10assumePublishers\"\xd7\x02\n" +
 	"\x1bValidateEnvironmentResponse\x12<\n" +
 	"\bproblems\x18\x01 \x03(\v2 .elephant.environment.v1.ProblemR\bproblems\x12\x14\n" +
-	"\x05valid\x18\x02 \x01(\bR\x05valid\x12\x16\n" +
-	"\x06lowers\x18\x03 \x01(\bR\x06lowers\x12?\n" +
-	"\tlowerings\x18\x04 \x03(\v2!.elephant.environment.v1.LoweringR\tlowerings\x12I\n" +
-	"\fsessions_hit\x18\x05 \x01(\v2&.elephant.environment.v1.SessionCountsR\vsessionsHit\x12!\n" +
-	"\fraises_floor\x18\x06 \x01(\bR\vraisesFloor\x12!\n" +
-	"\fformat_floor\x18\a \x01(\x03R\vformatFloor\x12)\n" +
-	"\x10configuration_id\x18\b \x01(\tR\x0fconfigurationId\x12C\n" +
-	"\x06pinned\x18\t \x01(\v2+.elephant.environment.v1.EnvironmentContentR\x06pinned\"\x8a\x01\n" +
+	"\x05valid\x18\x02 \x01(\bR\x05valid\x12)\n" +
+	"\x10configuration_id\x18\x03 \x01(\tR\x0fconfigurationId\x12C\n" +
+	"\x06pinned\x18\x04 \x01(\v2+.elephant.environment.v1.EnvironmentContentR\x06pinned\x12%\n" +
+	"\x0enew_generation\x18\x05 \x01(\bR\rnewGeneration\x12M\n" +
+	"\texclusive\x18\x06 \x03(\v2/.elephant.environment.v1.ExclusiveConfigurationR\texclusive\"\x8a\x01\n" +
 	"\aProblem\x12=\n" +
 	"\bseverity\x18\x01 \x01(\x0e2!.elephant.environment.v1.SeverityR\bseverity\x12\x12\n" +
 	"\x04rule\x18\x02 \x01(\tR\x04rule\x12\x12\n" +
 	"\x04path\x18\x03 \x01(\tR\x04path\x12\x18\n" +
-	"\amessage\x18\x04 \x01(\tR\amessage\"`\n" +
-	"\bLowering\x12\x12\n" +
-	"\x04name\x18\x01 \x01(\tR\x04name\x12!\n" +
-	"\ffrom_version\x18\x02 \x01(\tR\vfromVersion\x12\x1d\n" +
-	"\n" +
-	"to_version\x18\x03 \x01(\tR\ttoVersion\"T\n" +
-	"\x14ListRevisionsRequest\x12\x0e\n" +
-	"\x02id\x18\x01 \x01(\tR\x02id\x12\x16\n" +
-	"\x06before\x18\x02 \x01(\x03R\x06before\x12\x14\n" +
-	"\x05limit\x18\x03 \x01(\x05R\x05limit\"X\n" +
+	"\amessage\x18\x04 \x01(\tR\amessage\"D\n" +
+	"\x14ListRevisionsRequest\x12\x16\n" +
+	"\x06before\x18\x01 \x01(\x03R\x06before\x12\x14\n" +
+	"\x05limit\x18\x02 \x01(\x05R\x05limit\"X\n" +
 	"\x15ListRevisionsResponse\x12?\n" +
-	"\trevisions\x18\x01 \x03(\v2!.elephant.environment.v1.RevisionR\trevisions\"f\n" +
-	"\x0eResolveRequest\x12\x0e\n" +
-	"\x02id\x18\x01 \x01(\tR\x02id\x12\x14\n" +
-	"\x05units\x18\x02 \x03(\tR\x05units\x12\x12\n" +
-	"\x04user\x18\x03 \x01(\tR\x04user\x12\x1a\n" +
-	"\brevision\x18\x04 \x01(\x03R\brevision\"\xd9\x03\n" +
+	"\trevisions\x18\x01 \x03(\v2!.elephant.environment.v1.RevisionR\trevisions\"V\n" +
+	"\x0eResolveRequest\x12\x14\n" +
+	"\x05units\x18\x01 \x03(\tR\x05units\x12\x12\n" +
+	"\x04user\x18\x02 \x01(\tR\x04user\x12\x1a\n" +
+	"\brevision\x18\x03 \x01(\x03R\brevision\"\xa2\x04\n" +
 	"\x0fResolveResponse\x12\x1a\n" +
 	"\brevision\x18\x01 \x01(\x03R\brevision\x12A\n" +
 	"\aplugins\x18\x02 \x03(\v2'.elephant.environment.v1.ResolvedPluginR\aplugins\x12I\n" +
 	"\x05flags\x18\x03 \x03(\v23.elephant.environment.v1.ResolveResponse.FlagsEntryR\x05flags\x12X\n" +
 	"\x12preferred_handlers\x18\x04 \x03(\v2).elephant.environment.v1.PreferredHandlerR\x11preferredHandlers\x12@\n" +
 	"\adropped\x18\x05 \x03(\v2&.elephant.environment.v1.DroppedPluginR\adropped\x12F\n" +
-	"\tconflicts\x18\x06 \x03(\v2(.elephant.environment.v1.HandlerConflictR\tconflicts\x1a8\n" +
+	"\tconflicts\x18\x06 \x03(\v2(.elephant.environment.v1.HandlerConflictR\tconflicts\x12)\n" +
+	"\x10configuration_id\x18\a \x01(\tR\x0fconfigurationId\x12\x1c\n" +
+	"\texclusive\x18\b \x01(\bR\texclusive\x1a8\n" +
 	"\n" +
 	"FlagsEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
@@ -3937,40 +3724,34 @@ const file_elephant_environment_v1_service_proto_rawDesc = "" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x18\n" +
 	"\aversion\x18\x02 \x01(\tR\aversion\x12\x16\n" +
 	"\x06reason\x18\x03 \x01(\tR\x06reason\x12\x16\n" +
-	"\x06detail\x18\x04 \x01(\tR\x06detail\"s\n" +
-	"\x0eRestoreRequest\x12\x0e\n" +
-	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1a\n" +
-	"\brevision\x18\x02 \x01(\x03R\brevision\x12\x1f\n" +
-	"\vif_revision\x18\x03 \x01(\x03R\n" +
-	"ifRevision\x12\x14\n" +
-	"\x05lower\x18\x04 \x01(\bR\x05lower\"\x8e\x01\n" +
+	"\x06detail\x18\x04 \x01(\tR\x06detail\"M\n" +
+	"\x0eRestoreRequest\x12\x1a\n" +
+	"\brevision\x18\x01 \x01(\x03R\brevision\x12\x1f\n" +
+	"\vif_revision\x18\x02 \x01(\x03R\n" +
+	"ifRevision\"\x8e\x01\n" +
 	"\x0fRestoreResponse\x12=\n" +
 	"\brevision\x18\x01 \x01(\v2!.elephant.environment.v1.RevisionR\brevision\x12<\n" +
-	"\bwarnings\x18\x02 \x03(\v2 .elephant.environment.v1.ProblemR\bwarnings\"\\\n" +
-	"\x16AbandonRevisionRequest\x12\x0e\n" +
-	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1a\n" +
-	"\brevision\x18\x02 \x01(\x03R\brevision\x12\x16\n" +
-	"\x06reason\x18\x03 \x01(\tR\x06reason\"X\n" +
+	"\bwarnings\x18\x02 \x03(\v2 .elephant.environment.v1.ProblemR\bwarnings\"L\n" +
+	"\x16AbandonRevisionRequest\x12\x1a\n" +
+	"\brevision\x18\x01 \x01(\x03R\brevision\x12\x16\n" +
+	"\x06reason\x18\x02 \x01(\tR\x06reason\"X\n" +
 	"\x17AbandonRevisionResponse\x12=\n" +
-	"\brevision\x18\x01 \x01(\v2!.elephant.environment.v1.RevisionR\brevision\"'\n" +
-	"\x15ListPublishersRequest\x12\x0e\n" +
-	"\x02id\x18\x01 \x01(\tR\x02id\"\x9a\x01\n" +
+	"\brevision\x18\x01 \x01(\v2!.elephant.environment.v1.RevisionR\brevision\"\x17\n" +
+	"\x15ListPublishersRequest\"\x9a\x01\n" +
 	"\x16ListPublishersResponse\x12B\n" +
 	"\n" +
 	"publishers\x18\x01 \x03(\v2\".elephant.environment.v1.PublisherR\n" +
 	"publishers\x12<\n" +
-	"\x03log\x18\x02 \x03(\v2*.elephant.environment.v1.PublisherLogEntryR\x03log\"|\n" +
-	"\x13AddPublisherRequest\x12\x0e\n" +
-	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1d\n" +
+	"\x03log\x18\x02 \x03(\v2*.elephant.environment.v1.PublisherLogEntryR\x03log\"l\n" +
+	"\x13AddPublisherRequest\x12\x1d\n" +
 	"\n" +
-	"public_key\x18\x02 \x01(\fR\tpublicKey\x12\x14\n" +
-	"\x05label\x18\x03 \x01(\tR\x05label\x12 \n" +
-	"\vfingerprint\x18\x04 \x01(\tR\vfingerprint\"X\n" +
+	"public_key\x18\x01 \x01(\fR\tpublicKey\x12\x14\n" +
+	"\x05label\x18\x02 \x01(\tR\x05label\x12 \n" +
+	"\vfingerprint\x18\x03 \x01(\tR\vfingerprint\"X\n" +
 	"\x14AddPublisherResponse\x12@\n" +
-	"\tpublisher\x18\x01 \x01(\v2\".elephant.environment.v1.PublisherR\tpublisher\"J\n" +
-	"\x16RemovePublisherRequest\x12\x0e\n" +
-	"\x02id\x18\x01 \x01(\tR\x02id\x12 \n" +
-	"\vfingerprint\x18\x02 \x01(\tR\vfingerprint\"[\n" +
+	"\tpublisher\x18\x01 \x01(\v2\".elephant.environment.v1.PublisherR\tpublisher\":\n" +
+	"\x16RemovePublisherRequest\x12 \n" +
+	"\vfingerprint\x18\x01 \x01(\tR\vfingerprint\"[\n" +
 	"\x17RemovePublisherResponse\x12@\n" +
 	"\baffected\x18\x01 \x03(\v2$.elephant.environment.v1.SignedEntryR\baffected\"\x94\x01\n" +
 	"\vSignedEntry\x12%\n" +
@@ -3978,7 +3759,12 @@ const file_elephant_environment_v1_service_proto_rawDesc = "" +
 	"\brevision\x18\x02 \x01(\x03R\brevision\x12\x12\n" +
 	"\x04name\x18\x03 \x01(\tR\x04name\x12\x18\n" +
 	"\aversion\x18\x04 \x01(\tR\aversion\x12\x14\n" +
-	"\x05where\x18\x05 \x01(\tR\x05where*U\n" +
+	"\x05where\x18\x05 \x01(\tR\x05where\"L\n" +
+	"\x18RetireGenerationsRequest\x12\x18\n" +
+	"\aminimum\x18\x01 \x01(\x03R\aminimum\x12\x16\n" +
+	"\x06reason\x18\x02 \x01(\tR\x06reason\"5\n" +
+	"\x19RetireGenerationsResponse\x12\x18\n" +
+	"\aminimum\x18\x01 \x01(\x03R\aminimum*U\n" +
 	"\n" +
 	"TargetKind\x12\x1b\n" +
 	"\x17TARGET_KIND_UNSPECIFIED\x10\x00\x12\x14\n" +
@@ -4002,7 +3788,7 @@ const file_elephant_environment_v1_service_proto_rawDesc = "" +
 	"\x13EnvironmentsService\x12v\n" +
 	"\x0eGetEnvironment\x12..elephant.environment.v1.GetEnvironmentRequest\x1a/.elephant.environment.v1.GetEnvironmentResponse\"\x03\x90\x02\x01\x12m\n" +
 	"\vGetRevision\x12+.elephant.environment.v1.GetRevisionRequest\x1a,.elephant.environment.v1.GetRevisionResponse\"\x03\x90\x02\x01\x12Y\n" +
-	"\x06Report\x12&.elephant.environment.v1.ReportRequest\x1a'.elephant.environment.v1.ReportResponse2\xa4\b\n" +
+	"\x06Report\x12&.elephant.environment.v1.ReportRequest\x1a'.elephant.environment.v1.ReportResponse2\xa0\t\n" +
 	"\x17EnvironmentAdminService\x12z\n" +
 	"\x11UpdateEnvironment\x121.elephant.environment.v1.UpdateEnvironmentRequest\x1a2.elephant.environment.v1.UpdateEnvironmentResponse\x12\x85\x01\n" +
 	"\x13ValidateEnvironment\x123.elephant.environment.v1.ValidateEnvironmentRequest\x1a4.elephant.environment.v1.ValidateEnvironmentResponse\"\x03\x90\x02\x01\x12s\n" +
@@ -4012,7 +3798,8 @@ const file_elephant_environment_v1_service_proto_rawDesc = "" +
 	"\x0fAbandonRevision\x12/.elephant.environment.v1.AbandonRevisionRequest\x1a0.elephant.environment.v1.AbandonRevisionResponse\x12v\n" +
 	"\x0eListPublishers\x12..elephant.environment.v1.ListPublishersRequest\x1a/.elephant.environment.v1.ListPublishersResponse\"\x03\x90\x02\x01\x12k\n" +
 	"\fAddPublisher\x12,.elephant.environment.v1.AddPublisherRequest\x1a-.elephant.environment.v1.AddPublisherResponse\x12t\n" +
-	"\x0fRemovePublisher\x12/.elephant.environment.v1.RemovePublisherRequest\x1a0.elephant.environment.v1.RemovePublisherResponseBDZBgithub.com/ttab/elephant-api/elephant/environment/v1;environmentv1b\x06proto3"
+	"\x0fRemovePublisher\x12/.elephant.environment.v1.RemovePublisherRequest\x1a0.elephant.environment.v1.RemovePublisherResponse\x12z\n" +
+	"\x11RetireGenerations\x121.elephant.environment.v1.RetireGenerationsRequest\x1a2.elephant.environment.v1.RetireGenerationsResponseBDZBgithub.com/ttab/elephant-api/elephant/environment/v1;environmentv1b\x06proto3"
 
 var (
 	file_elephant_environment_v1_service_proto_rawDescOnce sync.Once
@@ -4027,7 +3814,7 @@ func file_elephant_environment_v1_service_proto_rawDescGZIP() []byte {
 }
 
 var file_elephant_environment_v1_service_proto_enumTypes = make([]protoimpl.EnumInfo, 4)
-var file_elephant_environment_v1_service_proto_msgTypes = make([]protoimpl.MessageInfo, 59)
+var file_elephant_environment_v1_service_proto_msgTypes = make([]protoimpl.MessageInfo, 56)
 var file_elephant_environment_v1_service_proto_goTypes = []any{
 	(TargetKind)(0),                     // 0: elephant.environment.v1.TargetKind
 	(RevisionState)(0),                  // 1: elephant.environment.v1.RevisionState
@@ -4043,149 +3830,142 @@ var file_elephant_environment_v1_service_proto_goTypes = []any{
 	(*PreferredHandler)(nil),            // 11: elephant.environment.v1.PreferredHandler
 	(*HostSettings)(nil),                // 12: elephant.environment.v1.HostSettings
 	(*Revision)(nil),                    // 13: elephant.environment.v1.Revision
-	(*Actor)(nil),                       // 14: elephant.environment.v1.Actor
-	(*Publisher)(nil),                   // 15: elephant.environment.v1.Publisher
-	(*PublisherLogEntry)(nil),           // 16: elephant.environment.v1.PublisherLogEntry
-	(*Alert)(nil),                       // 17: elephant.environment.v1.Alert
-	(*GetEnvironmentRequest)(nil),       // 18: elephant.environment.v1.GetEnvironmentRequest
-	(*GetEnvironmentResponse)(nil),      // 19: elephant.environment.v1.GetEnvironmentResponse
-	(*OwnerState)(nil),                  // 20: elephant.environment.v1.OwnerState
-	(*GetRevisionRequest)(nil),          // 21: elephant.environment.v1.GetRevisionRequest
-	(*GetRevisionResponse)(nil),         // 22: elephant.environment.v1.GetRevisionResponse
-	(*ReportRequest)(nil),               // 23: elephant.environment.v1.ReportRequest
-	(*HostManifest)(nil),                // 24: elephant.environment.v1.HostManifest
-	(*OwnerReport)(nil),                 // 25: elephant.environment.v1.OwnerReport
-	(*ConfigurationReport)(nil),         // 26: elephant.environment.v1.ConfigurationReport
-	(*SessionCounts)(nil),               // 27: elephant.environment.v1.SessionCounts
-	(*ReportResponse)(nil),              // 28: elephant.environment.v1.ReportResponse
-	(*UpdateEnvironmentRequest)(nil),    // 29: elephant.environment.v1.UpdateEnvironmentRequest
-	(*UpdateEnvironmentResponse)(nil),   // 30: elephant.environment.v1.UpdateEnvironmentResponse
-	(*ValidateEnvironmentRequest)(nil),  // 31: elephant.environment.v1.ValidateEnvironmentRequest
-	(*ValidateEnvironmentResponse)(nil), // 32: elephant.environment.v1.ValidateEnvironmentResponse
-	(*Problem)(nil),                     // 33: elephant.environment.v1.Problem
-	(*Lowering)(nil),                    // 34: elephant.environment.v1.Lowering
-	(*ListRevisionsRequest)(nil),        // 35: elephant.environment.v1.ListRevisionsRequest
-	(*ListRevisionsResponse)(nil),       // 36: elephant.environment.v1.ListRevisionsResponse
-	(*ResolveRequest)(nil),              // 37: elephant.environment.v1.ResolveRequest
-	(*ResolveResponse)(nil),             // 38: elephant.environment.v1.ResolveResponse
-	(*HandlerConflict)(nil),             // 39: elephant.environment.v1.HandlerConflict
-	(*ResolvedPlugin)(nil),              // 40: elephant.environment.v1.ResolvedPlugin
-	(*DroppedPlugin)(nil),               // 41: elephant.environment.v1.DroppedPlugin
-	(*RestoreRequest)(nil),              // 42: elephant.environment.v1.RestoreRequest
-	(*RestoreResponse)(nil),             // 43: elephant.environment.v1.RestoreResponse
-	(*AbandonRevisionRequest)(nil),      // 44: elephant.environment.v1.AbandonRevisionRequest
-	(*AbandonRevisionResponse)(nil),     // 45: elephant.environment.v1.AbandonRevisionResponse
-	(*ListPublishersRequest)(nil),       // 46: elephant.environment.v1.ListPublishersRequest
-	(*ListPublishersResponse)(nil),      // 47: elephant.environment.v1.ListPublishersResponse
-	(*AddPublisherRequest)(nil),         // 48: elephant.environment.v1.AddPublisherRequest
-	(*AddPublisherResponse)(nil),        // 49: elephant.environment.v1.AddPublisherResponse
-	(*RemovePublisherRequest)(nil),      // 50: elephant.environment.v1.RemovePublisherRequest
-	(*RemovePublisherResponse)(nil),     // 51: elephant.environment.v1.RemovePublisherResponse
-	(*SignedEntry)(nil),                 // 52: elephant.environment.v1.SignedEntry
-	nil,                                 // 53: elephant.environment.v1.EnvironmentContent.ServicesEntry
-	nil,                                 // 54: elephant.environment.v1.EnvironmentContent.SettingsEntry
-	nil,                                 // 55: elephant.environment.v1.EnvironmentContent.FlagsEntry
-	nil,                                 // 56: elephant.environment.v1.Target.FlagsEntry
-	nil,                                 // 57: elephant.environment.v1.HostManifest.SharedModulesEntry
-	nil,                                 // 58: elephant.environment.v1.HostManifest.BuiltinPluginsEntry
-	nil,                                 // 59: elephant.environment.v1.HostManifest.ServerFlagsEntry
-	nil,                                 // 60: elephant.environment.v1.SessionCounts.ApplicationIdsEntry
-	nil,                                 // 61: elephant.environment.v1.SessionCounts.BlockTypesEntry
-	nil,                                 // 62: elephant.environment.v1.ResolveResponse.FlagsEntry
+	(*GenerationRegistration)(nil),      // 14: elephant.environment.v1.GenerationRegistration
+	(*ExclusiveConfiguration)(nil),      // 15: elephant.environment.v1.ExclusiveConfiguration
+	(*Actor)(nil),                       // 16: elephant.environment.v1.Actor
+	(*Publisher)(nil),                   // 17: elephant.environment.v1.Publisher
+	(*PublisherLogEntry)(nil),           // 18: elephant.environment.v1.PublisherLogEntry
+	(*Alert)(nil),                       // 19: elephant.environment.v1.Alert
+	(*GetEnvironmentRequest)(nil),       // 20: elephant.environment.v1.GetEnvironmentRequest
+	(*GetEnvironmentResponse)(nil),      // 21: elephant.environment.v1.GetEnvironmentResponse
+	(*CollabGenerations)(nil),           // 22: elephant.environment.v1.CollabGenerations
+	(*GetRevisionRequest)(nil),          // 23: elephant.environment.v1.GetRevisionRequest
+	(*GetRevisionResponse)(nil),         // 24: elephant.environment.v1.GetRevisionResponse
+	(*ReportRequest)(nil),               // 25: elephant.environment.v1.ReportRequest
+	(*HostManifest)(nil),                // 26: elephant.environment.v1.HostManifest
+	(*ReportResponse)(nil),              // 27: elephant.environment.v1.ReportResponse
+	(*UpdateEnvironmentRequest)(nil),    // 28: elephant.environment.v1.UpdateEnvironmentRequest
+	(*UpdateEnvironmentResponse)(nil),   // 29: elephant.environment.v1.UpdateEnvironmentResponse
+	(*ValidateEnvironmentRequest)(nil),  // 30: elephant.environment.v1.ValidateEnvironmentRequest
+	(*ValidateEnvironmentResponse)(nil), // 31: elephant.environment.v1.ValidateEnvironmentResponse
+	(*Problem)(nil),                     // 32: elephant.environment.v1.Problem
+	(*ListRevisionsRequest)(nil),        // 33: elephant.environment.v1.ListRevisionsRequest
+	(*ListRevisionsResponse)(nil),       // 34: elephant.environment.v1.ListRevisionsResponse
+	(*ResolveRequest)(nil),              // 35: elephant.environment.v1.ResolveRequest
+	(*ResolveResponse)(nil),             // 36: elephant.environment.v1.ResolveResponse
+	(*HandlerConflict)(nil),             // 37: elephant.environment.v1.HandlerConflict
+	(*ResolvedPlugin)(nil),              // 38: elephant.environment.v1.ResolvedPlugin
+	(*DroppedPlugin)(nil),               // 39: elephant.environment.v1.DroppedPlugin
+	(*RestoreRequest)(nil),              // 40: elephant.environment.v1.RestoreRequest
+	(*RestoreResponse)(nil),             // 41: elephant.environment.v1.RestoreResponse
+	(*AbandonRevisionRequest)(nil),      // 42: elephant.environment.v1.AbandonRevisionRequest
+	(*AbandonRevisionResponse)(nil),     // 43: elephant.environment.v1.AbandonRevisionResponse
+	(*ListPublishersRequest)(nil),       // 44: elephant.environment.v1.ListPublishersRequest
+	(*ListPublishersResponse)(nil),      // 45: elephant.environment.v1.ListPublishersResponse
+	(*AddPublisherRequest)(nil),         // 46: elephant.environment.v1.AddPublisherRequest
+	(*AddPublisherResponse)(nil),        // 47: elephant.environment.v1.AddPublisherResponse
+	(*RemovePublisherRequest)(nil),      // 48: elephant.environment.v1.RemovePublisherRequest
+	(*RemovePublisherResponse)(nil),     // 49: elephant.environment.v1.RemovePublisherResponse
+	(*SignedEntry)(nil),                 // 50: elephant.environment.v1.SignedEntry
+	(*RetireGenerationsRequest)(nil),    // 51: elephant.environment.v1.RetireGenerationsRequest
+	(*RetireGenerationsResponse)(nil),   // 52: elephant.environment.v1.RetireGenerationsResponse
+	nil,                                 // 53: elephant.environment.v1.EnvironmentContent.SettingsEntry
+	nil,                                 // 54: elephant.environment.v1.EnvironmentContent.FlagsEntry
+	nil,                                 // 55: elephant.environment.v1.Target.FlagsEntry
+	nil,                                 // 56: elephant.environment.v1.HostManifest.SharedModulesEntry
+	nil,                                 // 57: elephant.environment.v1.HostManifest.BuiltinPluginsEntry
+	nil,                                 // 58: elephant.environment.v1.HostManifest.ServerFlagsEntry
+	nil,                                 // 59: elephant.environment.v1.ResolveResponse.FlagsEntry
 }
 var file_elephant_environment_v1_service_proto_depIdxs = []int32{
 	5,  // 0: elephant.environment.v1.EnvironmentContent.identity:type_name -> elephant.environment.v1.Identity
-	53, // 1: elephant.environment.v1.EnvironmentContent.services:type_name -> elephant.environment.v1.EnvironmentContent.ServicesEntry
-	6,  // 2: elephant.environment.v1.EnvironmentContent.plugins:type_name -> elephant.environment.v1.PluginEntry
-	54, // 3: elephant.environment.v1.EnvironmentContent.settings:type_name -> elephant.environment.v1.EnvironmentContent.SettingsEntry
-	7,  // 4: elephant.environment.v1.EnvironmentContent.core:type_name -> elephant.environment.v1.CoreModule
-	55, // 5: elephant.environment.v1.EnvironmentContent.flags:type_name -> elephant.environment.v1.EnvironmentContent.FlagsEntry
-	9,  // 6: elephant.environment.v1.EnvironmentContent.targets:type_name -> elephant.environment.v1.Target
-	12, // 7: elephant.environment.v1.EnvironmentContent.host:type_name -> elephant.environment.v1.HostSettings
-	8,  // 8: elephant.environment.v1.PluginEntry.pin:type_name -> elephant.environment.v1.Pin
-	8,  // 9: elephant.environment.v1.CoreModule.pin:type_name -> elephant.environment.v1.Pin
-	0,  // 10: elephant.environment.v1.Target.kind:type_name -> elephant.environment.v1.TargetKind
-	10, // 11: elephant.environment.v1.Target.plugins:type_name -> elephant.environment.v1.TargetPlugin
-	56, // 12: elephant.environment.v1.Target.flags:type_name -> elephant.environment.v1.Target.FlagsEntry
-	11, // 13: elephant.environment.v1.Target.preferred_handlers:type_name -> elephant.environment.v1.PreferredHandler
-	8,  // 14: elephant.environment.v1.TargetPlugin.pin:type_name -> elephant.environment.v1.Pin
-	1,  // 15: elephant.environment.v1.Revision.state:type_name -> elephant.environment.v1.RevisionState
-	4,  // 16: elephant.environment.v1.Revision.content:type_name -> elephant.environment.v1.EnvironmentContent
-	14, // 17: elephant.environment.v1.Revision.created_by:type_name -> elephant.environment.v1.Actor
-	27, // 18: elephant.environment.v1.Revision.sessions_hit:type_name -> elephant.environment.v1.SessionCounts
-	14, // 19: elephant.environment.v1.Publisher.added_by:type_name -> elephant.environment.v1.Actor
-	2,  // 20: elephant.environment.v1.PublisherLogEntry.action:type_name -> elephant.environment.v1.PublisherAction
-	14, // 21: elephant.environment.v1.PublisherLogEntry.actor:type_name -> elephant.environment.v1.Actor
-	13, // 22: elephant.environment.v1.GetEnvironmentResponse.current:type_name -> elephant.environment.v1.Revision
-	13, // 23: elephant.environment.v1.GetEnvironmentResponse.pending:type_name -> elephant.environment.v1.Revision
-	15, // 24: elephant.environment.v1.GetEnvironmentResponse.publishers:type_name -> elephant.environment.v1.Publisher
-	20, // 25: elephant.environment.v1.GetEnvironmentResponse.owner:type_name -> elephant.environment.v1.OwnerState
-	17, // 26: elephant.environment.v1.GetEnvironmentResponse.alerts:type_name -> elephant.environment.v1.Alert
-	13, // 27: elephant.environment.v1.GetRevisionResponse.revision:type_name -> elephant.environment.v1.Revision
-	24, // 28: elephant.environment.v1.ReportRequest.host_manifest:type_name -> elephant.environment.v1.HostManifest
-	25, // 29: elephant.environment.v1.ReportRequest.owner:type_name -> elephant.environment.v1.OwnerReport
-	26, // 30: elephant.environment.v1.ReportRequest.configuration:type_name -> elephant.environment.v1.ConfigurationReport
-	27, // 31: elephant.environment.v1.ReportRequest.sessions:type_name -> elephant.environment.v1.SessionCounts
-	57, // 32: elephant.environment.v1.HostManifest.shared_modules:type_name -> elephant.environment.v1.HostManifest.SharedModulesEntry
-	58, // 33: elephant.environment.v1.HostManifest.builtin_plugins:type_name -> elephant.environment.v1.HostManifest.BuiltinPluginsEntry
-	59, // 34: elephant.environment.v1.HostManifest.server_flags:type_name -> elephant.environment.v1.HostManifest.ServerFlagsEntry
-	60, // 35: elephant.environment.v1.SessionCounts.application_ids:type_name -> elephant.environment.v1.SessionCounts.ApplicationIdsEntry
-	61, // 36: elephant.environment.v1.SessionCounts.block_types:type_name -> elephant.environment.v1.SessionCounts.BlockTypesEntry
-	1,  // 37: elephant.environment.v1.ReportResponse.decided:type_name -> elephant.environment.v1.RevisionState
-	4,  // 38: elephant.environment.v1.UpdateEnvironmentRequest.content:type_name -> elephant.environment.v1.EnvironmentContent
-	13, // 39: elephant.environment.v1.UpdateEnvironmentResponse.revision:type_name -> elephant.environment.v1.Revision
-	33, // 40: elephant.environment.v1.UpdateEnvironmentResponse.warnings:type_name -> elephant.environment.v1.Problem
-	4,  // 41: elephant.environment.v1.ValidateEnvironmentRequest.content:type_name -> elephant.environment.v1.EnvironmentContent
-	24, // 42: elephant.environment.v1.ValidateEnvironmentRequest.host:type_name -> elephant.environment.v1.HostManifest
-	15, // 43: elephant.environment.v1.ValidateEnvironmentRequest.assume_publishers:type_name -> elephant.environment.v1.Publisher
-	33, // 44: elephant.environment.v1.ValidateEnvironmentResponse.problems:type_name -> elephant.environment.v1.Problem
-	34, // 45: elephant.environment.v1.ValidateEnvironmentResponse.lowerings:type_name -> elephant.environment.v1.Lowering
-	27, // 46: elephant.environment.v1.ValidateEnvironmentResponse.sessions_hit:type_name -> elephant.environment.v1.SessionCounts
-	4,  // 47: elephant.environment.v1.ValidateEnvironmentResponse.pinned:type_name -> elephant.environment.v1.EnvironmentContent
-	3,  // 48: elephant.environment.v1.Problem.severity:type_name -> elephant.environment.v1.Severity
-	13, // 49: elephant.environment.v1.ListRevisionsResponse.revisions:type_name -> elephant.environment.v1.Revision
-	40, // 50: elephant.environment.v1.ResolveResponse.plugins:type_name -> elephant.environment.v1.ResolvedPlugin
-	62, // 51: elephant.environment.v1.ResolveResponse.flags:type_name -> elephant.environment.v1.ResolveResponse.FlagsEntry
-	11, // 52: elephant.environment.v1.ResolveResponse.preferred_handlers:type_name -> elephant.environment.v1.PreferredHandler
-	41, // 53: elephant.environment.v1.ResolveResponse.dropped:type_name -> elephant.environment.v1.DroppedPlugin
-	39, // 54: elephant.environment.v1.ResolveResponse.conflicts:type_name -> elephant.environment.v1.HandlerConflict
-	8,  // 55: elephant.environment.v1.ResolvedPlugin.pin:type_name -> elephant.environment.v1.Pin
-	13, // 56: elephant.environment.v1.RestoreResponse.revision:type_name -> elephant.environment.v1.Revision
-	33, // 57: elephant.environment.v1.RestoreResponse.warnings:type_name -> elephant.environment.v1.Problem
-	13, // 58: elephant.environment.v1.AbandonRevisionResponse.revision:type_name -> elephant.environment.v1.Revision
-	15, // 59: elephant.environment.v1.ListPublishersResponse.publishers:type_name -> elephant.environment.v1.Publisher
-	16, // 60: elephant.environment.v1.ListPublishersResponse.log:type_name -> elephant.environment.v1.PublisherLogEntry
-	15, // 61: elephant.environment.v1.AddPublisherResponse.publisher:type_name -> elephant.environment.v1.Publisher
-	52, // 62: elephant.environment.v1.RemovePublisherResponse.affected:type_name -> elephant.environment.v1.SignedEntry
-	18, // 63: elephant.environment.v1.EnvironmentsService.GetEnvironment:input_type -> elephant.environment.v1.GetEnvironmentRequest
-	21, // 64: elephant.environment.v1.EnvironmentsService.GetRevision:input_type -> elephant.environment.v1.GetRevisionRequest
-	23, // 65: elephant.environment.v1.EnvironmentsService.Report:input_type -> elephant.environment.v1.ReportRequest
-	29, // 66: elephant.environment.v1.EnvironmentAdminService.UpdateEnvironment:input_type -> elephant.environment.v1.UpdateEnvironmentRequest
-	31, // 67: elephant.environment.v1.EnvironmentAdminService.ValidateEnvironment:input_type -> elephant.environment.v1.ValidateEnvironmentRequest
-	35, // 68: elephant.environment.v1.EnvironmentAdminService.ListRevisions:input_type -> elephant.environment.v1.ListRevisionsRequest
-	37, // 69: elephant.environment.v1.EnvironmentAdminService.Resolve:input_type -> elephant.environment.v1.ResolveRequest
-	42, // 70: elephant.environment.v1.EnvironmentAdminService.Restore:input_type -> elephant.environment.v1.RestoreRequest
-	44, // 71: elephant.environment.v1.EnvironmentAdminService.AbandonRevision:input_type -> elephant.environment.v1.AbandonRevisionRequest
-	46, // 72: elephant.environment.v1.EnvironmentAdminService.ListPublishers:input_type -> elephant.environment.v1.ListPublishersRequest
-	48, // 73: elephant.environment.v1.EnvironmentAdminService.AddPublisher:input_type -> elephant.environment.v1.AddPublisherRequest
-	50, // 74: elephant.environment.v1.EnvironmentAdminService.RemovePublisher:input_type -> elephant.environment.v1.RemovePublisherRequest
-	19, // 75: elephant.environment.v1.EnvironmentsService.GetEnvironment:output_type -> elephant.environment.v1.GetEnvironmentResponse
-	22, // 76: elephant.environment.v1.EnvironmentsService.GetRevision:output_type -> elephant.environment.v1.GetRevisionResponse
-	28, // 77: elephant.environment.v1.EnvironmentsService.Report:output_type -> elephant.environment.v1.ReportResponse
-	30, // 78: elephant.environment.v1.EnvironmentAdminService.UpdateEnvironment:output_type -> elephant.environment.v1.UpdateEnvironmentResponse
-	32, // 79: elephant.environment.v1.EnvironmentAdminService.ValidateEnvironment:output_type -> elephant.environment.v1.ValidateEnvironmentResponse
-	36, // 80: elephant.environment.v1.EnvironmentAdminService.ListRevisions:output_type -> elephant.environment.v1.ListRevisionsResponse
-	38, // 81: elephant.environment.v1.EnvironmentAdminService.Resolve:output_type -> elephant.environment.v1.ResolveResponse
-	43, // 82: elephant.environment.v1.EnvironmentAdminService.Restore:output_type -> elephant.environment.v1.RestoreResponse
-	45, // 83: elephant.environment.v1.EnvironmentAdminService.AbandonRevision:output_type -> elephant.environment.v1.AbandonRevisionResponse
-	47, // 84: elephant.environment.v1.EnvironmentAdminService.ListPublishers:output_type -> elephant.environment.v1.ListPublishersResponse
-	49, // 85: elephant.environment.v1.EnvironmentAdminService.AddPublisher:output_type -> elephant.environment.v1.AddPublisherResponse
-	51, // 86: elephant.environment.v1.EnvironmentAdminService.RemovePublisher:output_type -> elephant.environment.v1.RemovePublisherResponse
-	75, // [75:87] is the sub-list for method output_type
-	63, // [63:75] is the sub-list for method input_type
-	63, // [63:63] is the sub-list for extension type_name
-	63, // [63:63] is the sub-list for extension extendee
-	0,  // [0:63] is the sub-list for field type_name
+	6,  // 1: elephant.environment.v1.EnvironmentContent.plugins:type_name -> elephant.environment.v1.PluginEntry
+	53, // 2: elephant.environment.v1.EnvironmentContent.settings:type_name -> elephant.environment.v1.EnvironmentContent.SettingsEntry
+	7,  // 3: elephant.environment.v1.EnvironmentContent.core:type_name -> elephant.environment.v1.CoreModule
+	54, // 4: elephant.environment.v1.EnvironmentContent.flags:type_name -> elephant.environment.v1.EnvironmentContent.FlagsEntry
+	9,  // 5: elephant.environment.v1.EnvironmentContent.targets:type_name -> elephant.environment.v1.Target
+	12, // 6: elephant.environment.v1.EnvironmentContent.host:type_name -> elephant.environment.v1.HostSettings
+	8,  // 7: elephant.environment.v1.PluginEntry.pin:type_name -> elephant.environment.v1.Pin
+	8,  // 8: elephant.environment.v1.CoreModule.pin:type_name -> elephant.environment.v1.Pin
+	0,  // 9: elephant.environment.v1.Target.kind:type_name -> elephant.environment.v1.TargetKind
+	10, // 10: elephant.environment.v1.Target.plugins:type_name -> elephant.environment.v1.TargetPlugin
+	55, // 11: elephant.environment.v1.Target.flags:type_name -> elephant.environment.v1.Target.FlagsEntry
+	11, // 12: elephant.environment.v1.Target.preferred_handlers:type_name -> elephant.environment.v1.PreferredHandler
+	8,  // 13: elephant.environment.v1.TargetPlugin.pin:type_name -> elephant.environment.v1.Pin
+	1,  // 14: elephant.environment.v1.Revision.state:type_name -> elephant.environment.v1.RevisionState
+	4,  // 15: elephant.environment.v1.Revision.content:type_name -> elephant.environment.v1.EnvironmentContent
+	16, // 16: elephant.environment.v1.Revision.created_by:type_name -> elephant.environment.v1.Actor
+	14, // 17: elephant.environment.v1.Revision.registration:type_name -> elephant.environment.v1.GenerationRegistration
+	15, // 18: elephant.environment.v1.Revision.exclusive:type_name -> elephant.environment.v1.ExclusiveConfiguration
+	14, // 19: elephant.environment.v1.ExclusiveConfiguration.registration:type_name -> elephant.environment.v1.GenerationRegistration
+	16, // 20: elephant.environment.v1.Publisher.added_by:type_name -> elephant.environment.v1.Actor
+	2,  // 21: elephant.environment.v1.PublisherLogEntry.action:type_name -> elephant.environment.v1.PublisherAction
+	16, // 22: elephant.environment.v1.PublisherLogEntry.actor:type_name -> elephant.environment.v1.Actor
+	13, // 23: elephant.environment.v1.GetEnvironmentResponse.current:type_name -> elephant.environment.v1.Revision
+	13, // 24: elephant.environment.v1.GetEnvironmentResponse.pending:type_name -> elephant.environment.v1.Revision
+	17, // 25: elephant.environment.v1.GetEnvironmentResponse.publishers:type_name -> elephant.environment.v1.Publisher
+	19, // 26: elephant.environment.v1.GetEnvironmentResponse.alerts:type_name -> elephant.environment.v1.Alert
+	22, // 27: elephant.environment.v1.GetEnvironmentResponse.collab:type_name -> elephant.environment.v1.CollabGenerations
+	13, // 28: elephant.environment.v1.GetRevisionResponse.revision:type_name -> elephant.environment.v1.Revision
+	26, // 29: elephant.environment.v1.ReportRequest.host_manifest:type_name -> elephant.environment.v1.HostManifest
+	56, // 30: elephant.environment.v1.HostManifest.shared_modules:type_name -> elephant.environment.v1.HostManifest.SharedModulesEntry
+	57, // 31: elephant.environment.v1.HostManifest.builtin_plugins:type_name -> elephant.environment.v1.HostManifest.BuiltinPluginsEntry
+	58, // 32: elephant.environment.v1.HostManifest.server_flags:type_name -> elephant.environment.v1.HostManifest.ServerFlagsEntry
+	4,  // 33: elephant.environment.v1.UpdateEnvironmentRequest.content:type_name -> elephant.environment.v1.EnvironmentContent
+	13, // 34: elephant.environment.v1.UpdateEnvironmentResponse.revision:type_name -> elephant.environment.v1.Revision
+	32, // 35: elephant.environment.v1.UpdateEnvironmentResponse.warnings:type_name -> elephant.environment.v1.Problem
+	4,  // 36: elephant.environment.v1.ValidateEnvironmentRequest.content:type_name -> elephant.environment.v1.EnvironmentContent
+	26, // 37: elephant.environment.v1.ValidateEnvironmentRequest.host:type_name -> elephant.environment.v1.HostManifest
+	17, // 38: elephant.environment.v1.ValidateEnvironmentRequest.assume_publishers:type_name -> elephant.environment.v1.Publisher
+	32, // 39: elephant.environment.v1.ValidateEnvironmentResponse.problems:type_name -> elephant.environment.v1.Problem
+	4,  // 40: elephant.environment.v1.ValidateEnvironmentResponse.pinned:type_name -> elephant.environment.v1.EnvironmentContent
+	15, // 41: elephant.environment.v1.ValidateEnvironmentResponse.exclusive:type_name -> elephant.environment.v1.ExclusiveConfiguration
+	3,  // 42: elephant.environment.v1.Problem.severity:type_name -> elephant.environment.v1.Severity
+	13, // 43: elephant.environment.v1.ListRevisionsResponse.revisions:type_name -> elephant.environment.v1.Revision
+	38, // 44: elephant.environment.v1.ResolveResponse.plugins:type_name -> elephant.environment.v1.ResolvedPlugin
+	59, // 45: elephant.environment.v1.ResolveResponse.flags:type_name -> elephant.environment.v1.ResolveResponse.FlagsEntry
+	11, // 46: elephant.environment.v1.ResolveResponse.preferred_handlers:type_name -> elephant.environment.v1.PreferredHandler
+	39, // 47: elephant.environment.v1.ResolveResponse.dropped:type_name -> elephant.environment.v1.DroppedPlugin
+	37, // 48: elephant.environment.v1.ResolveResponse.conflicts:type_name -> elephant.environment.v1.HandlerConflict
+	8,  // 49: elephant.environment.v1.ResolvedPlugin.pin:type_name -> elephant.environment.v1.Pin
+	13, // 50: elephant.environment.v1.RestoreResponse.revision:type_name -> elephant.environment.v1.Revision
+	32, // 51: elephant.environment.v1.RestoreResponse.warnings:type_name -> elephant.environment.v1.Problem
+	13, // 52: elephant.environment.v1.AbandonRevisionResponse.revision:type_name -> elephant.environment.v1.Revision
+	17, // 53: elephant.environment.v1.ListPublishersResponse.publishers:type_name -> elephant.environment.v1.Publisher
+	18, // 54: elephant.environment.v1.ListPublishersResponse.log:type_name -> elephant.environment.v1.PublisherLogEntry
+	17, // 55: elephant.environment.v1.AddPublisherResponse.publisher:type_name -> elephant.environment.v1.Publisher
+	50, // 56: elephant.environment.v1.RemovePublisherResponse.affected:type_name -> elephant.environment.v1.SignedEntry
+	20, // 57: elephant.environment.v1.EnvironmentsService.GetEnvironment:input_type -> elephant.environment.v1.GetEnvironmentRequest
+	23, // 58: elephant.environment.v1.EnvironmentsService.GetRevision:input_type -> elephant.environment.v1.GetRevisionRequest
+	25, // 59: elephant.environment.v1.EnvironmentsService.Report:input_type -> elephant.environment.v1.ReportRequest
+	28, // 60: elephant.environment.v1.EnvironmentAdminService.UpdateEnvironment:input_type -> elephant.environment.v1.UpdateEnvironmentRequest
+	30, // 61: elephant.environment.v1.EnvironmentAdminService.ValidateEnvironment:input_type -> elephant.environment.v1.ValidateEnvironmentRequest
+	33, // 62: elephant.environment.v1.EnvironmentAdminService.ListRevisions:input_type -> elephant.environment.v1.ListRevisionsRequest
+	35, // 63: elephant.environment.v1.EnvironmentAdminService.Resolve:input_type -> elephant.environment.v1.ResolveRequest
+	40, // 64: elephant.environment.v1.EnvironmentAdminService.Restore:input_type -> elephant.environment.v1.RestoreRequest
+	42, // 65: elephant.environment.v1.EnvironmentAdminService.AbandonRevision:input_type -> elephant.environment.v1.AbandonRevisionRequest
+	44, // 66: elephant.environment.v1.EnvironmentAdminService.ListPublishers:input_type -> elephant.environment.v1.ListPublishersRequest
+	46, // 67: elephant.environment.v1.EnvironmentAdminService.AddPublisher:input_type -> elephant.environment.v1.AddPublisherRequest
+	48, // 68: elephant.environment.v1.EnvironmentAdminService.RemovePublisher:input_type -> elephant.environment.v1.RemovePublisherRequest
+	51, // 69: elephant.environment.v1.EnvironmentAdminService.RetireGenerations:input_type -> elephant.environment.v1.RetireGenerationsRequest
+	21, // 70: elephant.environment.v1.EnvironmentsService.GetEnvironment:output_type -> elephant.environment.v1.GetEnvironmentResponse
+	24, // 71: elephant.environment.v1.EnvironmentsService.GetRevision:output_type -> elephant.environment.v1.GetRevisionResponse
+	27, // 72: elephant.environment.v1.EnvironmentsService.Report:output_type -> elephant.environment.v1.ReportResponse
+	29, // 73: elephant.environment.v1.EnvironmentAdminService.UpdateEnvironment:output_type -> elephant.environment.v1.UpdateEnvironmentResponse
+	31, // 74: elephant.environment.v1.EnvironmentAdminService.ValidateEnvironment:output_type -> elephant.environment.v1.ValidateEnvironmentResponse
+	34, // 75: elephant.environment.v1.EnvironmentAdminService.ListRevisions:output_type -> elephant.environment.v1.ListRevisionsResponse
+	36, // 76: elephant.environment.v1.EnvironmentAdminService.Resolve:output_type -> elephant.environment.v1.ResolveResponse
+	41, // 77: elephant.environment.v1.EnvironmentAdminService.Restore:output_type -> elephant.environment.v1.RestoreResponse
+	43, // 78: elephant.environment.v1.EnvironmentAdminService.AbandonRevision:output_type -> elephant.environment.v1.AbandonRevisionResponse
+	45, // 79: elephant.environment.v1.EnvironmentAdminService.ListPublishers:output_type -> elephant.environment.v1.ListPublishersResponse
+	47, // 80: elephant.environment.v1.EnvironmentAdminService.AddPublisher:output_type -> elephant.environment.v1.AddPublisherResponse
+	49, // 81: elephant.environment.v1.EnvironmentAdminService.RemovePublisher:output_type -> elephant.environment.v1.RemovePublisherResponse
+	52, // 82: elephant.environment.v1.EnvironmentAdminService.RetireGenerations:output_type -> elephant.environment.v1.RetireGenerationsResponse
+	70, // [70:83] is the sub-list for method output_type
+	57, // [57:70] is the sub-list for method input_type
+	57, // [57:57] is the sub-list for extension type_name
+	57, // [57:57] is the sub-list for extension extendee
+	0,  // [0:57] is the sub-list for field type_name
 }
 
 func init() { file_elephant_environment_v1_service_proto_init() }
@@ -4199,7 +3979,7 @@ func file_elephant_environment_v1_service_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_elephant_environment_v1_service_proto_rawDesc), len(file_elephant_environment_v1_service_proto_rawDesc)),
 			NumEnums:      4,
-			NumMessages:   59,
+			NumMessages:   56,
 			NumExtensions: 0,
 			NumServices:   2,
 		},

@@ -71,6 +71,9 @@ const (
 	// EnvironmentAdminServiceRemovePublisherProcedure is the fully-qualified name of the
 	// EnvironmentAdminService's RemovePublisher RPC.
 	EnvironmentAdminServiceRemovePublisherProcedure = "/elephant.environment.v1.EnvironmentAdminService/RemovePublisher"
+	// EnvironmentAdminServiceRetireGenerationsProcedure is the fully-qualified name of the
+	// EnvironmentAdminService's RetireGenerations RPC.
+	EnvironmentAdminServiceRetireGenerationsProcedure = "/elephant.environment.v1.EnvironmentAdminService/RetireGenerations"
 )
 
 // EnvironmentsServiceClient is a client for the elephant.environment.v1.EnvironmentsService
@@ -79,18 +82,15 @@ type EnvironmentsServiceClient interface {
 	// GetEnvironment answers the current revision, the pending one if any,
 	// and the allow-list. With after_change set it is a long poll: it answers
 	// once the environment's change counter passes after_change, or with
-	// changed=false when wait runs out. Scope: env_read (env_admin also).
+	// changed=false when wait runs out. Before the first revision it answers
+	// at once with no current revision, so a long poll can wait for it.
+	// Scope: env_read (env_admin also).
 	GetEnvironment(context.Context, *connect.Request[v1.GetEnvironmentRequest]) (*connect.Response[v1.GetEnvironmentResponse], error)
 	// GetRevision answers one revision as stored, in any state.
 	// Scope: env_read (env_admin also).
 	GetRevision(context.Context, *connect.Request[v1.GetRevisionRequest]) (*connect.Response[v1.GetRevisionResponse], error)
-	// Report records what a BFF provides, sees and registered. A
-	// configuration report for the pending revision decides it: accepted
-	// makes it current, refused abandons it. A report whose configuration id
-	// differs from the one stored on the revision is logged, decides nothing
-	// and is refused with failed_precondition, reason configuration_mismatch.
-	// An owner report naming an owning environment the deployment does not
-	// hold is refused whole with failed_precondition, reason unknown_owner.
+	// Report records what a BFF's chrome build provides to plugins, the
+	// host manifest, which validation holds a write to. It decides nothing.
 	// Scope: env_report.
 	Report(context.Context, *connect.Request[v1.ReportRequest]) (*connect.Response[v1.ReportResponse], error)
 }
@@ -158,18 +158,15 @@ type EnvironmentsServiceHandler interface {
 	// GetEnvironment answers the current revision, the pending one if any,
 	// and the allow-list. With after_change set it is a long poll: it answers
 	// once the environment's change counter passes after_change, or with
-	// changed=false when wait runs out. Scope: env_read (env_admin also).
+	// changed=false when wait runs out. Before the first revision it answers
+	// at once with no current revision, so a long poll can wait for it.
+	// Scope: env_read (env_admin also).
 	GetEnvironment(context.Context, *connect.Request[v1.GetEnvironmentRequest]) (*connect.Response[v1.GetEnvironmentResponse], error)
 	// GetRevision answers one revision as stored, in any state.
 	// Scope: env_read (env_admin also).
 	GetRevision(context.Context, *connect.Request[v1.GetRevisionRequest]) (*connect.Response[v1.GetRevisionResponse], error)
-	// Report records what a BFF provides, sees and registered. A
-	// configuration report for the pending revision decides it: accepted
-	// makes it current, refused abandons it. A report whose configuration id
-	// differs from the one stored on the revision is logged, decides nothing
-	// and is refused with failed_precondition, reason configuration_mismatch.
-	// An owner report naming an owning environment the deployment does not
-	// hold is refused whole with failed_precondition, reason unknown_owner.
+	// Report records what a BFF's chrome build provides to plugins, the
+	// host manifest, which validation holds a write to. It decides nothing.
 	// Scope: env_report.
 	Report(context.Context, *connect.Request[v1.ReportRequest]) (*connect.Response[v1.ReportResponse], error)
 }
@@ -235,16 +232,19 @@ func (UnimplementedEnvironmentsServiceHandler) Report(context.Context, *connect.
 type EnvironmentAdminServiceClient interface {
 	// UpdateEnvironment writes a new revision with the whole content. It is
 	// made over the current revision named by if_revision, and refused while
-	// another revision is pending. On the environment that owns its collab
-	// instance the revision is pending until a BFF reports that the instance
-	// took its configuration; anywhere else it is current at once.
-	// Scope: env_admin.
+	// another revision is pending. A revision that changes the environment's
+	// configuration (the core, or any plugin's mirror part) starts a new
+	// generation: when the service is configured with a collab instance it
+	// is pending, registering with collab, until collab has registered it,
+	// and is abandoned if collab refuses it. Any other revision is current
+	// at once, as is every revision without a collab instance. Exclusive
+	// configurations never hold a revision pending. Scope: env_admin.
 	UpdateEnvironment(context.Context, *connect.Request[v1.UpdateEnvironmentRequest]) (*connect.Response[v1.UpdateEnvironmentResponse], error)
 	// ValidateEnvironment runs every rule over the content without writing
 	// anything, and answers all problems. Scope: env_validate or env_admin.
 	ValidateEnvironment(context.Context, *connect.Request[v1.ValidateEnvironmentRequest]) (*connect.Response[v1.ValidateEnvironmentResponse], error)
-	// ListRevisions lists revisions newest first, without content, lowered
-	// and abandoned ones included. Scope: env_admin.
+	// ListRevisions lists revisions newest first, without content,
+	// abandoned ones included. Scope: env_admin.
 	ListRevisions(context.Context, *connect.Request[v1.ListRevisionsRequest]) (*connect.Response[v1.ListRevisionsResponse], error)
 	// Resolve applies the base, the user's units and the user's own target
 	// to a revision, as the BFF does for a user. Scope: env_validate or
@@ -254,8 +254,10 @@ type EnvironmentAdminServiceClient interface {
 	// is a write like UpdateEnvironment, with the same rules. Restore never
 	// touches the allow-list. Scope: env_admin.
 	Restore(context.Context, *connect.Request[v1.RestoreRequest]) (*connect.Response[v1.RestoreResponse], error)
-	// AbandonRevision gives up on the pending revision, for when no BFF
-	// reports on it. Anything but the pending revision is refused.
+	// AbandonRevision gives up on the pending revision, for when collab
+	// does not register it. Anything but the pending revision is refused.
+	// While an offer of it to collab may still be in flight it is refused
+	// with failed_precondition, reason registration_in_flight.
 	// Scope: env_admin.
 	AbandonRevision(context.Context, *connect.Request[v1.AbandonRevisionRequest]) (*connect.Response[v1.AbandonRevisionResponse], error)
 	// ListPublishers answers the allow-list and its log.
@@ -269,6 +271,15 @@ type EnvironmentAdminServiceClient interface {
 	// answers what the current and pending revisions name that it signed.
 	// It refuses nothing. Scope: env_trust.
 	RemovePublisher(context.Context, *connect.Request[v1.RemovePublisherRequest]) (*connect.Response[v1.RemovePublisherResponse], error)
+	// RetireGenerations records a higher minimum generation and wakes the
+	// registrar, which re-offers the current generation with it. It stops
+	// new sessions below it only; open sessions are each saved once more
+	// under their own rules when they are handed over. The current
+	// generation cannot be retired: a minimum above it is refused with
+	// invalid_argument. A minimum at or below the recorded one changes
+	// nothing. The answer is what was recorded, not what collab took.
+	// Scope: env_admin.
+	RetireGenerations(context.Context, *connect.Request[v1.RetireGenerationsRequest]) (*connect.Response[v1.RetireGenerationsResponse], error)
 }
 
 // NewEnvironmentAdminServiceClient constructs a client for the
@@ -341,6 +352,12 @@ func NewEnvironmentAdminServiceClient(httpClient connect.HTTPClient, baseURL str
 			connect.WithSchema(environmentAdminServiceMethods.ByName("RemovePublisher")),
 			connect.WithClientOptions(opts...),
 		),
+		retireGenerations: connect.NewClient[v1.RetireGenerationsRequest, v1.RetireGenerationsResponse](
+			httpClient,
+			baseURL+EnvironmentAdminServiceRetireGenerationsProcedure,
+			connect.WithSchema(environmentAdminServiceMethods.ByName("RetireGenerations")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
@@ -355,6 +372,7 @@ type environmentAdminServiceClient struct {
 	listPublishers      *connect.Client[v1.ListPublishersRequest, v1.ListPublishersResponse]
 	addPublisher        *connect.Client[v1.AddPublisherRequest, v1.AddPublisherResponse]
 	removePublisher     *connect.Client[v1.RemovePublisherRequest, v1.RemovePublisherResponse]
+	retireGenerations   *connect.Client[v1.RetireGenerationsRequest, v1.RetireGenerationsResponse]
 }
 
 // UpdateEnvironment calls elephant.environment.v1.EnvironmentAdminService.UpdateEnvironment.
@@ -402,21 +420,29 @@ func (c *environmentAdminServiceClient) RemovePublisher(ctx context.Context, req
 	return c.removePublisher.CallUnary(ctx, req)
 }
 
+// RetireGenerations calls elephant.environment.v1.EnvironmentAdminService.RetireGenerations.
+func (c *environmentAdminServiceClient) RetireGenerations(ctx context.Context, req *connect.Request[v1.RetireGenerationsRequest]) (*connect.Response[v1.RetireGenerationsResponse], error) {
+	return c.retireGenerations.CallUnary(ctx, req)
+}
+
 // EnvironmentAdminServiceHandler is an implementation of the
 // elephant.environment.v1.EnvironmentAdminService service.
 type EnvironmentAdminServiceHandler interface {
 	// UpdateEnvironment writes a new revision with the whole content. It is
 	// made over the current revision named by if_revision, and refused while
-	// another revision is pending. On the environment that owns its collab
-	// instance the revision is pending until a BFF reports that the instance
-	// took its configuration; anywhere else it is current at once.
-	// Scope: env_admin.
+	// another revision is pending. A revision that changes the environment's
+	// configuration (the core, or any plugin's mirror part) starts a new
+	// generation: when the service is configured with a collab instance it
+	// is pending, registering with collab, until collab has registered it,
+	// and is abandoned if collab refuses it. Any other revision is current
+	// at once, as is every revision without a collab instance. Exclusive
+	// configurations never hold a revision pending. Scope: env_admin.
 	UpdateEnvironment(context.Context, *connect.Request[v1.UpdateEnvironmentRequest]) (*connect.Response[v1.UpdateEnvironmentResponse], error)
 	// ValidateEnvironment runs every rule over the content without writing
 	// anything, and answers all problems. Scope: env_validate or env_admin.
 	ValidateEnvironment(context.Context, *connect.Request[v1.ValidateEnvironmentRequest]) (*connect.Response[v1.ValidateEnvironmentResponse], error)
-	// ListRevisions lists revisions newest first, without content, lowered
-	// and abandoned ones included. Scope: env_admin.
+	// ListRevisions lists revisions newest first, without content,
+	// abandoned ones included. Scope: env_admin.
 	ListRevisions(context.Context, *connect.Request[v1.ListRevisionsRequest]) (*connect.Response[v1.ListRevisionsResponse], error)
 	// Resolve applies the base, the user's units and the user's own target
 	// to a revision, as the BFF does for a user. Scope: env_validate or
@@ -426,8 +452,10 @@ type EnvironmentAdminServiceHandler interface {
 	// is a write like UpdateEnvironment, with the same rules. Restore never
 	// touches the allow-list. Scope: env_admin.
 	Restore(context.Context, *connect.Request[v1.RestoreRequest]) (*connect.Response[v1.RestoreResponse], error)
-	// AbandonRevision gives up on the pending revision, for when no BFF
-	// reports on it. Anything but the pending revision is refused.
+	// AbandonRevision gives up on the pending revision, for when collab
+	// does not register it. Anything but the pending revision is refused.
+	// While an offer of it to collab may still be in flight it is refused
+	// with failed_precondition, reason registration_in_flight.
 	// Scope: env_admin.
 	AbandonRevision(context.Context, *connect.Request[v1.AbandonRevisionRequest]) (*connect.Response[v1.AbandonRevisionResponse], error)
 	// ListPublishers answers the allow-list and its log.
@@ -441,6 +469,15 @@ type EnvironmentAdminServiceHandler interface {
 	// answers what the current and pending revisions name that it signed.
 	// It refuses nothing. Scope: env_trust.
 	RemovePublisher(context.Context, *connect.Request[v1.RemovePublisherRequest]) (*connect.Response[v1.RemovePublisherResponse], error)
+	// RetireGenerations records a higher minimum generation and wakes the
+	// registrar, which re-offers the current generation with it. It stops
+	// new sessions below it only; open sessions are each saved once more
+	// under their own rules when they are handed over. The current
+	// generation cannot be retired: a minimum above it is refused with
+	// invalid_argument. A minimum at or below the recorded one changes
+	// nothing. The answer is what was recorded, not what collab took.
+	// Scope: env_admin.
+	RetireGenerations(context.Context, *connect.Request[v1.RetireGenerationsRequest]) (*connect.Response[v1.RetireGenerationsResponse], error)
 }
 
 // NewEnvironmentAdminServiceHandler builds an HTTP handler from the service implementation. It
@@ -508,6 +545,12 @@ func NewEnvironmentAdminServiceHandler(svc EnvironmentAdminServiceHandler, opts 
 		connect.WithSchema(environmentAdminServiceMethods.ByName("RemovePublisher")),
 		connect.WithHandlerOptions(opts...),
 	)
+	environmentAdminServiceRetireGenerationsHandler := connect.NewUnaryHandler(
+		EnvironmentAdminServiceRetireGenerationsProcedure,
+		svc.RetireGenerations,
+		connect.WithSchema(environmentAdminServiceMethods.ByName("RetireGenerations")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/elephant.environment.v1.EnvironmentAdminService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case EnvironmentAdminServiceUpdateEnvironmentProcedure:
@@ -528,6 +571,8 @@ func NewEnvironmentAdminServiceHandler(svc EnvironmentAdminServiceHandler, opts 
 			environmentAdminServiceAddPublisherHandler.ServeHTTP(w, r)
 		case EnvironmentAdminServiceRemovePublisherProcedure:
 			environmentAdminServiceRemovePublisherHandler.ServeHTTP(w, r)
+		case EnvironmentAdminServiceRetireGenerationsProcedure:
+			environmentAdminServiceRetireGenerationsHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -571,4 +616,8 @@ func (UnimplementedEnvironmentAdminServiceHandler) AddPublisher(context.Context,
 
 func (UnimplementedEnvironmentAdminServiceHandler) RemovePublisher(context.Context, *connect.Request[v1.RemovePublisherRequest]) (*connect.Response[v1.RemovePublisherResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("elephant.environment.v1.EnvironmentAdminService.RemovePublisher is not implemented"))
+}
+
+func (UnimplementedEnvironmentAdminServiceHandler) RetireGenerations(context.Context, *connect.Request[v1.RetireGenerationsRequest]) (*connect.Response[v1.RetireGenerationsResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("elephant.environment.v1.EnvironmentAdminService.RetireGenerations is not implemented"))
 }

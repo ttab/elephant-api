@@ -91,7 +91,7 @@ const (
 	// The first change failed: nothing was made.
 	ApplyState_APPLY_STATE_FAILED ApplyState = 4
 	// A change failed after others were made: the repository or the
-	// environments hold part of the commit. Applying the new head plan
+	// environment holds part of the commit. Applying the new head plan
 	// resumes it.
 	ApplyState_APPLY_STATE_PARTIAL ApplyState = 5
 	// Left running by a replica that stopped, and cleaned up by another.
@@ -301,9 +301,8 @@ type SourcePoll struct {
 	// exemplar, differ from schema.lock.json, or the lockfile is missing),
 	// schema_unavailable (a schema is not on the hub at its set's version,
 	// or is revoked or unsigned), schema_publisher_unknown (a schema is
-	// signed by a publisher that is not on the allow-list of every
-	// environment the plan covers, or whose signature does not verify with
-	// the allow-list's key), hub_unavailable, repository_unavailable (the
+	// signed by a publisher that is not on the environment's allow-list, or
+	// whose signature does not verify with the allow-list's key), hub_unavailable, repository_unavailable (the
 	// repository's current state could not be read) or plan_failed.
 	Reason string `protobuf:"bytes,3,opt,name=reason,proto3" json:"reason,omitempty"`
 	// A message for a person, when not ok.
@@ -399,34 +398,27 @@ type Plan struct {
 	Commit string `protobuf:"bytes,3,opt,name=commit,proto3" json:"commit,omitempty"`
 	// The hash over the plan's changes in execution order,
 	// "sha256:<hex>". It covers only what git says the changes write:
-	// never the carried-over user targets, an if_revision or lower. An
-	// apply names it.
+	// never the carried-over user targets or an if_revision. An apply
+	// names it.
 	Digest string `protobuf:"bytes,4,opt,name=digest,proto3" json:"digest,omitempty"`
 	// RFC 3339; when the plan was made.
 	CreatedAt string `protobuf:"bytes,5,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
 	// True for a plan of the registered branch's head, the only kind that
 	// can be applied.
 	Head bool `protobuf:"varint,6,opt,name=head,proto3" json:"head,omitempty"`
-	// False when validation found an error in any environment.
+	// False when validation found an error in the environment.
 	Valid bool `protobuf:"varint,7,opt,name=valid,proto3" json:"valid,omitempty"`
-	// True when an environment change lowers a part or the core, which an
-	// apply has to confirm with lower.
-	Lowers bool `protobuf:"varint,8,opt,name=lowers,proto3" json:"lowers,omitempty"`
 	// The scopes a token needs to apply every change: schema_admin,
 	// workflow_admin, metrics_admin, env_admin.
-	RequiredScopes []string `protobuf:"bytes,9,rep,name=required_scopes,json=requiredScopes,proto3" json:"required_scopes,omitempty"`
+	RequiredScopes []string `protobuf:"bytes,8,rep,name=required_scopes,json=requiredScopes,proto3" json:"required_scopes,omitempty"`
 	// The schema set the plan leaves active, as loaded from the hub and
 	// checked against schema.lock.json.
-	Schemas []*PlanSchema `protobuf:"bytes,10,rep,name=schemas,proto3" json:"schemas,omitempty"`
+	Schemas []*PlanSchema `protobuf:"bytes,9,rep,name=schemas,proto3" json:"schemas,omitempty"`
 	// The repository's changes, in execution order. They run before the
-	// environments' changes.
-	Repository []*RepositoryChange `protobuf:"bytes,11,rep,name=repository,proto3" json:"repository,omitempty"`
-	// One entry per environment the plan covers, by id.
-	Environments []*EnvironmentPlan `protobuf:"bytes,12,rep,name=environments,proto3" json:"environments,omitempty"`
-	// Environments the commit has a file for that the deployment does not
-	// hold, such as another deployment's on a branch that carries every
-	// environment's file. They are neither planned nor created.
-	NotHeld       []string `protobuf:"bytes,13,rep,name=not_held,json=notHeld,proto3" json:"not_held,omitempty"`
+	// environment's change.
+	Repository []*RepositoryChange `protobuf:"bytes,10,rep,name=repository,proto3" json:"repository,omitempty"`
+	// The environment's change; the tree's shared files are its content.
+	Environment   *EnvironmentPlan `protobuf:"bytes,11,opt,name=environment,proto3" json:"environment,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -510,13 +502,6 @@ func (x *Plan) GetValid() bool {
 	return false
 }
 
-func (x *Plan) GetLowers() bool {
-	if x != nil {
-		return x.Lowers
-	}
-	return false
-}
-
 func (x *Plan) GetRequiredScopes() []string {
 	if x != nil {
 		return x.RequiredScopes
@@ -538,16 +523,9 @@ func (x *Plan) GetRepository() []*RepositoryChange {
 	return nil
 }
 
-func (x *Plan) GetEnvironments() []*EnvironmentPlan {
+func (x *Plan) GetEnvironment() *EnvironmentPlan {
 	if x != nil {
-		return x.Environments
-	}
-	return nil
-}
-
-func (x *Plan) GetNotHeld() []string {
-	if x != nil {
-		return x.NotHeld
+		return x.Environment
 	}
 	return nil
 }
@@ -705,42 +683,42 @@ func (x *RepositoryChange) GetScopes() []string {
 	return nil
 }
 
-// EnvironmentPlan is what a plan says about one environment.
+// EnvironmentPlan is what a plan says about the environment.
 type EnvironmentPlan struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	Id    string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
 	// False when the environment already holds what the commit says.
-	Changed bool `protobuf:"varint,2,opt,name=changed,proto3" json:"changed,omitempty"`
+	Changed bool `protobuf:"varint,1,opt,name=changed,proto3" json:"changed,omitempty"`
 	// "+" for a first revision, "~" for a new one; empty when unchanged.
-	Operation string `protobuf:"bytes,3,opt,name=operation,proto3" json:"operation,omitempty"`
+	Operation string `protobuf:"bytes,2,opt,name=operation,proto3" json:"operation,omitempty"`
 	// The current revision the write would be made over; 0 when none is
 	// current.
-	CurrentRevision int64 `protobuf:"varint,4,opt,name=current_revision,json=currentRevision,proto3" json:"current_revision,omitempty"`
+	CurrentRevision int64 `protobuf:"varint,3,opt,name=current_revision,json=currentRevision,proto3" json:"current_revision,omitempty"`
 	// The pending revision when the plan was made: the write is refused
 	// while one is pending.
-	PendingRevision int64 `protobuf:"varint,5,opt,name=pending_revision,json=pendingRevision,proto3" json:"pending_revision,omitempty"`
+	PendingRevision int64 `protobuf:"varint,4,opt,name=pending_revision,json=pendingRevision,proto3" json:"pending_revision,omitempty"`
 	// The whole content the write would supply: the commit's content with
 	// the current user targets carried over. Unset when unchanged.
-	Content *EnvironmentContent `protobuf:"bytes,6,opt,name=content,proto3" json:"content,omitempty"`
+	Content *EnvironmentContent `protobuf:"bytes,5,opt,name=content,proto3" json:"content,omitempty"`
 	// A unified diff of the current content and the commit's, both
 	// without user targets, as indented JSON. Empty when unchanged.
-	Diff string `protobuf:"bytes,7,opt,name=diff,proto3" json:"diff,omitempty"`
+	Diff string `protobuf:"bytes,6,opt,name=diff,proto3" json:"diff,omitempty"`
 	// Validation's answer for the content the write would supply, or for
 	// the current content when nothing changes, assuming the schema set
-	// the same plan activates.
-	Validation *ValidateEnvironmentResponse `protobuf:"bytes,8,opt,name=validation,proto3" json:"validation,omitempty"`
+	// the same plan activates. Its new_generation says whether the write
+	// starts a new generation.
+	Validation *ValidateEnvironmentResponse `protobuf:"bytes,7,opt,name=validation,proto3" json:"validation,omitempty"`
 	// The problems that sit in a carried-over user target, which a commit
 	// cannot fix: they are fixed through the API.
-	UserTargetProblems []*Problem `protobuf:"bytes,9,rep,name=user_target_problems,json=userTargetProblems,proto3" json:"user_target_problems,omitempty"`
+	UserTargetProblems []*Problem `protobuf:"bytes,8,rep,name=user_target_problems,json=userTargetProblems,proto3" json:"user_target_problems,omitempty"`
 	// Set when the current revision was made by Restore, which the change
 	// undoes: the revision restored.
-	UndoesRestoreOf int64 `protobuf:"varint,10,opt,name=undoes_restore_of,json=undoesRestoreOf,proto3" json:"undoes_restore_of,omitempty"`
+	UndoesRestoreOf int64 `protobuf:"varint,9,opt,name=undoes_restore_of,json=undoesRestoreOf,proto3" json:"undoes_restore_of,omitempty"`
 	// True when the change undoes a direct write: the current revision was
 	// written through the API after an apply from the source.
-	UndoesDirectWrite bool `protobuf:"varint,11,opt,name=undoes_direct_write,json=undoesDirectWrite,proto3" json:"undoes_direct_write,omitempty"`
+	UndoesDirectWrite bool `protobuf:"varint,10,opt,name=undoes_direct_write,json=undoesDirectWrite,proto3" json:"undoes_direct_write,omitempty"`
 	// For a person: a pending revision, an undone restore or direct write,
-	// lowerings and validation's problems.
-	Warnings      []string `protobuf:"bytes,12,rep,name=warnings,proto3" json:"warnings,omitempty"`
+	// a new generation and validation's problems.
+	Warnings      []string `protobuf:"bytes,11,rep,name=warnings,proto3" json:"warnings,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -773,13 +751,6 @@ func (x *EnvironmentPlan) ProtoReflect() protoreflect.Message {
 // Deprecated: Use EnvironmentPlan.ProtoReflect.Descriptor instead.
 func (*EnvironmentPlan) Descriptor() ([]byte, []int) {
 	return file_elephant_environment_v1_config_source_proto_rawDescGZIP(), []int{5}
-}
-
-func (x *EnvironmentPlan) GetId() string {
-	if x != nil {
-		return x.Id
-	}
-	return ""
 }
 
 func (x *EnvironmentPlan) GetChanged() bool {
@@ -868,9 +839,8 @@ type PlanSummary struct {
 	Digest    string                 `protobuf:"bytes,4,opt,name=digest,proto3" json:"digest,omitempty"`
 	CreatedAt string                 `protobuf:"bytes,5,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
 	Valid     bool                   `protobuf:"varint,6,opt,name=valid,proto3" json:"valid,omitempty"`
-	Lowers    bool                   `protobuf:"varint,7,opt,name=lowers,proto3" json:"lowers,omitempty"`
-	// The number of changes, the repository's and the environments'.
-	Changes       int32 `protobuf:"varint,8,opt,name=changes,proto3" json:"changes,omitempty"`
+	// The number of changes, the repository's and the environment's.
+	Changes       int32 `protobuf:"varint,7,opt,name=changes,proto3" json:"changes,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -943,13 +913,6 @@ func (x *PlanSummary) GetCreatedAt() string {
 func (x *PlanSummary) GetValid() bool {
 	if x != nil {
 		return x.Valid
-	}
-	return false
-}
-
-func (x *PlanSummary) GetLowers() bool {
-	if x != nil {
-		return x.Lowers
 	}
 	return false
 }
@@ -2087,9 +2050,7 @@ type ApplyPlanRequest struct {
 	// The commit to apply, which has to be the registered branch's head.
 	Commit string `protobuf:"bytes,1,opt,name=commit,proto3" json:"commit,omitempty"`
 	// The digest of the plan the caller read and means to apply.
-	Digest string `protobuf:"bytes,2,opt,name=digest,proto3" json:"digest,omitempty"`
-	// Confirms that the plan may lower a part or the core.
-	Lower         bool `protobuf:"varint,3,opt,name=lower,proto3" json:"lower,omitempty"`
+	Digest        string `protobuf:"bytes,2,opt,name=digest,proto3" json:"digest,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2136,13 +2097,6 @@ func (x *ApplyPlanRequest) GetDigest() string {
 		return x.Digest
 	}
 	return ""
-}
-
-func (x *ApplyPlanRequest) GetLower() bool {
-	if x != nil {
-		return x.Lower
-	}
-	return false
 }
 
 type ApplyPlanResponse struct {
@@ -2334,7 +2288,7 @@ func (x *ListAppliesRequest) GetBefore() int64 {
 
 type ListAppliesResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// Newest first, without repository and revisions.
+	// Newest first, without repository and revision.
 	Applies       []*Apply `protobuf:"bytes,1,rep,name=applies,proto3" json:"applies,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -2395,27 +2349,25 @@ type Apply struct {
 	StartedAt string `protobuf:"bytes,8,opt,name=started_at,json=startedAt,proto3" json:"started_at,omitempty"`
 	// RFC 3339; empty while running.
 	FinishedAt string `protobuf:"bytes,9,opt,name=finished_at,json=finishedAt,proto3" json:"finished_at,omitempty"`
-	// True when the caller confirmed lowerings with lower.
-	Lower bool `protobuf:"varint,10,opt,name=lower,proto3" json:"lower,omitempty"`
 	// The id of the partial or interrupted apply this one resumes, 0 when
 	// none. The apply it resumes names this one in resumed_by.
-	Resumes int64 `protobuf:"varint,11,opt,name=resumes,proto3" json:"resumes,omitempty"`
+	Resumes int64 `protobuf:"varint,10,opt,name=resumes,proto3" json:"resumes,omitempty"`
 	// The id of the apply that resumed this one, 0 when none.
-	ResumedBy int64 `protobuf:"varint,12,opt,name=resumed_by,json=resumedBy,proto3" json:"resumed_by,omitempty"`
+	ResumedBy int64 `protobuf:"varint,11,opt,name=resumed_by,json=resumedBy,proto3" json:"resumed_by,omitempty"`
 	// Why it was refused or failed, for a refused, failed, partial or
 	// interrupted apply: a refusal's reason, or apply_failed and
 	// apply_partial.
-	Reason string `protobuf:"bytes,13,opt,name=reason,proto3" json:"reason,omitempty"`
+	Reason string `protobuf:"bytes,12,opt,name=reason,proto3" json:"reason,omitempty"`
 	// A message for a person, with the reason.
-	Message string `protobuf:"bytes,14,opt,name=message,proto3" json:"message,omitempty"`
+	Message string `protobuf:"bytes,13,opt,name=message,proto3" json:"message,omitempty"`
 	// The repository's changes executed, in order. A change that failed is
 	// not listed; the message says why.
-	Repository []*AppliedChange `protobuf:"bytes,15,rep,name=repository,proto3" json:"repository,omitempty"`
-	// The environment revisions written, in order.
-	Revisions []*AppliedRevision `protobuf:"bytes,16,rep,name=revisions,proto3" json:"revisions,omitempty"`
+	Repository []*AppliedChange `protobuf:"bytes,14,rep,name=repository,proto3" json:"repository,omitempty"`
+	// The environment revision written; unset when none was.
+	Revision *AppliedRevision `protobuf:"bytes,15,opt,name=revision,proto3" json:"revision,omitempty"`
 	// The number of changes in the plan applied, the repository's and the
-	// environments'; 0 for a refused apply.
-	PlannedChanges int32 `protobuf:"varint,17,opt,name=planned_changes,json=plannedChanges,proto3" json:"planned_changes,omitempty"`
+	// environment's; 0 for a refused apply.
+	PlannedChanges int32 `protobuf:"varint,16,opt,name=planned_changes,json=plannedChanges,proto3" json:"planned_changes,omitempty"`
 	unknownFields  protoimpl.UnknownFields
 	sizeCache      protoimpl.SizeCache
 }
@@ -2513,13 +2465,6 @@ func (x *Apply) GetFinishedAt() string {
 	return ""
 }
 
-func (x *Apply) GetLower() bool {
-	if x != nil {
-		return x.Lower
-	}
-	return false
-}
-
 func (x *Apply) GetResumes() int64 {
 	if x != nil {
 		return x.Resumes
@@ -2555,9 +2500,9 @@ func (x *Apply) GetRepository() []*AppliedChange {
 	return nil
 }
 
-func (x *Apply) GetRevisions() []*AppliedRevision {
+func (x *Apply) GetRevision() *AppliedRevision {
 	if x != nil {
-		return x.Revisions
+		return x.Revision
 	}
 	return nil
 }
@@ -2632,15 +2577,13 @@ func (x *AppliedChange) GetDescription() string {
 	return ""
 }
 
-// AppliedRevision is one environment revision an apply wrote.
+// AppliedRevision is the environment revision an apply wrote.
 type AppliedRevision struct {
-	state       protoimpl.MessageState `protogen:"open.v1"`
-	Environment string                 `protobuf:"bytes,1,opt,name=environment,proto3" json:"environment,omitempty"`
-	Revision    int64                  `protobuf:"varint,2,opt,name=revision,proto3" json:"revision,omitempty"`
-	// True when the revision was pending when written: it becomes current
-	// when chrome's server reports that the collab instance took it, or is
-	// abandoned.
-	Pending       bool `protobuf:"varint,3,opt,name=pending,proto3" json:"pending,omitempty"`
+	state    protoimpl.MessageState `protogen:"open.v1"`
+	Revision int64                  `protobuf:"varint,1,opt,name=revision,proto3" json:"revision,omitempty"`
+	// True when the revision was registering with collab when written: it
+	// becomes current when collab has registered it, or is abandoned.
+	Pending       bool `protobuf:"varint,2,opt,name=pending,proto3" json:"pending,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2673,13 +2616,6 @@ func (x *AppliedRevision) ProtoReflect() protoreflect.Message {
 // Deprecated: Use AppliedRevision.ProtoReflect.Descriptor instead.
 func (*AppliedRevision) Descriptor() ([]byte, []int) {
 	return file_elephant_environment_v1_config_source_proto_rawDescGZIP(), []int{36}
-}
-
-func (x *AppliedRevision) GetEnvironment() string {
-	if x != nil {
-		return x.Environment
-	}
-	return ""
 }
 
 func (x *AppliedRevision) GetRevision() int64 {
@@ -2727,7 +2663,7 @@ const file_elephant_environment_v1_config_source_proto_rawDesc = "" +
 	"\amessage\x18\x04 \x01(\tR\amessage\x12\x1b\n" +
 	"\tpolled_at\x18\x05 \x01(\tR\bpolledAt\x12\x1f\n" +
 	"\vplan_digest\x18\x06 \x01(\tR\n" +
-	"planDigest\"\xe8\x03\n" +
+	"planDigest\"\xb3\x03\n" +
 	"\x04Plan\x12\x1b\n" +
 	"\tsource_id\x18\x01 \x01(\tR\bsourceId\x12\x16\n" +
 	"\x06branch\x18\x02 \x01(\tR\x06branch\x12\x16\n" +
@@ -2736,16 +2672,14 @@ const file_elephant_environment_v1_config_source_proto_rawDesc = "" +
 	"\n" +
 	"created_at\x18\x05 \x01(\tR\tcreatedAt\x12\x12\n" +
 	"\x04head\x18\x06 \x01(\bR\x04head\x12\x14\n" +
-	"\x05valid\x18\a \x01(\bR\x05valid\x12\x16\n" +
-	"\x06lowers\x18\b \x01(\bR\x06lowers\x12'\n" +
-	"\x0frequired_scopes\x18\t \x03(\tR\x0erequiredScopes\x12=\n" +
-	"\aschemas\x18\n" +
-	" \x03(\v2#.elephant.environment.v1.PlanSchemaR\aschemas\x12I\n" +
+	"\x05valid\x18\a \x01(\bR\x05valid\x12'\n" +
+	"\x0frequired_scopes\x18\b \x03(\tR\x0erequiredScopes\x12=\n" +
+	"\aschemas\x18\t \x03(\v2#.elephant.environment.v1.PlanSchemaR\aschemas\x12I\n" +
 	"\n" +
-	"repository\x18\v \x03(\v2).elephant.environment.v1.RepositoryChangeR\n" +
-	"repository\x12L\n" +
-	"\fenvironments\x18\f \x03(\v2(.elephant.environment.v1.EnvironmentPlanR\fenvironments\x12\x19\n" +
-	"\bnot_held\x18\r \x03(\tR\anotHeld\"}\n" +
+	"repository\x18\n" +
+	" \x03(\v2).elephant.environment.v1.RepositoryChangeR\n" +
+	"repository\x12J\n" +
+	"\venvironment\x18\v \x01(\v2(.elephant.environment.v1.EnvironmentPlanR\venvironment\"}\n" +
 	"\n" +
 	"PlanSchema\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x18\n" +
@@ -2757,23 +2691,22 @@ const file_elephant_environment_v1_config_source_proto_rawDesc = "" +
 	"\toperation\x18\x02 \x01(\tR\toperation\x12 \n" +
 	"\vdescription\x18\x03 \x01(\tR\vdescription\x12\x1a\n" +
 	"\bwarnings\x18\x04 \x03(\tR\bwarnings\x12\x16\n" +
-	"\x06scopes\x18\x05 \x03(\tR\x06scopes\"\xac\x04\n" +
-	"\x0fEnvironmentPlan\x12\x0e\n" +
-	"\x02id\x18\x01 \x01(\tR\x02id\x12\x18\n" +
-	"\achanged\x18\x02 \x01(\bR\achanged\x12\x1c\n" +
-	"\toperation\x18\x03 \x01(\tR\toperation\x12)\n" +
-	"\x10current_revision\x18\x04 \x01(\x03R\x0fcurrentRevision\x12)\n" +
-	"\x10pending_revision\x18\x05 \x01(\x03R\x0fpendingRevision\x12E\n" +
-	"\acontent\x18\x06 \x01(\v2+.elephant.environment.v1.EnvironmentContentR\acontent\x12\x12\n" +
-	"\x04diff\x18\a \x01(\tR\x04diff\x12T\n" +
+	"\x06scopes\x18\x05 \x03(\tR\x06scopes\"\x9c\x04\n" +
+	"\x0fEnvironmentPlan\x12\x18\n" +
+	"\achanged\x18\x01 \x01(\bR\achanged\x12\x1c\n" +
+	"\toperation\x18\x02 \x01(\tR\toperation\x12)\n" +
+	"\x10current_revision\x18\x03 \x01(\x03R\x0fcurrentRevision\x12)\n" +
+	"\x10pending_revision\x18\x04 \x01(\x03R\x0fpendingRevision\x12E\n" +
+	"\acontent\x18\x05 \x01(\v2+.elephant.environment.v1.EnvironmentContentR\acontent\x12\x12\n" +
+	"\x04diff\x18\x06 \x01(\tR\x04diff\x12T\n" +
 	"\n" +
-	"validation\x18\b \x01(\v24.elephant.environment.v1.ValidateEnvironmentResponseR\n" +
+	"validation\x18\a \x01(\v24.elephant.environment.v1.ValidateEnvironmentResponseR\n" +
 	"validation\x12R\n" +
-	"\x14user_target_problems\x18\t \x03(\v2 .elephant.environment.v1.ProblemR\x12userTargetProblems\x12*\n" +
-	"\x11undoes_restore_of\x18\n" +
-	" \x01(\x03R\x0fundoesRestoreOf\x12.\n" +
-	"\x13undoes_direct_write\x18\v \x01(\bR\x11undoesDirectWrite\x12\x1a\n" +
-	"\bwarnings\x18\f \x03(\tR\bwarnings\"\xd9\x01\n" +
+	"\x14user_target_problems\x18\b \x03(\v2 .elephant.environment.v1.ProblemR\x12userTargetProblems\x12*\n" +
+	"\x11undoes_restore_of\x18\t \x01(\x03R\x0fundoesRestoreOf\x12.\n" +
+	"\x13undoes_direct_write\x18\n" +
+	" \x01(\bR\x11undoesDirectWrite\x12\x1a\n" +
+	"\bwarnings\x18\v \x03(\tR\bwarnings\"\xc1\x01\n" +
 	"\vPlanSummary\x12\x1b\n" +
 	"\tsource_id\x18\x01 \x01(\tR\bsourceId\x12\x16\n" +
 	"\x06branch\x18\x02 \x01(\tR\x06branch\x12\x16\n" +
@@ -2781,9 +2714,8 @@ const file_elephant_environment_v1_config_source_proto_rawDesc = "" +
 	"\x06digest\x18\x04 \x01(\tR\x06digest\x12\x1d\n" +
 	"\n" +
 	"created_at\x18\x05 \x01(\tR\tcreatedAt\x12\x14\n" +
-	"\x05valid\x18\x06 \x01(\bR\x05valid\x12\x16\n" +
-	"\x06lowers\x18\a \x01(\bR\x06lowers\x12\x18\n" +
-	"\achanges\x18\b \x01(\x05R\achanges\"k\n" +
+	"\x05valid\x18\x06 \x01(\bR\x05valid\x12\x18\n" +
+	"\achanges\x18\a \x01(\x05R\achanges\"k\n" +
 	"\tDeployKey\x12\x1d\n" +
 	"\n" +
 	"public_key\x18\x01 \x01(\tR\tpublicKey\x12 \n" +
@@ -2848,11 +2780,10 @@ const file_elephant_environment_v1_config_source_proto_rawDesc = "" +
 	"\x11PlanBranchRequest\x12\x16\n" +
 	"\x06branch\x18\x01 \x01(\tR\x06branch\"G\n" +
 	"\x12PlanBranchResponse\x121\n" +
-	"\x04plan\x18\x01 \x01(\v2\x1d.elephant.environment.v1.PlanR\x04plan\"X\n" +
+	"\x04plan\x18\x01 \x01(\v2\x1d.elephant.environment.v1.PlanR\x04plan\"B\n" +
 	"\x10ApplyPlanRequest\x12\x16\n" +
 	"\x06commit\x18\x01 \x01(\tR\x06commit\x12\x16\n" +
-	"\x06digest\x18\x02 \x01(\tR\x06digest\x12\x14\n" +
-	"\x05lower\x18\x03 \x01(\bR\x05lower\"I\n" +
+	"\x06digest\x18\x02 \x01(\tR\x06digest\"I\n" +
 	"\x11ApplyPlanResponse\x124\n" +
 	"\x05apply\x18\x01 \x01(\v2\x1e.elephant.environment.v1.ApplyR\x05apply\"!\n" +
 	"\x0fGetApplyRequest\x12\x0e\n" +
@@ -2863,7 +2794,7 @@ const file_elephant_environment_v1_config_source_proto_rawDesc = "" +
 	"\x05limit\x18\x01 \x01(\x05R\x05limit\x12\x16\n" +
 	"\x06before\x18\x02 \x01(\x03R\x06before\"O\n" +
 	"\x13ListAppliesResponse\x128\n" +
-	"\aapplies\x18\x01 \x03(\v2\x1e.elephant.environment.v1.ApplyR\aapplies\"\xf0\x04\n" +
+	"\aapplies\x18\x01 \x03(\v2\x1e.elephant.environment.v1.ApplyR\aapplies\"\xd8\x04\n" +
 	"\x05Apply\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x1b\n" +
 	"\tsource_id\x18\x02 \x01(\tR\bsourceId\x12\x16\n" +
@@ -2876,27 +2807,25 @@ const file_elephant_environment_v1_config_source_proto_rawDesc = "" +
 	"\n" +
 	"started_at\x18\b \x01(\tR\tstartedAt\x12\x1f\n" +
 	"\vfinished_at\x18\t \x01(\tR\n" +
-	"finishedAt\x12\x14\n" +
-	"\x05lower\x18\n" +
-	" \x01(\bR\x05lower\x12\x18\n" +
-	"\aresumes\x18\v \x01(\x03R\aresumes\x12\x1d\n" +
+	"finishedAt\x12\x18\n" +
+	"\aresumes\x18\n" +
+	" \x01(\x03R\aresumes\x12\x1d\n" +
 	"\n" +
-	"resumed_by\x18\f \x01(\x03R\tresumedBy\x12\x16\n" +
-	"\x06reason\x18\r \x01(\tR\x06reason\x12\x18\n" +
-	"\amessage\x18\x0e \x01(\tR\amessage\x12F\n" +
+	"resumed_by\x18\v \x01(\x03R\tresumedBy\x12\x16\n" +
+	"\x06reason\x18\f \x01(\tR\x06reason\x12\x18\n" +
+	"\amessage\x18\r \x01(\tR\amessage\x12F\n" +
 	"\n" +
-	"repository\x18\x0f \x03(\v2&.elephant.environment.v1.AppliedChangeR\n" +
-	"repository\x12F\n" +
-	"\trevisions\x18\x10 \x03(\v2(.elephant.environment.v1.AppliedRevisionR\trevisions\x12'\n" +
-	"\x0fplanned_changes\x18\x11 \x01(\x05R\x0eplannedChanges\"c\n" +
+	"repository\x18\x0e \x03(\v2&.elephant.environment.v1.AppliedChangeR\n" +
+	"repository\x12D\n" +
+	"\brevision\x18\x0f \x01(\v2(.elephant.environment.v1.AppliedRevisionR\brevision\x12'\n" +
+	"\x0fplanned_changes\x18\x10 \x01(\x05R\x0eplannedChanges\"c\n" +
 	"\rAppliedChange\x12\x12\n" +
 	"\x04kind\x18\x01 \x01(\tR\x04kind\x12\x1c\n" +
 	"\toperation\x18\x02 \x01(\tR\toperation\x12 \n" +
-	"\vdescription\x18\x03 \x01(\tR\vdescription\"i\n" +
-	"\x0fAppliedRevision\x12 \n" +
-	"\venvironment\x18\x01 \x01(\tR\venvironment\x12\x1a\n" +
-	"\brevision\x18\x02 \x01(\x03R\brevision\x12\x18\n" +
-	"\apending\x18\x03 \x01(\bR\apending*\xc5\x01\n" +
+	"\vdescription\x18\x03 \x01(\tR\vdescription\"G\n" +
+	"\x0fAppliedRevision\x12\x1a\n" +
+	"\brevision\x18\x01 \x01(\x03R\brevision\x12\x18\n" +
+	"\apending\x18\x02 \x01(\bR\apending*\xc5\x01\n" +
 	"\x12ConfigSourceAction\x12$\n" +
 	" CONFIG_SOURCE_ACTION_UNSPECIFIED\x10\x00\x12#\n" +
 	"\x1fCONFIG_SOURCE_ACTION_REGISTERED\x10\x01\x12 \n" +
@@ -2995,7 +2924,7 @@ var file_elephant_environment_v1_config_source_proto_depIdxs = []int32{
 	3,  // 4: elephant.environment.v1.ConfigSource.last_poll:type_name -> elephant.environment.v1.SourcePoll
 	5,  // 5: elephant.environment.v1.Plan.schemas:type_name -> elephant.environment.v1.PlanSchema
 	6,  // 6: elephant.environment.v1.Plan.repository:type_name -> elephant.environment.v1.RepositoryChange
-	7,  // 7: elephant.environment.v1.Plan.environments:type_name -> elephant.environment.v1.EnvironmentPlan
+	7,  // 7: elephant.environment.v1.Plan.environment:type_name -> elephant.environment.v1.EnvironmentPlan
 	40, // 8: elephant.environment.v1.EnvironmentPlan.content:type_name -> elephant.environment.v1.EnvironmentContent
 	41, // 9: elephant.environment.v1.EnvironmentPlan.validation:type_name -> elephant.environment.v1.ValidateEnvironmentResponse
 	42, // 10: elephant.environment.v1.EnvironmentPlan.user_target_problems:type_name -> elephant.environment.v1.Problem
@@ -3016,7 +2945,7 @@ var file_elephant_environment_v1_config_source_proto_depIdxs = []int32{
 	1,  // 25: elephant.environment.v1.Apply.state:type_name -> elephant.environment.v1.ApplyState
 	39, // 26: elephant.environment.v1.Apply.applied_by:type_name -> elephant.environment.v1.Actor
 	37, // 27: elephant.environment.v1.Apply.repository:type_name -> elephant.environment.v1.AppliedChange
-	38, // 28: elephant.environment.v1.Apply.revisions:type_name -> elephant.environment.v1.AppliedRevision
+	38, // 28: elephant.environment.v1.Apply.revision:type_name -> elephant.environment.v1.AppliedRevision
 	12, // 29: elephant.environment.v1.ConfigSourceService.GetConfigSource:input_type -> elephant.environment.v1.GetConfigSourceRequest
 	14, // 30: elephant.environment.v1.ConfigSourceService.RegisterConfigSource:input_type -> elephant.environment.v1.RegisterConfigSourceRequest
 	16, // 31: elephant.environment.v1.ConfigSourceService.UpdateConfigSource:input_type -> elephant.environment.v1.UpdateConfigSourceRequest

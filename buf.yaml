@@ -57,31 +57,26 @@ breaking:
   # against the package.
   use:
     - FILE
-  # Covers the comments and configuration services leaving user/service.proto
-  # for elephant/user/v1/service.proto. Removed in the next change.
-  #
-  # RPC_SAME_IDEMPOTENCY_LEVEL covers marking the read-only methods
-  # NO_SIDE_EFFECTS, which only lets a Connect handler also accept a unary
-  # call over HTTP GET. Removed in the next change.
+  # elephant.environment.v1 drops the environment id from every request,
+  # the per-installation values from the content, and the format floor,
+  # lowering and owner, configuration and session reports, renumbering
+  # what remains. Nothing outside TT's stage calls it, and its callers
+  # change with it. Removed in the next change.
   ignore_only:
-    ENUM_NO_DELETE:
-      - user/service.proto
-    MESSAGE_NO_DELETE:
-      - user/service.proto
-    RPC_SAME_IDEMPOTENCY_LEVEL:
-      - elephant/collab/v1/service.proto
+    FIELD_NO_DELETE:
       - elephant/environment/v1/config_source.proto
       - elephant/environment/v1/service.proto
-      - elephant/stream/v1/audio.proto
-      - elephant/stream/v1/playback.proto
-      - elephant/stream/v1/service.proto
-      - elephant/stream/v1/transcripts.proto
-      - elephant/tables/v1/service.proto
-      - elephant/user/v1/service.proto
-      - index/service.proto
-      - replicant/service.proto
-      - repository/service.proto
-      - spell/service.proto
-      - user/service.proto
-    SERVICE_NO_DELETE:
-      - user/service.proto
+    FIELD_SAME_CARDINALITY:
+      - elephant/environment/v1/config_source.proto
+      - elephant/environment/v1/service.proto
+    FIELD_SAME_JSON_NAME:
+      - elephant/environment/v1/config_source.proto
+      - elephant/environment/v1/service.proto
+    FIELD_SAME_NAME:
+      - elephant/environment/v1/config_source.proto
+      - elephant/environment/v1/service.proto
+    FIELD_SAME_TYPE:
+      - elephant/environment/v1/config_source.proto
+      - elephant/environment/v1/service.proto
+    MESSAGE_NO_DELETE:
+      - elephant/environment/v1/service.proto
