@@ -315,12 +315,14 @@ func NewDocumentsClient(httpClient connect.HTTPClient, baseURL string, opts ...c
 			httpClient,
 			baseURL+DocumentsBulkGetProcedure,
 			connect.WithSchema(documentsMethods.ByName("BulkGet")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
 		getHistory: connect.NewClient[repository.GetHistoryRequest, repository.GetHistoryResponse](
 			httpClient,
 			baseURL+DocumentsGetHistoryProcedure,
 			connect.WithSchema(documentsMethods.ByName("GetHistory")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
 		update: connect.NewClient[repository.UpdateRequest, repository.UpdateResponse](
@@ -339,12 +341,14 @@ func NewDocumentsClient(httpClient connect.HTTPClient, baseURL string, opts ...c
 			httpClient,
 			baseURL+DocumentsValidateProcedure,
 			connect.WithSchema(documentsMethods.ByName("Validate")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
 		prune: connect.NewClient[repository.PruneRequest, repository.PruneResponse](
 			httpClient,
 			baseURL+DocumentsPruneProcedure,
 			connect.WithSchema(documentsMethods.ByName("Prune")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
 		evict: connect.NewClient[repository.EvictRequest, repository.EvictResponse](
@@ -363,6 +367,7 @@ func NewDocumentsClient(httpClient connect.HTTPClient, baseURL string, opts ...c
 			httpClient,
 			baseURL+DocumentsListDeletedProcedure,
 			connect.WithSchema(documentsMethods.ByName("ListDeleted")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
 		restore: connect.NewClient[repository.RestoreRequest, repository.RestoreResponse](
@@ -381,54 +386,63 @@ func NewDocumentsClient(httpClient connect.HTTPClient, baseURL string, opts ...c
 			httpClient,
 			baseURL+DocumentsGetMetaProcedure,
 			connect.WithSchema(documentsMethods.ByName("GetMeta")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
 		eventlog: connect.NewClient[repository.GetEventlogRequest, repository.GetEventlogResponse](
 			httpClient,
 			baseURL+DocumentsEventlogProcedure,
 			connect.WithSchema(documentsMethods.ByName("Eventlog")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
 		compactedEventlog: connect.NewClient[repository.GetCompactedEventlogRequest, repository.GetCompactedEventlogResponse](
 			httpClient,
 			baseURL+DocumentsCompactedEventlogProcedure,
 			connect.WithSchema(documentsMethods.ByName("CompactedEventlog")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
 		getStatus: connect.NewClient[repository.GetStatusRequest, repository.GetStatusResponse](
 			httpClient,
 			baseURL+DocumentsGetStatusProcedure,
 			connect.WithSchema(documentsMethods.ByName("GetStatus")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
 		getStatusHistory: connect.NewClient[repository.GetStatusHistoryRequest, repository.GetStatusHistoryReponse](
 			httpClient,
 			baseURL+DocumentsGetStatusHistoryProcedure,
 			connect.WithSchema(documentsMethods.ByName("GetStatusHistory")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
 		getNilStatuses: connect.NewClient[repository.GetNilStatusesRequest, repository.GetNilStatusesResponse](
 			httpClient,
 			baseURL+DocumentsGetNilStatusesProcedure,
 			connect.WithSchema(documentsMethods.ByName("GetNilStatuses")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
 		getStatusOverview: connect.NewClient[repository.GetStatusOverviewRequest, repository.GetStatusOverviewResponse](
 			httpClient,
 			baseURL+DocumentsGetStatusOverviewProcedure,
 			connect.WithSchema(documentsMethods.ByName("GetStatusOverview")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
 		getPermissions: connect.NewClient[repository.GetPermissionsRequest, repository.GetPermissionsResponse](
 			httpClient,
 			baseURL+DocumentsGetPermissionsProcedure,
 			connect.WithSchema(documentsMethods.ByName("GetPermissions")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
 		bulkCheckPermissions: connect.NewClient[repository.BulkCheckPermissionsRequest, repository.BulkCheckPermissionsResponse](
 			httpClient,
 			baseURL+DocumentsBulkCheckPermissionsProcedure,
 			connect.WithSchema(documentsMethods.ByName("BulkCheckPermissions")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
 		lock: connect.NewClient[repository.LockRequest, repository.LockResponse](
@@ -453,24 +467,28 @@ func NewDocumentsClient(httpClient connect.HTTPClient, baseURL string, opts ...c
 			httpClient,
 			baseURL+DocumentsGetWithheldProcedure,
 			connect.WithSchema(documentsMethods.ByName("GetWithheld")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
 		getDeliverableInfo: connect.NewClient[repository.GetDeliverableInfoRequest, repository.GetDeliverableInfoResponse](
 			httpClient,
 			baseURL+DocumentsGetDeliverableInfoProcedure,
 			connect.WithSchema(documentsMethods.ByName("GetDeliverableInfo")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
 		bulkGetDeliverableInfo: connect.NewClient[repository.BulkGetDeliverableInfoRequest, repository.BulkGetDeliverableInfoResponse](
 			httpClient,
 			baseURL+DocumentsBulkGetDeliverableInfoProcedure,
 			connect.WithSchema(documentsMethods.ByName("BulkGetDeliverableInfo")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
 		bulkGetAssignmentInfo: connect.NewClient[repository.BulkGetAssignmentInfoRequest, repository.BulkGetAssignmentInfoResponse](
 			httpClient,
 			baseURL+DocumentsBulkGetAssignmentInfoProcedure,
 			connect.WithSchema(documentsMethods.ByName("BulkGetAssignmentInfo")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
 		createUpload: connect.NewClient[repository.CreateUploadRequest, repository.CreateUploadResponse](
@@ -489,6 +507,7 @@ func NewDocumentsClient(httpClient connect.HTTPClient, baseURL string, opts ...c
 			httpClient,
 			baseURL+DocumentsGetMatchingProcedure,
 			connect.WithSchema(documentsMethods.ByName("GetMatching")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
 		getSocketToken: connect.NewClient[repository.GetSocketTokenRequest, repository.GetSocketTokenResponse](
@@ -501,12 +520,14 @@ func NewDocumentsClient(httpClient connect.HTTPClient, baseURL string, opts ...c
 			httpClient,
 			baseURL+DocumentsListDocumentsProcedure,
 			connect.WithSchema(documentsMethods.ByName("ListDocuments")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
 		evaluateSets: connect.NewClient[repository.EvaluateSetsRequest, repository.EvaluateSetsResponse](
 			httpClient,
 			baseURL+DocumentsEvaluateSetsProcedure,
 			connect.WithSchema(documentsMethods.ByName("EvaluateSets")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
 	}
@@ -845,12 +866,14 @@ func NewDocumentsHandler(svc DocumentsHandler, opts ...connect.HandlerOption) (s
 		DocumentsBulkGetProcedure,
 		svc.BulkGet,
 		connect.WithSchema(documentsMethods.ByName("BulkGet")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
 	documentsGetHistoryHandler := connect.NewUnaryHandler(
 		DocumentsGetHistoryProcedure,
 		svc.GetHistory,
 		connect.WithSchema(documentsMethods.ByName("GetHistory")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
 	documentsUpdateHandler := connect.NewUnaryHandler(
@@ -869,12 +892,14 @@ func NewDocumentsHandler(svc DocumentsHandler, opts ...connect.HandlerOption) (s
 		DocumentsValidateProcedure,
 		svc.Validate,
 		connect.WithSchema(documentsMethods.ByName("Validate")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
 	documentsPruneHandler := connect.NewUnaryHandler(
 		DocumentsPruneProcedure,
 		svc.Prune,
 		connect.WithSchema(documentsMethods.ByName("Prune")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
 	documentsEvictHandler := connect.NewUnaryHandler(
@@ -893,6 +918,7 @@ func NewDocumentsHandler(svc DocumentsHandler, opts ...connect.HandlerOption) (s
 		DocumentsListDeletedProcedure,
 		svc.ListDeleted,
 		connect.WithSchema(documentsMethods.ByName("ListDeleted")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
 	documentsRestoreHandler := connect.NewUnaryHandler(
@@ -911,54 +937,63 @@ func NewDocumentsHandler(svc DocumentsHandler, opts ...connect.HandlerOption) (s
 		DocumentsGetMetaProcedure,
 		svc.GetMeta,
 		connect.WithSchema(documentsMethods.ByName("GetMeta")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
 	documentsEventlogHandler := connect.NewUnaryHandler(
 		DocumentsEventlogProcedure,
 		svc.Eventlog,
 		connect.WithSchema(documentsMethods.ByName("Eventlog")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
 	documentsCompactedEventlogHandler := connect.NewUnaryHandler(
 		DocumentsCompactedEventlogProcedure,
 		svc.CompactedEventlog,
 		connect.WithSchema(documentsMethods.ByName("CompactedEventlog")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
 	documentsGetStatusHandler := connect.NewUnaryHandler(
 		DocumentsGetStatusProcedure,
 		svc.GetStatus,
 		connect.WithSchema(documentsMethods.ByName("GetStatus")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
 	documentsGetStatusHistoryHandler := connect.NewUnaryHandler(
 		DocumentsGetStatusHistoryProcedure,
 		svc.GetStatusHistory,
 		connect.WithSchema(documentsMethods.ByName("GetStatusHistory")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
 	documentsGetNilStatusesHandler := connect.NewUnaryHandler(
 		DocumentsGetNilStatusesProcedure,
 		svc.GetNilStatuses,
 		connect.WithSchema(documentsMethods.ByName("GetNilStatuses")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
 	documentsGetStatusOverviewHandler := connect.NewUnaryHandler(
 		DocumentsGetStatusOverviewProcedure,
 		svc.GetStatusOverview,
 		connect.WithSchema(documentsMethods.ByName("GetStatusOverview")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
 	documentsGetPermissionsHandler := connect.NewUnaryHandler(
 		DocumentsGetPermissionsProcedure,
 		svc.GetPermissions,
 		connect.WithSchema(documentsMethods.ByName("GetPermissions")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
 	documentsBulkCheckPermissionsHandler := connect.NewUnaryHandler(
 		DocumentsBulkCheckPermissionsProcedure,
 		svc.BulkCheckPermissions,
 		connect.WithSchema(documentsMethods.ByName("BulkCheckPermissions")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
 	documentsLockHandler := connect.NewUnaryHandler(
@@ -983,24 +1018,28 @@ func NewDocumentsHandler(svc DocumentsHandler, opts ...connect.HandlerOption) (s
 		DocumentsGetWithheldProcedure,
 		svc.GetWithheld,
 		connect.WithSchema(documentsMethods.ByName("GetWithheld")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
 	documentsGetDeliverableInfoHandler := connect.NewUnaryHandler(
 		DocumentsGetDeliverableInfoProcedure,
 		svc.GetDeliverableInfo,
 		connect.WithSchema(documentsMethods.ByName("GetDeliverableInfo")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
 	documentsBulkGetDeliverableInfoHandler := connect.NewUnaryHandler(
 		DocumentsBulkGetDeliverableInfoProcedure,
 		svc.BulkGetDeliverableInfo,
 		connect.WithSchema(documentsMethods.ByName("BulkGetDeliverableInfo")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
 	documentsBulkGetAssignmentInfoHandler := connect.NewUnaryHandler(
 		DocumentsBulkGetAssignmentInfoProcedure,
 		svc.BulkGetAssignmentInfo,
 		connect.WithSchema(documentsMethods.ByName("BulkGetAssignmentInfo")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
 	documentsCreateUploadHandler := connect.NewUnaryHandler(
@@ -1019,6 +1058,7 @@ func NewDocumentsHandler(svc DocumentsHandler, opts ...connect.HandlerOption) (s
 		DocumentsGetMatchingProcedure,
 		svc.GetMatching,
 		connect.WithSchema(documentsMethods.ByName("GetMatching")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
 	documentsGetSocketTokenHandler := connect.NewUnaryHandler(
@@ -1031,12 +1071,14 @@ func NewDocumentsHandler(svc DocumentsHandler, opts ...connect.HandlerOption) (s
 		DocumentsListDocumentsProcedure,
 		svc.ListDocuments,
 		connect.WithSchema(documentsMethods.ByName("ListDocuments")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
 	documentsEvaluateSetsHandler := connect.NewUnaryHandler(
 		DocumentsEvaluateSetsProcedure,
 		svc.EvaluateSets,
 		connect.WithSchema(documentsMethods.ByName("EvaluateSets")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
 	return "/elephant.repository.Documents/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -1323,30 +1365,35 @@ func NewSchemasClient(httpClient connect.HTTPClient, baseURL string, opts ...con
 			httpClient,
 			baseURL+SchemasListGenerationsProcedure,
 			connect.WithSchema(schemasMethods.ByName("ListGenerations")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
 		getExemplars: connect.NewClient[repository.GetExemplarsRequest, repository.GetExemplarsResponse](
 			httpClient,
 			baseURL+SchemasGetExemplarsProcedure,
 			connect.WithSchema(schemasMethods.ByName("GetExemplars")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
 		get: connect.NewClient[repository.GetSchemaRequest, repository.GetSchemaResponse](
 			httpClient,
 			baseURL+SchemasGetProcedure,
 			connect.WithSchema(schemasMethods.ByName("Get")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
 		getAllActive: connect.NewClient[repository.GetAllActiveSchemasRequest, repository.GetAllActiveSchemasResponse](
 			httpClient,
 			baseURL+SchemasGetAllActiveProcedure,
 			connect.WithSchema(schemasMethods.ByName("GetAllActive")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
 		listActive: connect.NewClient[repository.ListActiveSchemasRequest, repository.ListActiveSchemasResponse](
 			httpClient,
 			baseURL+SchemasListActiveProcedure,
 			connect.WithSchema(schemasMethods.ByName("ListActive")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
 		registerMetaType: connect.NewClient[repository.RegisterMetaTypeRequest, repository.RegisterMetaTypeResponse](
@@ -1365,12 +1412,14 @@ func NewSchemasClient(httpClient connect.HTTPClient, baseURL string, opts ...con
 			httpClient,
 			baseURL+SchemasGetMetaTypesProcedure,
 			connect.WithSchema(schemasMethods.ByName("GetMetaTypes")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
 		getDeprecations: connect.NewClient[repository.GetDeprecationsRequest, repository.GetDeprecationsResponse](
 			httpClient,
 			baseURL+SchemasGetDeprecationsProcedure,
 			connect.WithSchema(schemasMethods.ByName("GetDeprecations")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
 		updateDeprecation: connect.NewClient[repository.UpdateDeprecationRequest, repository.UpdateDeprecationResponse](
@@ -1383,6 +1432,7 @@ func NewSchemasClient(httpClient connect.HTTPClient, baseURL string, opts ...con
 			httpClient,
 			baseURL+SchemasGetDocumentTypesProcedure,
 			connect.WithSchema(schemasMethods.ByName("GetDocumentTypes")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
 		configureType: connect.NewClient[repository.ConfigureTypeRequest, repository.ConfigureTypeResponse](
@@ -1395,6 +1445,7 @@ func NewSchemasClient(httpClient connect.HTTPClient, baseURL string, opts ...con
 			httpClient,
 			baseURL+SchemasGetTypeConfigurationProcedure,
 			connect.WithSchema(schemasMethods.ByName("GetTypeConfiguration")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
 	}
@@ -1559,30 +1610,35 @@ func NewSchemasHandler(svc SchemasHandler, opts ...connect.HandlerOption) (strin
 		SchemasListGenerationsProcedure,
 		svc.ListGenerations,
 		connect.WithSchema(schemasMethods.ByName("ListGenerations")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
 	schemasGetExemplarsHandler := connect.NewUnaryHandler(
 		SchemasGetExemplarsProcedure,
 		svc.GetExemplars,
 		connect.WithSchema(schemasMethods.ByName("GetExemplars")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
 	schemasGetHandler := connect.NewUnaryHandler(
 		SchemasGetProcedure,
 		svc.Get,
 		connect.WithSchema(schemasMethods.ByName("Get")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
 	schemasGetAllActiveHandler := connect.NewUnaryHandler(
 		SchemasGetAllActiveProcedure,
 		svc.GetAllActive,
 		connect.WithSchema(schemasMethods.ByName("GetAllActive")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
 	schemasListActiveHandler := connect.NewUnaryHandler(
 		SchemasListActiveProcedure,
 		svc.ListActive,
 		connect.WithSchema(schemasMethods.ByName("ListActive")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
 	schemasRegisterMetaTypeHandler := connect.NewUnaryHandler(
@@ -1601,12 +1657,14 @@ func NewSchemasHandler(svc SchemasHandler, opts ...connect.HandlerOption) (strin
 		SchemasGetMetaTypesProcedure,
 		svc.GetMetaTypes,
 		connect.WithSchema(schemasMethods.ByName("GetMetaTypes")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
 	schemasGetDeprecationsHandler := connect.NewUnaryHandler(
 		SchemasGetDeprecationsProcedure,
 		svc.GetDeprecations,
 		connect.WithSchema(schemasMethods.ByName("GetDeprecations")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
 	schemasUpdateDeprecationHandler := connect.NewUnaryHandler(
@@ -1619,6 +1677,7 @@ func NewSchemasHandler(svc SchemasHandler, opts ...connect.HandlerOption) (strin
 		SchemasGetDocumentTypesProcedure,
 		svc.GetDocumentTypes,
 		connect.WithSchema(schemasMethods.ByName("GetDocumentTypes")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
 	schemasConfigureTypeHandler := connect.NewUnaryHandler(
@@ -1631,6 +1690,7 @@ func NewSchemasHandler(svc SchemasHandler, opts ...connect.HandlerOption) (strin
 		SchemasGetTypeConfigurationProcedure,
 		svc.GetTypeConfiguration,
 		connect.WithSchema(schemasMethods.ByName("GetTypeConfiguration")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
 	return "/elephant.repository.Schemas/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -1776,6 +1836,7 @@ func NewWorkflowsClient(httpClient connect.HTTPClient, baseURL string, opts ...c
 			httpClient,
 			baseURL+WorkflowsGetStatusesProcedure,
 			connect.WithSchema(workflowsMethods.ByName("GetStatuses")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
 		createStatusRule: connect.NewClient[repository.CreateStatusRuleRequest, repository.CreateStatusRuleResponse](
@@ -1794,6 +1855,7 @@ func NewWorkflowsClient(httpClient connect.HTTPClient, baseURL string, opts ...c
 			httpClient,
 			baseURL+WorkflowsGetStatusRulesProcedure,
 			connect.WithSchema(workflowsMethods.ByName("GetStatusRules")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
 		setWorkflow: connect.NewClient[repository.SetWorkflowRequest, repository.SetWorkflowResponse](
@@ -1806,6 +1868,7 @@ func NewWorkflowsClient(httpClient connect.HTTPClient, baseURL string, opts ...c
 			httpClient,
 			baseURL+WorkflowsGetWorkflowProcedure,
 			connect.WithSchema(workflowsMethods.ByName("GetWorkflow")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
 		deleteWorkflow: connect.NewClient[repository.DeleteWorkflowRequest, repository.DeleteWorkflowResponse](
@@ -1907,6 +1970,7 @@ func NewWorkflowsHandler(svc WorkflowsHandler, opts ...connect.HandlerOption) (s
 		WorkflowsGetStatusesProcedure,
 		svc.GetStatuses,
 		connect.WithSchema(workflowsMethods.ByName("GetStatuses")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
 	workflowsCreateStatusRuleHandler := connect.NewUnaryHandler(
@@ -1925,6 +1989,7 @@ func NewWorkflowsHandler(svc WorkflowsHandler, opts ...connect.HandlerOption) (s
 		WorkflowsGetStatusRulesProcedure,
 		svc.GetStatusRules,
 		connect.WithSchema(workflowsMethods.ByName("GetStatusRules")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
 	workflowsSetWorkflowHandler := connect.NewUnaryHandler(
@@ -1937,6 +2002,7 @@ func NewWorkflowsHandler(svc WorkflowsHandler, opts ...connect.HandlerOption) (s
 		WorkflowsGetWorkflowProcedure,
 		svc.GetWorkflow,
 		connect.WithSchema(workflowsMethods.ByName("GetWorkflow")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
 	workflowsDeleteWorkflowHandler := connect.NewUnaryHandler(
@@ -2045,6 +2111,7 @@ func NewMetricsClient(httpClient connect.HTTPClient, baseURL string, opts ...con
 			httpClient,
 			baseURL+MetricsGetKindsProcedure,
 			connect.WithSchema(metricsMethods.ByName("GetKinds")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
 		registerMetric: connect.NewClient[repository.RegisterMetricRequest, repository.RegisterMetricResponse](
@@ -2057,6 +2124,7 @@ func NewMetricsClient(httpClient connect.HTTPClient, baseURL string, opts ...con
 			httpClient,
 			baseURL+MetricsGetMetricsProcedure,
 			connect.WithSchema(metricsMethods.ByName("GetMetrics")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
 	}
@@ -2133,6 +2201,7 @@ func NewMetricsHandler(svc MetricsHandler, opts ...connect.HandlerOption) (strin
 		MetricsGetKindsProcedure,
 		svc.GetKinds,
 		connect.WithSchema(metricsMethods.ByName("GetKinds")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
 	metricsRegisterMetricHandler := connect.NewUnaryHandler(
@@ -2145,6 +2214,7 @@ func NewMetricsHandler(svc MetricsHandler, opts ...connect.HandlerOption) (strin
 		MetricsGetMetricsProcedure,
 		svc.GetMetrics,
 		connect.WithSchema(metricsMethods.ByName("GetMetrics")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
 	return "/elephant.repository.Metrics/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

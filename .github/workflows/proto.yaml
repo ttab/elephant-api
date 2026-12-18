@@ -25,12 +25,14 @@ jobs:
       - name: Lint the declarations
         run: go run github.com/magefile/mage rpc:lint
 
+      # options compiles elephant/api/v1/options.proto, which the rpc targets
+      # do not discover since it declares no service.
       # Nothing else in CI regenerates, so a hand-edited service.pb.go would
       # go unnoticed. Every generator runs as "go run <module>@<version>", so
       # this needs the network even with a warm module cache.
       - name: Check that the generated code is in step
         run: |
-          go run github.com/magefile/mage rpc:generate
+          go run github.com/magefile/mage options rpc:generate
           git diff --exit-code
 
       # Last: a stale generated tree would make this result untrustworthy.

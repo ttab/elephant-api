@@ -12,16 +12,22 @@ option go_package = "github.com/ttab/elephant-api/user";
 // authentication (bearer) token to identify the target user.
 service Settings {
   // Gets a specific document for the authenticated user.
-  rpc GetDocument(GetDocumentRequest) returns (GetDocumentResponse);
+  rpc GetDocument(GetDocumentRequest) returns (GetDocumentResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
   // Lists documents for the authenticated user.
-  rpc ListDocuments(ListDocumentsRequest) returns (ListDocumentsResponse);
+  rpc ListDocuments(ListDocumentsRequest) returns (ListDocumentsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
   // Updates an existing or creates a new document for the authenticated user.
   rpc UpdateDocument(UpdateDocumentRequest) returns (UpdateDocumentResponse);
   // Deletes a document for the authenticated user.
   rpc DeleteDocument(DeleteDocumentRequest) returns (DeleteDocumentResponse);
 
   // Gets properties for the authenticated user.
-  rpc GetProperties(GetPropertiesRequest) returns (GetPropertiesResponse);
+  rpc GetProperties(GetPropertiesRequest) returns (GetPropertiesResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
   // Sets or updates properties for the authenticated user.
   rpc SetProperties(SetPropertiesRequest) returns (SetPropertiesResponse);
   // Deletes properties for the authenticated user.
@@ -29,7 +35,9 @@ service Settings {
 
   // Polls for a stream of changes (creates, updates, deletes)
   // for both documents and properties for the authenticated user.
-  rpc PollEventLog(PollEventLogRequest) returns (PollEventLogResponse);
+  rpc PollEventLog(PollEventLogRequest) returns (PollEventLogResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
 }
 
 message GetDocumentRequest {
@@ -257,7 +265,9 @@ service Messages {
   // Pushes a new message to a recipient.
   rpc PushMessage(PushMessageRequest) returns (PushMessageResponse);
   // Polls for new messages for a recipient.
-  rpc PollMessages (PollMessagesRequest) returns (PollMessagesResponse);
+  rpc PollMessages (PollMessagesRequest) returns (PollMessagesResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
 }
 
 message PushMessageRequest {

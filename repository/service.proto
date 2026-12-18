@@ -1,5 +1,6 @@
 syntax = "proto3";
 
+import "elephant/api/v1/options.proto";
 import "newsdoc/newsdoc.proto";
 
 package elephant.repository;
@@ -8,23 +9,33 @@ option go_package = "github.com/ttab/elephant-api/repository";
 
 service Documents {
   // Get retrieves a document version.
-  rpc Get(GetDocumentRequest) returns (GetDocumentResponse);
+  rpc Get(GetDocumentRequest) returns (GetDocumentResponse) {
+    option (elephant.api.v1.writes_when) = "lock";
+  }
   // BulkGet loads multiple documents in a single request.
-  rpc BulkGet(BulkGetRequest) returns (BulkGetResponse);
+  rpc BulkGet(BulkGetRequest) returns (BulkGetResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
   // GetHistory lists the document version history.
-  rpc GetHistory(GetHistoryRequest) returns (GetHistoryResponse);
+  rpc GetHistory(GetHistoryRequest) returns (GetHistoryResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
   // Update is used to create new document versions, set statuses, update ACLs.
   rpc Update(UpdateRequest) returns (UpdateResponse);
   // BulkUpdate is used to create new document versions, set statuses, update ACLs.
   rpc BulkUpdate(BulkUpdateRequest) returns (BulkUpdateResponse);
   // Validate is used to validate a document without writing it to the
   // repository.
-  rpc Validate(ValidateRequest) returns (ValidateResponse);
+  rpc Validate(ValidateRequest) returns (ValidateResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
   // Prune will attempt to remove invalid parts of a document until what remains
   // is valid. If that's not possible it will return the same kind of error
   // information as a Validate call would return, highlighting the remaining
   // issues.
-  rpc Prune(PruneRequest) returns (PruneResponse);
+  rpc Prune(PruneRequest) returns (PruneResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
   // Evict removes stored document versions from the main database. The evicted
   // data will be restored from the archive if requested again by clients. It's
   // not allowed to evict the current version of a document.
@@ -32,34 +43,54 @@ service Documents {
   // Delete deletes a document and all its associated data.
   rpc Delete(DeleteDocumentRequest) returns (DeleteDocumentResponse);
   // ListDeleted lists deleted document instances for a UUID.
-  rpc ListDeleted(ListDeletedRequest) returns (ListDeletedResponse);
+  rpc ListDeleted(ListDeletedRequest) returns (ListDeletedResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
   // Restore recovers a deleted document.
   rpc Restore(RestoreRequest) returns (RestoreResponse);
   // Purge removes a deleted document completely.
   rpc Purge(PurgeRequest) returns (PurgeResponse);
   // GetMeta returns metadata for a document, including the ACL and current
   // status heads.
-  rpc GetMeta(GetMetaRequest) returns (GetMetaResponse);
+  rpc GetMeta(GetMetaRequest) returns (GetMetaResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
   // Eventlog returns document update events, optionally waiting for new events.
-  rpc Eventlog(GetEventlogRequest) returns (GetEventlogResponse);
+  rpc Eventlog(GetEventlogRequest) returns (GetEventlogResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
   // CompactedEventlog returns document update events. If more than one event
   // has occured for a document in the given window only the latest will be returned.
-  rpc CompactedEventlog(GetCompactedEventlogRequest) returns (GetCompactedEventlogResponse);
+  rpc CompactedEventlog(GetCompactedEventlogRequest) returns (GetCompactedEventlogResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
   // GetStatus returns a single status for a document.
-  rpc GetStatus(GetStatusRequest) returns (GetStatusResponse);
+  rpc GetStatus(GetStatusRequest) returns (GetStatusResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
   // GetStatusHistory returns the history of a status for a document.
-  rpc GetStatusHistory(GetStatusHistoryRequest) returns (GetStatusHistoryReponse);
+  rpc GetStatusHistory(GetStatusHistoryRequest) returns (GetStatusHistoryReponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
   // GetNilStatuses returns all the statuses for a document where version is -1.
-  rpc GetNilStatuses(GetNilStatusesRequest) returns (GetNilStatusesResponse);
+  rpc GetNilStatuses(GetNilStatusesRequest) returns (GetNilStatusesResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
   // GetStatusOverview returns the current version and a set of statuses for a
   // gven list of documents.
-  rpc GetStatusOverview(GetStatusOverviewRequest) returns (GetStatusOverviewResponse);
+  rpc GetStatusOverview(GetStatusOverviewRequest) returns (GetStatusOverviewResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
   // GetPermissions returns the permissions you have for the document.
-  rpc GetPermissions(GetPermissionsRequest) returns (GetPermissionsResponse);
+  rpc GetPermissions(GetPermissionsRequest) returns (GetPermissionsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
   // BulkCheckPermissions returns the documents among the requested ones
   // that you hold a permission on. It answers for your own subject and
   // units, never for a named grantee, and is limited to 200 documents.
-  rpc BulkCheckPermissions(BulkCheckPermissionsRequest) returns (BulkCheckPermissionsResponse);
+  rpc BulkCheckPermissions(BulkCheckPermissionsRequest) returns (BulkCheckPermissionsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
   // Lock attempts to acquire a write lock on a document. Fails with
   // FailedPrecondition when the document is already locked; the
   // failure carries error metadata keys "lock_holder_sub",
@@ -74,23 +105,33 @@ service Documents {
   // GetWithheld returns the next upcoming scheduled publish actions. This is
   // not a complete list, but a list of the next N documents that are considered
   // eligible for publishing.
-  rpc GetWithheld(GetWithheldRequest) returns (GetWithheldResponse);
+  rpc GetWithheld(GetWithheldRequest) returns (GetWithheldResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
   // GetDeliverableInfo returns available information related to the deliverable.
-  rpc GetDeliverableInfo(GetDeliverableInfoRequest) returns (GetDeliverableInfoResponse);
+  rpc GetDeliverableInfo(GetDeliverableInfoRequest) returns (GetDeliverableInfoResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
   // BulkGetDeliverableInfo returns deliverable information for multiple
   // documents in a single request.
-  rpc BulkGetDeliverableInfo(BulkGetDeliverableInfoRequest) returns (BulkGetDeliverableInfoResponse);
+  rpc BulkGetDeliverableInfo(BulkGetDeliverableInfoRequest) returns (BulkGetDeliverableInfoResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
   // BulkGetAssignmentInfo returns the planning item, and its event, that
   // each of the requested assignments currently belongs to, and the
   // assignment's deliverables. It is limited to 200 assignments.
-  rpc BulkGetAssignmentInfo(BulkGetAssignmentInfoRequest) returns (BulkGetAssignmentInfoResponse);
+  rpc BulkGetAssignmentInfo(BulkGetAssignmentInfoRequest) returns (BulkGetAssignmentInfoResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
   // CreateUpload is used to start the process of uploading objects that then
   // can be attached to a document.
   rpc CreateUpload(CreateUploadRequest) returns (CreateUploadResponse);
   // GetAttachments returns download links for the requested attachments.
   rpc GetAttachments(GetAttachmentsRequest) returns (GetAttachmentsResponse);
   // GetMatching returns documents matching the given criteria.
-  rpc GetMatching(GetMatchingRequest) returns (GetMatchingResponse);
+  rpc GetMatching(GetMatchingRequest) returns (GetMatchingResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
   // GetSocketToken returns a token that can be used to open socket connections.
   rpc GetSocketToken(GetSocketTokenRequest) returns (GetSocketTokenResponse);
   // ListDocuments pages through the documents of a type, optionally narrowed
@@ -98,7 +139,9 @@ service Documents {
   // checkpoint. It is meant for building derived state from a whole set of
   // documents: read the eventlog head, page through the listing until the
   // cursor is exhausted, then tail the eventlog from that head.
-  rpc ListDocuments(ListDocumentsRequest) returns (ListDocumentsResponse);
+  rpc ListDocuments(ListDocumentsRequest) returns (ListDocumentsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
   // EvaluateSets evaluates the eventlog against document set specs, so
   // that a caller can maintain persistent document sets without the
   // repository holding any state for them. Each spec is evaluated as its
@@ -110,7 +153,9 @@ service Documents {
   // Requires the docset_evaluate scope. Every principal must be the
   // caller's own subject or one of its units, unless the caller also has
   // doc_read_all or doc_admin.
-  rpc EvaluateSets(EvaluateSetsRequest) returns (EvaluateSetsResponse);
+  rpc EvaluateSets(EvaluateSetsRequest) returns (EvaluateSetsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
 }
 
 service Schemas {
@@ -125,55 +170,79 @@ service Schemas {
   // allowed.
   rpc SetActive(SetActiveSchemasRequest) returns (SetActiveSchemasResponse);
   // ListGenerations lists the configured schema generations.
-  rpc ListGenerations(ListSchemaGenerationsRequest) returns (ListSchemaGenerationsResponse);
+  rpc ListGenerations(ListSchemaGenerationsRequest) returns (ListSchemaGenerationsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
   // GetExemplars returns the exemplar documents for a schema generation. Known
   // exemplar version hashes can be provided to avoid re-transferring unchanged
   // documents.
-  rpc GetExemplars(GetExemplarsRequest) returns (GetExemplarsResponse);
+  rpc GetExemplars(GetExemplarsRequest) returns (GetExemplarsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
 
   // Get retrieves a schema.
-  rpc Get(GetSchemaRequest) returns (GetSchemaResponse);
+  rpc Get(GetSchemaRequest) returns (GetSchemaResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
   // GetAllActiveSchemas returns the currently active validation schemas.
-  rpc GetAllActive(GetAllActiveSchemasRequest) returns (GetAllActiveSchemasResponse);
+  rpc GetAllActive(GetAllActiveSchemasRequest) returns (GetAllActiveSchemasResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
   // ListActiveSchemas lists the currently active schemas.
-  rpc ListActive(ListActiveSchemasRequest) returns (ListActiveSchemasResponse);
+  rpc ListActive(ListActiveSchemasRequest) returns (ListActiveSchemasResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
 
   // RegisterMetaType registers a type that can be used for meta documents.
   rpc RegisterMetaType(RegisterMetaTypeRequest) returns (RegisterMetaTypeResponse);
   // RegisterMetaTypeUse registers a meta type for use with a main type.
   rpc RegisterMetaTypeUse(RegisterMetaTypeUseRequest) returns (RegisterMetaTypeUseResponse);
   // GetMetaTypes lists the registered meta types.
-  rpc GetMetaTypes(GetMetaTypesRequest) returns (GetMetaTypesResponse);
+  rpc GetMetaTypes(GetMetaTypesRequest) returns (GetMetaTypesResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
 
   // GetDeprecations lists all deprecations.
-  rpc GetDeprecations(GetDeprecationsRequest) returns (GetDeprecationsResponse);
+  rpc GetDeprecations(GetDeprecationsRequest) returns (GetDeprecationsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
   // UpdateDeprecation creates or updates a deprecation.
   rpc UpdateDeprecation(UpdateDeprecationRequest) returns (UpdateDeprecationResponse);
 
   // GetDocumentTypes lists the defined document types.
-  rpc GetDocumentTypes(GetDocumentTypesRequest) returns (GetDocumentTypesResponse);
+  rpc GetDocumentTypes(GetDocumentTypesRequest) returns (GetDocumentTypesResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
   // ConfigureType configures a document type.
   rpc ConfigureType(ConfigureTypeRequest) returns (ConfigureTypeResponse);
   // GetTypeConfiguration returns the current configuration for a type.
-  rpc GetTypeConfiguration(GetTypeConfigurationRequest) returns (GetTypeConfigurationResponse);
+  rpc GetTypeConfiguration(GetTypeConfigurationRequest) returns (GetTypeConfigurationResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
 }
 
 service Workflows {
   // UpdateStatus creates or updates a status that can be used for documents.
   rpc UpdateStatus(UpdateStatusRequest) returns (UpdateStatusResponse);
   // GetStatuses lists all enabled statuses.
-  rpc GetStatuses(GetStatusesRequest) returns (GetStatusesResponse);
+  rpc GetStatuses(GetStatusesRequest) returns (GetStatusesResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
   // CreateStatusRule creates or updates a status rule that should be applied
   // when setting statuses.
   rpc CreateStatusRule(CreateStatusRuleRequest) returns (CreateStatusRuleResponse);
   // DeleteStatusRule removes a status rule.
   rpc DeleteStatusRule(DeleteStatusRuleRequest) returns (DeleteStatusRuleResponse);
   // GetStatusRules returns all status rules.
-  rpc GetStatusRules(GetStatusRulesRequest) returns (GetStatusRulesResponse);
+  rpc GetStatusRules(GetStatusRulesRequest) returns (GetStatusRulesResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
   // SetWorkflow configures a workflow for a document type.
   rpc SetWorkflow(SetWorkflowRequest) returns (SetWorkflowResponse);
   // GetWorkflow for a document type.
-  rpc GetWorkflow(GetWorkflowRequest) returns (GetWorkflowResponse);
+  rpc GetWorkflow(GetWorkflowRequest) returns (GetWorkflowResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
   // DeleteWorkflow removes the workflow configuration for a document type.
   rpc DeleteWorkflow(DeleteWorkflowRequest) returns (DeleteWorkflowResponse);
 }
@@ -184,11 +253,15 @@ service Metrics {
   // Delete a metric kind
   rpc DeleteKind(DeleteMetricKindRequest) returns (DeleteMetricKindResponse);
   // List all metric kinds
-  rpc GetKinds(GetMetricKindsRequest) returns (GetMetricKindsResponse);
+  rpc GetKinds(GetMetricKindsRequest) returns (GetMetricKindsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
   // Register a data point
   rpc RegisterMetric(RegisterMetricRequest) returns (RegisterMetricResponse);
   // GetMetrics returns metrics related to a document.
-  rpc GetMetrics(GetMetricsRequest) returns (GetMetricsResponse);
+  rpc GetMetrics(GetMetricsRequest) returns (GetMetricsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
 }
 
 message EvictRequest {

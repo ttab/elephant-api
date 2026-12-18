@@ -23,6 +23,10 @@ import (
 // compiles it itself.
 const newsdocProto = "newsdoc/newsdoc.proto"
 
+// optionsProto declares the custom method options. It declares no service
+// either, so Options compiles it.
+const optionsProto = "elephant/api/v1/options.proto"
+
 func init() {
 	// The services are dual stack: the /twirp/ paths are still served, so
 	// the Twirp code is generated alongside the Connect code.
@@ -61,7 +65,7 @@ func Newsdoc() error {
 		return fmt.Errorf("write protobuf file: %w", err)
 	}
 
-	err = generateNewsdocMessages()
+	err = compileMessages(newsdocProto)
 	if err != nil {
 		return err
 	}
@@ -87,14 +91,22 @@ func Newsdoc() error {
 	return rpc.Generate()
 }
 
-// generateNewsdocMessages compiles newsdoc/newsdoc.proto to Go.
+// Options compiles the custom method options declared in
+// elephant/api/v1/options.proto to Go. Run it before rpc:generate after
+// changing the declaration: the services that use an option import its Go
+// package.
+func Options() error {
+	return compileMessages(optionsProto)
+}
+
+// compileMessages compiles a .proto file that declares no service to Go.
 //
 // The rpc targets generate for the directories that hold a service.proto, and
-// newsdoc declares only messages, so it is compiled here instead. The compiler
-// and the plugin are the ones ttab/mage pins, run the way it runs them: as
-// "go run <module>@<version>", with nothing installed and nothing taken off
-// PATH.
-func generateNewsdocMessages() error {
+// newsdoc and the method options declare none, so they are compiled here
+// instead. The compiler and the plugin are the ones ttab/mage pins, run the
+// way it runs them: as "go run <module>@<version>", with nothing installed and
+// nothing taken off PATH.
+func compileMessages(path string) error {
 	template := map[string]any{
 		"version": "v2",
 		"plugins": []map[string]any{
@@ -118,9 +130,9 @@ func generateNewsdocMessages() error {
 	err = sh.RunV("go", "run",
 		"github.com/bufbuild/buf/cmd/buf@"+rpc.BufVersion,
 		"generate", "--template", string(data),
-		"--path", newsdocProto)
+		"--path", path)
 	if err != nil {
-		return fmt.Errorf("compile %s: %w", newsdocProto, err)
+		return fmt.Errorf("compile %s: %w", path, err)
 	}
 
 	return nil

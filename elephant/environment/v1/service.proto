@@ -23,10 +23,14 @@ service EnvironmentsService {
   // and the allow-list. With after_change set it is a long poll: it answers
   // once the environment's change counter passes after_change, or with
   // changed=false when wait runs out. Scope: env_read (env_admin also).
-  rpc GetEnvironment(GetEnvironmentRequest) returns (GetEnvironmentResponse);
+  rpc GetEnvironment(GetEnvironmentRequest) returns (GetEnvironmentResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
   // GetRevision answers one revision as stored, in any state.
   // Scope: env_read (env_admin also).
-  rpc GetRevision(GetRevisionRequest) returns (GetRevisionResponse);
+  rpc GetRevision(GetRevisionRequest) returns (GetRevisionResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
   // Report records what a BFF provides, sees and registered. A
   // configuration report for the pending revision decides it: accepted
   // makes it current, refused abandons it. A report whose configuration id
@@ -56,14 +60,20 @@ service EnvironmentAdminService {
   rpc UpdateEnvironment(UpdateEnvironmentRequest) returns (UpdateEnvironmentResponse);
   // ValidateEnvironment runs every rule over the content without writing
   // anything, and answers all problems. Scope: env_validate or env_admin.
-  rpc ValidateEnvironment(ValidateEnvironmentRequest) returns (ValidateEnvironmentResponse);
+  rpc ValidateEnvironment(ValidateEnvironmentRequest) returns (ValidateEnvironmentResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
   // ListRevisions lists revisions newest first, without content, lowered
   // and abandoned ones included. Scope: env_admin.
-  rpc ListRevisions(ListRevisionsRequest) returns (ListRevisionsResponse);
+  rpc ListRevisions(ListRevisionsRequest) returns (ListRevisionsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
   // Resolve applies the base, the user's units and the user's own target
   // to a revision, as the BFF does for a user. Scope: env_validate or
   // env_admin.
-  rpc Resolve(ResolveRequest) returns (ResolveResponse);
+  rpc Resolve(ResolveRequest) returns (ResolveResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
   // Restore writes a new revision with the content of an earlier one. It
   // is a write like UpdateEnvironment, with the same rules. Restore never
   // touches the allow-list. Scope: env_admin.
@@ -74,7 +84,9 @@ service EnvironmentAdminService {
   rpc AbandonRevision(AbandonRevisionRequest) returns (AbandonRevisionResponse);
   // ListPublishers answers the allow-list and its log.
   // Scope: env_trust or env_admin.
-  rpc ListPublishers(ListPublishersRequest) returns (ListPublishersResponse);
+  rpc ListPublishers(ListPublishersRequest) returns (ListPublishersResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
   // AddPublisher puts a signing key on the allow-list. Adding a key that
   // is already there with the same label does nothing; with a new label it
   // relabels it. Scope: env_trust.

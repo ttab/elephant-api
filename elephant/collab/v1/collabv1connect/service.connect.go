@@ -534,12 +534,14 @@ func NewCollaborationServiceClient(httpClient connect.HTTPClient, baseURL string
 			httpClient,
 			baseURL+CollaborationServiceInspectNamedDocumentProcedure,
 			connect.WithSchema(collaborationServiceMethods.ByName("InspectNamedDocument")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
 		inspectDocument: connect.NewClient[v1.InspectDocumentRequest, v1.InspectDocumentResponse](
 			httpClient,
 			baseURL+CollaborationServiceInspectDocumentProcedure,
 			connect.WithSchema(collaborationServiceMethods.ByName("InspectDocument")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
 		resetCollaborativeState: connect.NewClient[v1.ResetCollaborativeStateRequest, v1.ResetCollaborativeStateResponse](
@@ -558,24 +560,28 @@ func NewCollaborationServiceClient(httpClient connect.HTTPClient, baseURL string
 			httpClient,
 			baseURL+CollaborationServiceListCollaborativeSessionsProcedure,
 			connect.WithSchema(collaborationServiceMethods.ByName("ListCollaborativeSessions")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
 		getCollaborativeSession: connect.NewClient[v1.GetCollaborativeSessionRequest, v1.GetCollaborativeSessionResponse](
 			httpClient,
 			baseURL+CollaborationServiceGetCollaborativeSessionProcedure,
 			connect.WithSchema(collaborationServiceMethods.ByName("GetCollaborativeSession")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
 		listActiveCollaborativeSessions: connect.NewClient[v1.ListActiveCollaborativeSessionsRequest, v1.ListActiveCollaborativeSessionsResponse](
 			httpClient,
 			baseURL+CollaborationServiceListActiveCollaborativeSessionsProcedure,
 			connect.WithSchema(collaborationServiceMethods.ByName("ListActiveCollaborativeSessions")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
 		getCollaborativeStateSnapshot: connect.NewClient[v1.GetCollaborativeStateSnapshotRequest, v1.GetCollaborativeStateSnapshotResponse](
 			httpClient,
 			baseURL+CollaborationServiceGetCollaborativeStateSnapshotProcedure,
 			connect.WithSchema(collaborationServiceMethods.ByName("GetCollaborativeStateSnapshot")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
 		purgeCollaborativeSession: connect.NewClient[v1.PurgeCollaborativeSessionRequest, v1.PurgeCollaborativeSessionResponse](
@@ -594,12 +600,14 @@ func NewCollaborationServiceClient(httpClient connect.HTTPClient, baseURL string
 			httpClient,
 			baseURL+CollaborationServiceGetSessionUpdatesProcedure,
 			connect.WithSchema(collaborationServiceMethods.ByName("GetSessionUpdates")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
 		streamSessionUpdates: connect.NewClient[v1.StreamSessionUpdatesRequest, v1.StreamSessionUpdatesResponse](
 			httpClient,
 			baseURL+CollaborationServiceStreamSessionUpdatesProcedure,
 			connect.WithSchema(collaborationServiceMethods.ByName("StreamSessionUpdates")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
 		createSketch: connect.NewClient[v1.CreateSketchRequest, v1.CreateSketchResponse](
@@ -630,12 +638,14 @@ func NewCollaborationServiceClient(httpClient connect.HTTPClient, baseURL string
 			httpClient,
 			baseURL+CollaborationServiceListSketchesProcedure,
 			connect.WithSchema(collaborationServiceMethods.ByName("ListSketches")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
 		getSketch: connect.NewClient[v1.GetSketchRequest, v1.GetSketchResponse](
 			httpClient,
 			baseURL+CollaborationServiceGetSketchProcedure,
 			connect.WithSchema(collaborationServiceMethods.ByName("GetSketch")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
 		bulkSnapshot: connect.NewClient[v1.BulkSnapshotRequest, v1.BulkSnapshotResponse](
@@ -648,12 +658,14 @@ func NewCollaborationServiceClient(httpClient connect.HTTPClient, baseURL string
 			httpClient,
 			baseURL+CollaborationServiceGetSessionVersionAnchorsProcedure,
 			connect.WithSchema(collaborationServiceMethods.ByName("GetSessionVersionAnchors")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
 		getDocumentTimeline: connect.NewClient[v1.GetDocumentTimelineRequest, v1.GetDocumentTimelineResponse](
 			httpClient,
 			baseURL+CollaborationServiceGetDocumentTimelineProcedure,
 			connect.WithSchema(collaborationServiceMethods.ByName("GetDocumentTimeline")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
 		registerMirror: connect.NewClient[v1.RegisterMirrorRequest, v1.RegisterMirrorResponse](
@@ -666,24 +678,28 @@ func NewCollaborationServiceClient(httpClient connect.HTTPClient, baseURL string
 			httpClient,
 			baseURL+CollaborationServiceGetMirrorProcedure,
 			connect.WithSchema(collaborationServiceMethods.ByName("GetMirror")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
 		describeMirror: connect.NewClient[v1.DescribeMirrorRequest, v1.DescribeMirrorResponse](
 			httpClient,
 			baseURL+CollaborationServiceDescribeMirrorProcedure,
 			connect.WithSchema(collaborationServiceMethods.ByName("DescribeMirror")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
 		renderField: connect.NewClient[v1.RenderFieldRequest, v1.RenderFieldResponse](
 			httpClient,
 			baseURL+CollaborationServiceRenderFieldProcedure,
 			connect.WithSchema(collaborationServiceMethods.ByName("RenderField")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
 		stageBlocks: connect.NewClient[v1.StageBlocksRequest, v1.StageBlocksResponse](
 			httpClient,
 			baseURL+CollaborationServiceStageBlocksProcedure,
 			connect.WithSchema(collaborationServiceMethods.ByName("StageBlocks")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
 	}
@@ -1283,12 +1299,14 @@ func NewCollaborationServiceHandler(svc CollaborationServiceHandler, opts ...con
 		CollaborationServiceInspectNamedDocumentProcedure,
 		svc.InspectNamedDocument,
 		connect.WithSchema(collaborationServiceMethods.ByName("InspectNamedDocument")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
 	collaborationServiceInspectDocumentHandler := connect.NewUnaryHandler(
 		CollaborationServiceInspectDocumentProcedure,
 		svc.InspectDocument,
 		connect.WithSchema(collaborationServiceMethods.ByName("InspectDocument")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
 	collaborationServiceResetCollaborativeStateHandler := connect.NewUnaryHandler(
@@ -1307,24 +1325,28 @@ func NewCollaborationServiceHandler(svc CollaborationServiceHandler, opts ...con
 		CollaborationServiceListCollaborativeSessionsProcedure,
 		svc.ListCollaborativeSessions,
 		connect.WithSchema(collaborationServiceMethods.ByName("ListCollaborativeSessions")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
 	collaborationServiceGetCollaborativeSessionHandler := connect.NewUnaryHandler(
 		CollaborationServiceGetCollaborativeSessionProcedure,
 		svc.GetCollaborativeSession,
 		connect.WithSchema(collaborationServiceMethods.ByName("GetCollaborativeSession")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
 	collaborationServiceListActiveCollaborativeSessionsHandler := connect.NewUnaryHandler(
 		CollaborationServiceListActiveCollaborativeSessionsProcedure,
 		svc.ListActiveCollaborativeSessions,
 		connect.WithSchema(collaborationServiceMethods.ByName("ListActiveCollaborativeSessions")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
 	collaborationServiceGetCollaborativeStateSnapshotHandler := connect.NewUnaryHandler(
 		CollaborationServiceGetCollaborativeStateSnapshotProcedure,
 		svc.GetCollaborativeStateSnapshot,
 		connect.WithSchema(collaborationServiceMethods.ByName("GetCollaborativeStateSnapshot")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
 	collaborationServicePurgeCollaborativeSessionHandler := connect.NewUnaryHandler(
@@ -1343,12 +1365,14 @@ func NewCollaborationServiceHandler(svc CollaborationServiceHandler, opts ...con
 		CollaborationServiceGetSessionUpdatesProcedure,
 		svc.GetSessionUpdates,
 		connect.WithSchema(collaborationServiceMethods.ByName("GetSessionUpdates")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
 	collaborationServiceStreamSessionUpdatesHandler := connect.NewServerStreamHandler(
 		CollaborationServiceStreamSessionUpdatesProcedure,
 		svc.StreamSessionUpdates,
 		connect.WithSchema(collaborationServiceMethods.ByName("StreamSessionUpdates")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
 	collaborationServiceCreateSketchHandler := connect.NewUnaryHandler(
@@ -1379,12 +1403,14 @@ func NewCollaborationServiceHandler(svc CollaborationServiceHandler, opts ...con
 		CollaborationServiceListSketchesProcedure,
 		svc.ListSketches,
 		connect.WithSchema(collaborationServiceMethods.ByName("ListSketches")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
 	collaborationServiceGetSketchHandler := connect.NewUnaryHandler(
 		CollaborationServiceGetSketchProcedure,
 		svc.GetSketch,
 		connect.WithSchema(collaborationServiceMethods.ByName("GetSketch")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
 	collaborationServiceBulkSnapshotHandler := connect.NewUnaryHandler(
@@ -1397,12 +1423,14 @@ func NewCollaborationServiceHandler(svc CollaborationServiceHandler, opts ...con
 		CollaborationServiceGetSessionVersionAnchorsProcedure,
 		svc.GetSessionVersionAnchors,
 		connect.WithSchema(collaborationServiceMethods.ByName("GetSessionVersionAnchors")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
 	collaborationServiceGetDocumentTimelineHandler := connect.NewUnaryHandler(
 		CollaborationServiceGetDocumentTimelineProcedure,
 		svc.GetDocumentTimeline,
 		connect.WithSchema(collaborationServiceMethods.ByName("GetDocumentTimeline")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
 	collaborationServiceRegisterMirrorHandler := connect.NewUnaryHandler(
@@ -1415,24 +1443,28 @@ func NewCollaborationServiceHandler(svc CollaborationServiceHandler, opts ...con
 		CollaborationServiceGetMirrorProcedure,
 		svc.GetMirror,
 		connect.WithSchema(collaborationServiceMethods.ByName("GetMirror")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
 	collaborationServiceDescribeMirrorHandler := connect.NewUnaryHandler(
 		CollaborationServiceDescribeMirrorProcedure,
 		svc.DescribeMirror,
 		connect.WithSchema(collaborationServiceMethods.ByName("DescribeMirror")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
 	collaborationServiceRenderFieldHandler := connect.NewUnaryHandler(
 		CollaborationServiceRenderFieldProcedure,
 		svc.RenderField,
 		connect.WithSchema(collaborationServiceMethods.ByName("RenderField")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
 	collaborationServiceStageBlocksHandler := connect.NewUnaryHandler(
 		CollaborationServiceStageBlocksProcedure,
 		svc.StageBlocks,
 		connect.WithSchema(collaborationServiceMethods.ByName("StageBlocks")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
 	return "/elephant.collab.v1.CollaborationService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

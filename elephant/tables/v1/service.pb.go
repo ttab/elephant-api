@@ -13037,18 +13037,19 @@ const file_elephant_tables_v1_service_proto_rawDesc = "" +
 	"\x17IMPORT_MODE_APPEND_ROWS\x10\x02\x12\x1b\n" +
 	"\x17IMPORT_MODE_UPSERT_ROWS\x10\x03\x12\x1c\n" +
 	"\x18IMPORT_MODE_REPLACE_ROWS\x10\x04\x12\x14\n" +
-	"\x10IMPORT_MODE_SKIP\x10\x052\x92\x06\n" +
+	"\x10IMPORT_MODE_SKIP\x10\x052\x9c\x06\n" +
 	"\x10DatabasesService\x12g\n" +
-	"\x0eCreateDatabase\x12).elephant.tables.v1.CreateDatabaseRequest\x1a*.elephant.tables.v1.CreateDatabaseResponse\x12^\n" +
-	"\vGetDatabase\x12&.elephant.tables.v1.GetDatabaseRequest\x1a'.elephant.tables.v1.GetDatabaseResponse\x12I\n" +
+	"\x0eCreateDatabase\x12).elephant.tables.v1.CreateDatabaseRequest\x1a*.elephant.tables.v1.CreateDatabaseResponse\x12c\n" +
+	"\vGetDatabase\x12&.elephant.tables.v1.GetDatabaseRequest\x1a'.elephant.tables.v1.GetDatabaseResponse\"\x03\x90\x02\x01\x12I\n" +
 	"\x04Fork\x12\x1f.elephant.tables.v1.ForkRequest\x1a .elephant.tables.v1.ForkResponse\x12R\n" +
-	"\aRestore\x12\".elephant.tables.v1.RestoreRequest\x1a#.elephant.tables.v1.RestoreResponse\x12R\n" +
-	"\aHistory\x12\".elephant.tables.v1.HistoryRequest\x1a#.elephant.tables.v1.HistoryResponse\x12j\n" +
+	"\aRestore\x12\".elephant.tables.v1.RestoreRequest\x1a#.elephant.tables.v1.RestoreResponse\x12W\n" +
+	"\aHistory\x12\".elephant.tables.v1.HistoryRequest\x1a#.elephant.tables.v1.HistoryResponse\"\x03\x90\x02\x01\x12j\n" +
 	"\x0fRecoverDatabase\x12*.elephant.tables.v1.RecoverDatabaseRequest\x1a+.elephant.tables.v1.RecoverDatabaseResponse\x12g\n" +
 	"\x0eDeleteDatabase\x12).elephant.tables.v1.DeleteDatabaseRequest\x1a*.elephant.tables.v1.DeleteDatabaseResponse\x12m\n" +
-	"\x10UndeleteDatabase\x12+.elephant.tables.v1.UndeleteDatabaseRequest\x1a,.elephant.tables.v1.UndeleteDatabaseResponse2\xfb\t\n" +
-	"\rSchemaService\x12U\n" +
-	"\bDescribe\x12#.elephant.tables.v1.DescribeRequest\x1a$.elephant.tables.v1.DescribeResponse\x12j\n" +
+	"\x10UndeleteDatabase\x12+.elephant.tables.v1.UndeleteDatabaseRequest\x1a,.elephant.tables.v1.UndeleteDatabaseResponse2\x80\n" +
+	"\n" +
+	"\rSchemaService\x12Z\n" +
+	"\bDescribe\x12#.elephant.tables.v1.DescribeRequest\x1a$.elephant.tables.v1.DescribeResponse\"\x03\x90\x02\x01\x12j\n" +
 	"\x0fUpdateNamespace\x12*.elephant.tables.v1.UpdateNamespaceRequest\x1a+.elephant.tables.v1.UpdateNamespaceResponse\x12^\n" +
 	"\vCreateTable\x12&.elephant.tables.v1.CreateTableRequest\x1a'.elephant.tables.v1.CreateTableResponse\x12^\n" +
 	"\vUpdateTable\x12&.elephant.tables.v1.UpdateTableRequest\x1a'.elephant.tables.v1.UpdateTableResponse\x12^\n" +
@@ -13060,36 +13061,36 @@ const file_elephant_tables_v1_service_proto_rawDesc = "" +
 	"\vSetRequired\x12&.elephant.tables.v1.SetRequiredRequest\x1a'.elephant.tables.v1.SetRequiredResponse\x12U\n" +
 	"\bAddIndex\x12#.elephant.tables.v1.AddIndexRequest\x1a$.elephant.tables.v1.AddIndexResponse\x12^\n" +
 	"\vDeleteIndex\x12&.elephant.tables.v1.DeleteIndexRequest\x1a'.elephant.tables.v1.DeleteIndexResponse\x12a\n" +
-	"\fEnsureSchema\x12'.elephant.tables.v1.EnsureSchemaRequest\x1a(.elephant.tables.v1.EnsureSchemaResponse2\xdb\a\n" +
-	"\vDataService\x12I\n" +
-	"\x04List\x12\x1f.elephant.tables.v1.ListRequest\x1a .elephant.tables.v1.ListResponse\x12O\n" +
+	"\fEnsureSchema\x12'.elephant.tables.v1.EnsureSchemaRequest\x1a(.elephant.tables.v1.EnsureSchemaResponse2\xf4\a\n" +
+	"\vDataService\x12N\n" +
+	"\x04List\x12\x1f.elephant.tables.v1.ListRequest\x1a .elephant.tables.v1.ListResponse\"\x03\x90\x02\x01\x12O\n" +
 	"\x06Mutate\x12!.elephant.tables.v1.MutateRequest\x1a\".elephant.tables.v1.MutateResponse\x12I\n" +
-	"\x04Undo\x12\x1f.elephant.tables.v1.UndoRequest\x1a .elephant.tables.v1.UndoResponse\x12L\n" +
-	"\x05Query\x12 .elephant.tables.v1.QueryRequest\x1a!.elephant.tables.v1.QueryResponse\x12R\n" +
-	"\aChanges\x12\".elephant.tables.v1.ChangesRequest\x1a#.elephant.tables.v1.ChangesResponse\x12N\n" +
+	"\x04Undo\x12\x1f.elephant.tables.v1.UndoRequest\x1a .elephant.tables.v1.UndoResponse\x12Q\n" +
+	"\x05Query\x12 .elephant.tables.v1.QueryRequest\x1a!.elephant.tables.v1.QueryResponse\"\x03\x90\x02\x01\x12W\n" +
+	"\aChanges\x12\".elephant.tables.v1.ChangesRequest\x1a#.elephant.tables.v1.ChangesResponse\"\x03\x90\x02\x01\x12N\n" +
 	"\x05Watch\x12 .elephant.tables.v1.WatchRequest\x1a!.elephant.tables.v1.WatchResponse0\x01\x12R\n" +
 	"\aSuggest\x12\".elephant.tables.v1.SuggestRequest\x1a#.elephant.tables.v1.SuggestResponse\x12p\n" +
-	"\x11ResolveSuggestion\x12,.elephant.tables.v1.ResolveSuggestionRequest\x1a-.elephant.tables.v1.ResolveSuggestionResponse\x12j\n" +
-	"\x0fListSuggestions\x12*.elephant.tables.v1.ListSuggestionsRequest\x1a+.elephant.tables.v1.ListSuggestionsResponse\x12X\n" +
-	"\tSummarize\x12$.elephant.tables.v1.SummarizeRequest\x1a%.elephant.tables.v1.SummarizeResponse\x12g\n" +
-	"\x0eUpdatePresence\x12).elephant.tables.v1.UpdatePresenceRequest\x1a*.elephant.tables.v1.UpdatePresenceResponse2\xfe\x03\n" +
+	"\x11ResolveSuggestion\x12,.elephant.tables.v1.ResolveSuggestionRequest\x1a-.elephant.tables.v1.ResolveSuggestionResponse\x12o\n" +
+	"\x0fListSuggestions\x12*.elephant.tables.v1.ListSuggestionsRequest\x1a+.elephant.tables.v1.ListSuggestionsResponse\"\x03\x90\x02\x01\x12]\n" +
+	"\tSummarize\x12$.elephant.tables.v1.SummarizeRequest\x1a%.elephant.tables.v1.SummarizeResponse\"\x03\x90\x02\x01\x12g\n" +
+	"\x0eUpdatePresence\x12).elephant.tables.v1.UpdatePresenceRequest\x1a*.elephant.tables.v1.UpdatePresenceResponse2\x83\x04\n" +
 	"\x10SnapshotsService\x12g\n" +
 	"\x0eCreateSnapshot\x12).elephant.tables.v1.CreateSnapshotRequest\x1a*.elephant.tables.v1.CreateSnapshotResponse\x12^\n" +
-	"\vGetSnapshot\x12&.elephant.tables.v1.GetSnapshotRequest\x1a'.elephant.tables.v1.GetSnapshotResponse\x12d\n" +
-	"\rListSnapshots\x12(.elephant.tables.v1.ListSnapshotsRequest\x1a).elephant.tables.v1.ListSnapshotsResponse\x12R\n" +
+	"\vGetSnapshot\x12&.elephant.tables.v1.GetSnapshotRequest\x1a'.elephant.tables.v1.GetSnapshotResponse\x12i\n" +
+	"\rListSnapshots\x12(.elephant.tables.v1.ListSnapshotsRequest\x1a).elephant.tables.v1.ListSnapshotsResponse\"\x03\x90\x02\x01\x12R\n" +
 	"\aPublish\x12\".elephant.tables.v1.PublishRequest\x1a#.elephant.tables.v1.PublishResponse\x12g\n" +
-	"\x0eGetPublication\x12).elephant.tables.v1.GetPublicationRequest\x1a*.elephant.tables.v1.GetPublicationResponse2\xe6\x02\n" +
+	"\x0eGetPublication\x12).elephant.tables.v1.GetPublicationRequest\x1a*.elephant.tables.v1.GetPublicationResponse2\xf0\x02\n" +
 	"\x0eImportsService\x12a\n" +
-	"\fCreateUpload\x12'.elephant.tables.v1.CreateUploadRequest\x1a(.elephant.tables.v1.CreateUploadResponse\x12R\n" +
-	"\aAnalyze\x12\".elephant.tables.v1.AnalyzeRequest\x1a#.elephant.tables.v1.AnalyzeResponse\x12L\n" +
-	"\x05Apply\x12 .elephant.tables.v1.ApplyRequest\x1a!.elephant.tables.v1.ApplyResponse\x12O\n" +
-	"\x06GetJob\x12!.elephant.tables.v1.GetJobRequest\x1a\".elephant.tables.v1.GetJobResponse2q\n" +
-	"\rEventsService\x12`\n" +
-	"\vWatchEvents\x12&.elephant.tables.v1.WatchEventsRequest\x1a'.elephant.tables.v1.WatchEventsResponse0\x012\x8b\x03\n" +
-	"\fAdminService\x12d\n" +
-	"\rListOutOfSync\x12(.elephant.tables.v1.ListOutOfSyncRequest\x1a).elephant.tables.v1.ListOutOfSyncResponse\x12X\n" +
-	"\tReconcile\x12$.elephant.tables.v1.ReconcileRequest\x1a%.elephant.tables.v1.ReconcileResponse\x12X\n" +
-	"\tGetLimits\x12$.elephant.tables.v1.GetLimitsRequest\x1a%.elephant.tables.v1.GetLimitsResponse\x12a\n" +
+	"\fCreateUpload\x12'.elephant.tables.v1.CreateUploadRequest\x1a(.elephant.tables.v1.CreateUploadResponse\x12W\n" +
+	"\aAnalyze\x12\".elephant.tables.v1.AnalyzeRequest\x1a#.elephant.tables.v1.AnalyzeResponse\"\x03\x90\x02\x01\x12L\n" +
+	"\x05Apply\x12 .elephant.tables.v1.ApplyRequest\x1a!.elephant.tables.v1.ApplyResponse\x12T\n" +
+	"\x06GetJob\x12!.elephant.tables.v1.GetJobRequest\x1a\".elephant.tables.v1.GetJobResponse\"\x03\x90\x02\x012v\n" +
+	"\rEventsService\x12e\n" +
+	"\vWatchEvents\x12&.elephant.tables.v1.WatchEventsRequest\x1a'.elephant.tables.v1.WatchEventsResponse\"\x03\x90\x02\x010\x012\x95\x03\n" +
+	"\fAdminService\x12i\n" +
+	"\rListOutOfSync\x12(.elephant.tables.v1.ListOutOfSyncRequest\x1a).elephant.tables.v1.ListOutOfSyncResponse\"\x03\x90\x02\x01\x12X\n" +
+	"\tReconcile\x12$.elephant.tables.v1.ReconcileRequest\x1a%.elephant.tables.v1.ReconcileResponse\x12]\n" +
+	"\tGetLimits\x12$.elephant.tables.v1.GetLimitsRequest\x1a%.elephant.tables.v1.GetLimitsResponse\"\x03\x90\x02\x01\x12a\n" +
 	"\fUpdateLimits\x12'.elephant.tables.v1.UpdateLimitsRequest\x1a(.elephant.tables.v1.UpdateLimitsResponseB:Z8github.com/ttab/elephant-api/elephant/tables/v1;tablesv1b\x06proto3"
 
 var (

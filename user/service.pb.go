@@ -1912,19 +1912,19 @@ const file_user_service_proto_rawDesc = "" +
 	"\fResourceKind\x12\x1d\n" +
 	"\x19RESOURCE_KIND_UNSPECIFIED\x10\x00\x12\x1a\n" +
 	"\x16RESOURCE_KIND_DOCUMENT\x10\x01\x12\x1a\n" +
-	"\x16RESOURCE_KIND_PROPERTY\x10\x022\xf0\x05\n" +
-	"\bSettings\x12T\n" +
-	"\vGetDocument\x12!.elephant.user.GetDocumentRequest\x1a\".elephant.user.GetDocumentResponse\x12Z\n" +
-	"\rListDocuments\x12#.elephant.user.ListDocumentsRequest\x1a$.elephant.user.ListDocumentsResponse\x12]\n" +
+	"\x16RESOURCE_KIND_PROPERTY\x10\x022\x84\x06\n" +
+	"\bSettings\x12Y\n" +
+	"\vGetDocument\x12!.elephant.user.GetDocumentRequest\x1a\".elephant.user.GetDocumentResponse\"\x03\x90\x02\x01\x12_\n" +
+	"\rListDocuments\x12#.elephant.user.ListDocumentsRequest\x1a$.elephant.user.ListDocumentsResponse\"\x03\x90\x02\x01\x12]\n" +
 	"\x0eUpdateDocument\x12$.elephant.user.UpdateDocumentRequest\x1a%.elephant.user.UpdateDocumentResponse\x12]\n" +
-	"\x0eDeleteDocument\x12$.elephant.user.DeleteDocumentRequest\x1a%.elephant.user.DeleteDocumentResponse\x12Z\n" +
-	"\rGetProperties\x12#.elephant.user.GetPropertiesRequest\x1a$.elephant.user.GetPropertiesResponse\x12Z\n" +
+	"\x0eDeleteDocument\x12$.elephant.user.DeleteDocumentRequest\x1a%.elephant.user.DeleteDocumentResponse\x12_\n" +
+	"\rGetProperties\x12#.elephant.user.GetPropertiesRequest\x1a$.elephant.user.GetPropertiesResponse\"\x03\x90\x02\x01\x12Z\n" +
 	"\rSetProperties\x12#.elephant.user.SetPropertiesRequest\x1a$.elephant.user.SetPropertiesResponse\x12c\n" +
-	"\x10DeleteProperties\x12&.elephant.user.DeletePropertiesRequest\x1a'.elephant.user.DeletePropertiesResponse\x12W\n" +
-	"\fPollEventLog\x12\".elephant.user.PollEventLogRequest\x1a#.elephant.user.PollEventLogResponse2\xb9\x01\n" +
+	"\x10DeleteProperties\x12&.elephant.user.DeletePropertiesRequest\x1a'.elephant.user.DeletePropertiesResponse\x12\\\n" +
+	"\fPollEventLog\x12\".elephant.user.PollEventLogRequest\x1a#.elephant.user.PollEventLogResponse\"\x03\x90\x02\x012\xbe\x01\n" +
 	"\bMessages\x12T\n" +
-	"\vPushMessage\x12!.elephant.user.PushMessageRequest\x1a\".elephant.user.PushMessageResponse\x12W\n" +
-	"\fPollMessages\x12\".elephant.user.PollMessagesRequest\x1a#.elephant.user.PollMessagesResponseB#Z!github.com/ttab/elephant-api/userb\x06proto3"
+	"\vPushMessage\x12!.elephant.user.PushMessageRequest\x1a\".elephant.user.PushMessageResponse\x12\\\n" +
+	"\fPollMessages\x12\".elephant.user.PollMessagesRequest\x1a#.elephant.user.PollMessagesResponse\"\x03\x90\x02\x01B#Z!github.com/ttab/elephant-api/userb\x06proto3"
 
 var (
 	file_user_service_proto_rawDescOnce sync.Once

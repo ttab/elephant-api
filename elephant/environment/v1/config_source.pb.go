@@ -2911,22 +2911,22 @@ const file_elephant_environment_v1_config_source_proto_rawDesc = "" +
 	"\x13APPLY_STATE_REFUSED\x10\x03\x12\x16\n" +
 	"\x12APPLY_STATE_FAILED\x10\x04\x12\x17\n" +
 	"\x13APPLY_STATE_PARTIAL\x10\x05\x12\x1b\n" +
-	"\x17APPLY_STATE_INTERRUPTED\x10\x062\xdf\n" +
+	"\x17APPLY_STATE_INTERRUPTED\x10\x062\xfd\n" +
 	"\n" +
-	"\x13ConfigSourceService\x12t\n" +
-	"\x0fGetConfigSource\x12/.elephant.environment.v1.GetConfigSourceRequest\x1a0.elephant.environment.v1.GetConfigSourceResponse\x12\x83\x01\n" +
+	"\x13ConfigSourceService\x12y\n" +
+	"\x0fGetConfigSource\x12/.elephant.environment.v1.GetConfigSourceRequest\x1a0.elephant.environment.v1.GetConfigSourceResponse\"\x03\x90\x02\x01\x12\x83\x01\n" +
 	"\x14RegisterConfigSource\x124.elephant.environment.v1.RegisterConfigSourceRequest\x1a5.elephant.environment.v1.RegisterConfigSourceResponse\x12}\n" +
 	"\x12UpdateConfigSource\x122.elephant.environment.v1.UpdateConfigSourceRequest\x1a3.elephant.environment.v1.UpdateConfigSourceResponse\x12z\n" +
 	"\x11RekeyConfigSource\x121.elephant.environment.v1.RekeyConfigSourceRequest\x1a2.elephant.environment.v1.RekeyConfigSourceResponse\x12}\n" +
 	"\x12RemoveConfigSource\x122.elephant.environment.v1.RemoveConfigSourceRequest\x1a3.elephant.environment.v1.RemoveConfigSourceResponse\x12z\n" +
-	"\x11CheckConfigSource\x121.elephant.environment.v1.CheckConfigSourceRequest\x1a2.elephant.environment.v1.CheckConfigSourceResponse\x12\\\n" +
-	"\aGetPlan\x12'.elephant.environment.v1.GetPlanRequest\x1a(.elephant.environment.v1.GetPlanResponse\x12b\n" +
-	"\tListPlans\x12).elephant.environment.v1.ListPlansRequest\x1a*.elephant.environment.v1.ListPlansResponse\x12e\n" +
+	"\x11CheckConfigSource\x121.elephant.environment.v1.CheckConfigSourceRequest\x1a2.elephant.environment.v1.CheckConfigSourceResponse\x12a\n" +
+	"\aGetPlan\x12'.elephant.environment.v1.GetPlanRequest\x1a(.elephant.environment.v1.GetPlanResponse\"\x03\x90\x02\x01\x12g\n" +
+	"\tListPlans\x12).elephant.environment.v1.ListPlansRequest\x1a*.elephant.environment.v1.ListPlansResponse\"\x03\x90\x02\x01\x12j\n" +
 	"\n" +
-	"PlanBranch\x12*.elephant.environment.v1.PlanBranchRequest\x1a+.elephant.environment.v1.PlanBranchResponse\x12b\n" +
-	"\tApplyPlan\x12).elephant.environment.v1.ApplyPlanRequest\x1a*.elephant.environment.v1.ApplyPlanResponse\x12_\n" +
-	"\bGetApply\x12(.elephant.environment.v1.GetApplyRequest\x1a).elephant.environment.v1.GetApplyResponse\x12h\n" +
-	"\vListApplies\x12+.elephant.environment.v1.ListAppliesRequest\x1a,.elephant.environment.v1.ListAppliesResponseBDZBgithub.com/ttab/elephant-api/elephant/environment/v1;environmentv1b\x06proto3"
+	"PlanBranch\x12*.elephant.environment.v1.PlanBranchRequest\x1a+.elephant.environment.v1.PlanBranchResponse\"\x03\x90\x02\x01\x12b\n" +
+	"\tApplyPlan\x12).elephant.environment.v1.ApplyPlanRequest\x1a*.elephant.environment.v1.ApplyPlanResponse\x12d\n" +
+	"\bGetApply\x12(.elephant.environment.v1.GetApplyRequest\x1a).elephant.environment.v1.GetApplyResponse\"\x03\x90\x02\x01\x12m\n" +
+	"\vListApplies\x12+.elephant.environment.v1.ListAppliesRequest\x1a,.elephant.environment.v1.ListAppliesResponse\"\x03\x90\x02\x01BDZBgithub.com/ttab/elephant-api/elephant/environment/v1;environmentv1b\x06proto3"
 
 var (
 	file_elephant_environment_v1_config_source_proto_rawDescOnce sync.Once

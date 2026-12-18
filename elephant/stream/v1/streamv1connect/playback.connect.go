@@ -175,12 +175,14 @@ func NewPlaybackServiceClient(httpClient connect.HTTPClient, baseURL string, opt
 			httpClient,
 			baseURL+PlaybackServiceGetLatestThumbnailProcedure,
 			connect.WithSchema(playbackServiceMethods.ByName("GetLatestThumbnail")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
 		listThumbnails: connect.NewClient[v1.ListThumbnailsRequest, v1.ListThumbnailsResponse](
 			httpClient,
 			baseURL+PlaybackServiceListThumbnailsProcedure,
 			connect.WithSchema(playbackServiceMethods.ByName("ListThumbnails")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
 		getEventFiles: connect.NewClient[v1.GetEventFilesRequest, v1.GetEventFilesResponse](
@@ -356,12 +358,14 @@ func NewPlaybackServiceHandler(svc PlaybackServiceHandler, opts ...connect.Handl
 		PlaybackServiceGetLatestThumbnailProcedure,
 		svc.GetLatestThumbnail,
 		connect.WithSchema(playbackServiceMethods.ByName("GetLatestThumbnail")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
 	playbackServiceListThumbnailsHandler := connect.NewUnaryHandler(
 		PlaybackServiceListThumbnailsProcedure,
 		svc.ListThumbnails,
 		connect.WithSchema(playbackServiceMethods.ByName("ListThumbnails")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
 	playbackServiceGetEventFilesHandler := connect.NewUnaryHandler(

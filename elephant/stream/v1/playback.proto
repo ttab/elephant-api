@@ -83,13 +83,17 @@ service PlaybackService {
   // A caller who gets the event's shared version gets its thumbnails, the
   // ones taken outside the redactions, under /v/{event}/, and none while
   // it is pending.
-  rpc GetLatestThumbnail(GetLatestThumbnailRequest) returns (GetLatestThumbnailResponse);
+  rpc GetLatestThumbnail(GetLatestThumbnailRequest) returns (GetLatestThumbnailResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
 
   // ListThumbnails lists a video event's thumbnails in time order, for
   // scrub previews. Refused to a stream_playback service, and limited to
   // the shared version's for a caller who gets it, as GetLatestThumbnail
   // is.
-  rpc ListThumbnails(ListThumbnailsRequest) returns (ListThumbnailsResponse);
+  rpc ListThumbnails(ListThumbnailsRequest) returns (ListThumbnailsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
 
   // GetEventFiles returns what has been made of an event since it ended,
   // at its current archive generation: the full-length file, and the

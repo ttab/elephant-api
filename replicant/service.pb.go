@@ -1035,14 +1035,14 @@ const file_replicant_service_proto_rawDesc = "" +
 	"\x14TARGET_STATE_RUNNING\x10\x01\x12\x19\n" +
 	"\x15TARGET_STATE_STARTING\x10\x02\x12\x19\n" +
 	"\x15TARGET_STATE_STOPPING\x10\x03\x12\x18\n" +
-	"\x14TARGET_STATE_STOPPED\x10\x042\xfa\x04\n" +
+	"\x14TARGET_STATE_STOPPED\x10\x042\x84\x05\n" +
 	"\vReplication\x12a\n" +
 	"\fSendDocument\x12'.elephant.replicant.SendDocumentRequest\x1a(.elephant.replicant.SendDocumentResponse\x12j\n" +
 	"\x0fConfigureTarget\x12*.elephant.replicant.ConfigureTargetRequest\x1a+.elephant.replicant.ConfigureTargetResponse\x12a\n" +
 	"\fRemoveTarget\x12'.elephant.replicant.RemoveTargetRequest\x1a(.elephant.replicant.RemoveTargetResponse\x12p\n" +
-	"\x11ChangeTargetState\x12,.elephant.replicant.ChangeTargetStateRequest\x1a-.elephant.replicant.ChangeTargetStateResponse\x12g\n" +
-	"\x0eGetTargetState\x12).elephant.replicant.GetTargetStateRequest\x1a*.elephant.replicant.GetTargetStateResponse\x12^\n" +
-	"\vListTargets\x12&.elephant.replicant.ListTargetsRequest\x1a'.elephant.replicant.ListTargetsResponseB(Z&github.com/ttab/elephant-api/replicantb\x06proto3"
+	"\x11ChangeTargetState\x12,.elephant.replicant.ChangeTargetStateRequest\x1a-.elephant.replicant.ChangeTargetStateResponse\x12l\n" +
+	"\x0eGetTargetState\x12).elephant.replicant.GetTargetStateRequest\x1a*.elephant.replicant.GetTargetStateResponse\"\x03\x90\x02\x01\x12c\n" +
+	"\vListTargets\x12&.elephant.replicant.ListTargetsRequest\x1a'.elephant.replicant.ListTargetsResponse\"\x03\x90\x02\x01B(Z&github.com/ttab/elephant-api/replicantb\x06proto3"
 
 var (
 	file_replicant_service_proto_rawDescOnce sync.Once

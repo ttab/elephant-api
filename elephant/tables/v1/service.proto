@@ -606,7 +606,9 @@ service DatabasesService {
   // package comment.
   //
   // Auth: doc_read on the owning document.
-  rpc GetDatabase(GetDatabaseRequest) returns (GetDatabaseResponse);
+  rpc GetDatabase(GetDatabaseRequest) returns (GetDatabaseResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
 
   // Fork copies a database at a point in its history into the database
   // of another document, which must not have one yet. The fork is a copy
@@ -670,7 +672,9 @@ service DatabasesService {
   // those are not listed.
   //
   // Auth: doc_read on the owning document.
-  rpc History(HistoryRequest) returns (HistoryResponse);
+  rpc History(HistoryRequest) returns (HistoryResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
 
   // RecoverDatabase opens a database that needs recovery from the earlier
   // version GetDatabase offered, after the caller has accepted losing the
@@ -1063,7 +1067,9 @@ message UndeleteDatabaseResponse {
 service SchemaService {
   // Describe returns the catalog of one namespace of a database, and the
   // read-only views of its tables that Query runs against.
-  rpc Describe(DescribeRequest) returns (DescribeResponse);
+  rpc Describe(DescribeRequest) returns (DescribeResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
 
   // UpdateNamespace sets whether people may edit a namespace's schema,
   // creating the namespace when it does not exist. It is a change batch
@@ -1683,7 +1689,9 @@ service DataService {
   // at, which is where a Watch should start.
   //
   // Auth: doc_read on the owning document.
-  rpc List(ListRequest) returns (ListResponse);
+  rpc List(ListRequest) returns (ListResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
 
   // Mutate applies a list of row operations as one transaction and one
   // change batch. A cell write can carry the value it expects to replace;
@@ -1742,13 +1750,17 @@ service DataService {
   // the deadline.
   //
   // Auth: doc_read on the owning document, for a snapshot query too.
-  rpc Query(QueryRequest) returns (QueryResponse);
+  rpc Query(QueryRequest) returns (QueryResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
 
   // Changes reads the change log after a cursor: the unary catch-up for a
   // client that is not holding a Watch stream.
   //
   // Auth: doc_read on the owning document.
-  rpc Changes(ChangesRequest) returns (ChangesResponse);
+  rpc Changes(ChangesRequest) returns (ChangesResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
 
   // Watch streams the changes of one namespace of a database after a
   // cursor, as they commit, together with that namespace's presence and
@@ -1825,7 +1837,9 @@ service DataService {
   // the rest.
   //
   // Auth: doc_read on the owning document.
-  rpc ListSuggestions(ListSuggestionsRequest) returns (ListSuggestionsResponse);
+  rpc ListSuggestions(ListSuggestionsRequest) returns (ListSuggestionsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
 
   // Summarize returns the distribution of one column without loading the
   // rows, for a table widget at card size. A COLUMN_TYPE_CHOICE or
@@ -1851,7 +1865,9 @@ service DataService {
   // on EventsService.WatchEvents.
   //
   // Auth: doc_read on the owning document.
-  rpc Summarize(SummarizeRequest) returns (SummarizeResponse);
+  rpc Summarize(SummarizeRequest) returns (SummarizeResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
 
   // UpdatePresence reports where the caller is looking or editing, for
   // the session of one of its own Watch streams. Presence is ephemeral:
@@ -2475,7 +2491,9 @@ service SnapshotsService {
   // ListSnapshots lists a database's snapshots, newest first. Paginated.
   //
   // Auth: doc_read on the owning document.
-  rpc ListSnapshots(ListSnapshotsRequest) returns (ListSnapshotsResponse);
+  rpc ListSnapshots(ListSnapshotsRequest) returns (ListSnapshotsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
 
   // Publish renders a publication. It forces a sync and waits until the
   // durable head covers the current state, takes a publish snapshot, and
@@ -2719,7 +2737,9 @@ service ImportsService {
   // refused with unimplemented. Apply refuses a plan without an upload
   // the same way; the job of a plan pointed at an uploaded SQLite
   // database fails with this message.
-  rpc Analyze(AnalyzeRequest) returns (AnalyzeResponse);
+  rpc Analyze(AnalyzeRequest) returns (AnalyzeResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
 
   // Apply starts an import job for a plan. The job recomputes the diff
   // against the current state inside one write transaction. A cell
@@ -2736,7 +2756,9 @@ service ImportsService {
   rpc Apply(ApplyRequest) returns (ApplyResponse);
 
   // GetJob returns the state of an import job.
-  rpc GetJob(GetJobRequest) returns (GetJobResponse);
+  rpc GetJob(GetJobRequest) returns (GetJobResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
 }
 
 message CreateUploadRequest {
@@ -3043,7 +3065,9 @@ service EventsService {
   // Auth: the doc_read scope, and read permission on an event's owning
   // document for the event to be sent; or the eventlog_read scope, for
   // every event.
-  rpc WatchEvents(WatchEventsRequest) returns (stream WatchEventsResponse);
+  rpc WatchEvents(WatchEventsRequest) returns (stream WatchEventsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
 }
 
 message WatchEventsRequest {
@@ -3146,7 +3170,9 @@ service AdminService {
   // reconciled, oldest first, a page at a time.
   //
   // Auth: the tables_admin scope.
-  rpc ListOutOfSync(ListOutOfSyncRequest) returns (ListOutOfSyncResponse);
+  rpc ListOutOfSync(ListOutOfSyncRequest) returns (ListOutOfSyncResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
 
   // Reconcile brings a document's databases in line with the document,
   // for every skipped or held-back event of it: it reads the document's
@@ -3173,7 +3199,9 @@ service AdminService {
   // the range UpdateLimits accepts, ordered by name.
   //
   // Auth: the tables_admin scope.
-  rpc GetLimits(GetLimitsRequest) returns (GetLimitsResponse);
+  rpc GetLimits(GetLimitsRequest) returns (GetLimitsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
 
   // UpdateLimits sets some limits and resets others to their defaults,
   // in one change, and returns every limit as GetLimits does. The pod

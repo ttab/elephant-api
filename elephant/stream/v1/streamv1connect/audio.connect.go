@@ -76,6 +76,7 @@ func NewAudioServiceClient(httpClient connect.HTTPClient, baseURL string, opts .
 			httpClient,
 			baseURL+AudioServiceStreamAudioProcedure,
 			connect.WithSchema(audioServiceMethods.ByName("StreamAudio")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
 	}
@@ -125,6 +126,7 @@ func NewAudioServiceHandler(svc AudioServiceHandler, opts ...connect.HandlerOpti
 		AudioServiceStreamAudioProcedure,
 		svc.StreamAudio,
 		connect.WithSchema(audioServiceMethods.ByName("StreamAudio")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
 	return "/elephant.stream.v1.AudioService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

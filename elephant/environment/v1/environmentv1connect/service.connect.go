@@ -111,12 +111,14 @@ func NewEnvironmentsServiceClient(httpClient connect.HTTPClient, baseURL string,
 			httpClient,
 			baseURL+EnvironmentsServiceGetEnvironmentProcedure,
 			connect.WithSchema(environmentsServiceMethods.ByName("GetEnvironment")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
 		getRevision: connect.NewClient[v1.GetRevisionRequest, v1.GetRevisionResponse](
 			httpClient,
 			baseURL+EnvironmentsServiceGetRevisionProcedure,
 			connect.WithSchema(environmentsServiceMethods.ByName("GetRevision")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
 		report: connect.NewClient[v1.ReportRequest, v1.ReportResponse](
@@ -183,12 +185,14 @@ func NewEnvironmentsServiceHandler(svc EnvironmentsServiceHandler, opts ...conne
 		EnvironmentsServiceGetEnvironmentProcedure,
 		svc.GetEnvironment,
 		connect.WithSchema(environmentsServiceMethods.ByName("GetEnvironment")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
 	environmentsServiceGetRevisionHandler := connect.NewUnaryHandler(
 		EnvironmentsServiceGetRevisionProcedure,
 		svc.GetRevision,
 		connect.WithSchema(environmentsServiceMethods.ByName("GetRevision")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
 	environmentsServiceReportHandler := connect.NewUnaryHandler(
@@ -289,18 +293,21 @@ func NewEnvironmentAdminServiceClient(httpClient connect.HTTPClient, baseURL str
 			httpClient,
 			baseURL+EnvironmentAdminServiceValidateEnvironmentProcedure,
 			connect.WithSchema(environmentAdminServiceMethods.ByName("ValidateEnvironment")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
 		listRevisions: connect.NewClient[v1.ListRevisionsRequest, v1.ListRevisionsResponse](
 			httpClient,
 			baseURL+EnvironmentAdminServiceListRevisionsProcedure,
 			connect.WithSchema(environmentAdminServiceMethods.ByName("ListRevisions")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
 		resolve: connect.NewClient[v1.ResolveRequest, v1.ResolveResponse](
 			httpClient,
 			baseURL+EnvironmentAdminServiceResolveProcedure,
 			connect.WithSchema(environmentAdminServiceMethods.ByName("Resolve")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
 		restore: connect.NewClient[v1.RestoreRequest, v1.RestoreResponse](
@@ -319,6 +326,7 @@ func NewEnvironmentAdminServiceClient(httpClient connect.HTTPClient, baseURL str
 			httpClient,
 			baseURL+EnvironmentAdminServiceListPublishersProcedure,
 			connect.WithSchema(environmentAdminServiceMethods.ByName("ListPublishers")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
 		addPublisher: connect.NewClient[v1.AddPublisherRequest, v1.AddPublisherResponse](
@@ -452,18 +460,21 @@ func NewEnvironmentAdminServiceHandler(svc EnvironmentAdminServiceHandler, opts 
 		EnvironmentAdminServiceValidateEnvironmentProcedure,
 		svc.ValidateEnvironment,
 		connect.WithSchema(environmentAdminServiceMethods.ByName("ValidateEnvironment")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
 	environmentAdminServiceListRevisionsHandler := connect.NewUnaryHandler(
 		EnvironmentAdminServiceListRevisionsProcedure,
 		svc.ListRevisions,
 		connect.WithSchema(environmentAdminServiceMethods.ByName("ListRevisions")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
 	environmentAdminServiceResolveHandler := connect.NewUnaryHandler(
 		EnvironmentAdminServiceResolveProcedure,
 		svc.Resolve,
 		connect.WithSchema(environmentAdminServiceMethods.ByName("Resolve")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
 	environmentAdminServiceRestoreHandler := connect.NewUnaryHandler(
@@ -482,6 +493,7 @@ func NewEnvironmentAdminServiceHandler(svc EnvironmentAdminServiceHandler, opts 
 		EnvironmentAdminServiceListPublishersProcedure,
 		svc.ListPublishers,
 		connect.WithSchema(environmentAdminServiceMethods.ByName("ListPublishers")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
 	environmentAdminServiceAddPublisherHandler := connect.NewUnaryHandler(

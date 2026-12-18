@@ -90,7 +90,9 @@ service TranscriptService {
   // job's StartRun always makes a new run.
   rpc StartRun(StartRunRequest) returns (StartRunResponse);
   // GetRunProgress says where a run stands, for a worker resuming it.
-  rpc GetRunProgress(GetRunProgressRequest) returns (GetRunProgressResponse);
+  rpc GetRunProgress(GetRunProgressRequest) returns (GetRunProgressResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
   // CommitWords appends words to a transcript run. Committed words are
   // never revised.
   rpc CommitWords(CommitWordsRequest) returns (CommitWordsResponse);
@@ -112,7 +114,9 @@ service TranscriptService {
   // whose live job was released as unsupported or failed. For anyone but
   // the event's owner and stream_admin, words inside a redaction are
   // withheld and a placeholder sent in their place, see Redaction.
-  rpc StreamTranscript(StreamTranscriptRequest) returns (stream StreamTranscriptResponse);
+  rpc StreamTranscript(StreamTranscriptRequest) returns (stream StreamTranscriptResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
   // GetTranscript returns the words of an event from the layer asked for,
   // each attributed to a speaker when an attribution of that run exists.
   // By default it is the completed final layer of the event's current
@@ -122,10 +126,14 @@ service TranscriptService {
   // placeholder put in its place, see Redaction. Paragraphs are computed
   // on the whole run before anything is withheld, and the first word after
   // a placeholder starts one.
-  rpc GetTranscript(GetTranscriptRequest) returns (GetTranscriptResponse);
+  rpc GetTranscript(GetTranscriptRequest) returns (GetTranscriptResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
   // GetTranscriptStatus says where an event's transcription stands, for
   // the media center.
-  rpc GetTranscriptStatus(GetTranscriptStatusRequest) returns (GetTranscriptStatusResponse);
+  rpc GetTranscriptStatus(GetTranscriptStatusRequest) returns (GetTranscriptStatusResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
 
   // CorrectWords replaces a stretch of words of a completed final
   // transcript run with new text, recording who corrected it and when. The
@@ -215,7 +223,9 @@ service TranscriptService {
   // ListBookmarks returns an event's standing bookmarks, everyone's, in the
   // order they come in the recording, without those overlapping a redaction
   // for anyone but the event's owner and stream_admin.
-  rpc ListBookmarks(ListBookmarksRequest) returns (ListBookmarksResponse);
+  rpc ListBookmarks(ListBookmarksRequest) returns (ListBookmarksResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
   // RemoveBookmark withdraws a bookmark. Removing a removed bookmark
   // changes nothing.
   rpc RemoveBookmark(RemoveBookmarkRequest) returns (RemoveBookmarkResponse);

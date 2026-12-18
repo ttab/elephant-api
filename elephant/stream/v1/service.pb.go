@@ -3626,13 +3626,13 @@ const file_elephant_stream_v1_service_proto_rawDesc = "" +
 	"\x13EVENT_STATE_CREATED\x10\x01\x12\x14\n" +
 	"\x10EVENT_STATE_LIVE\x10\x02\x12\x1a\n" +
 	"\x16EVENT_STATE_FINALISING\x10\x03\x12\x19\n" +
-	"\x15EVENT_STATE_FINALISED\x10\x042\xb7\r\n" +
+	"\x15EVENT_STATE_FINALISED\x10\x042\xcb\r\n" +
 	"\x0eControlService\x12^\n" +
-	"\vCreateEvent\x12&.elephant.stream.v1.CreateEventRequest\x1a'.elephant.stream.v1.CreateEventResponse\x12U\n" +
-	"\bGetEvent\x12#.elephant.stream.v1.GetEventRequest\x1a$.elephant.stream.v1.GetEventResponse\x12[\n" +
+	"\vCreateEvent\x12&.elephant.stream.v1.CreateEventRequest\x1a'.elephant.stream.v1.CreateEventResponse\x12Z\n" +
+	"\bGetEvent\x12#.elephant.stream.v1.GetEventRequest\x1a$.elephant.stream.v1.GetEventResponse\"\x03\x90\x02\x01\x12`\n" +
 	"\n" +
-	"ListEvents\x12%.elephant.stream.v1.ListEventsRequest\x1a&.elephant.stream.v1.ListEventsResponse\x12`\n" +
-	"\vWatchEvents\x12&.elephant.stream.v1.WatchEventsRequest\x1a'.elephant.stream.v1.WatchEventsResponse0\x01\x12^\n" +
+	"ListEvents\x12%.elephant.stream.v1.ListEventsRequest\x1a&.elephant.stream.v1.ListEventsResponse\"\x03\x90\x02\x01\x12e\n" +
+	"\vWatchEvents\x12&.elephant.stream.v1.WatchEventsRequest\x1a'.elephant.stream.v1.WatchEventsResponse\"\x03\x90\x02\x010\x01\x12^\n" +
 	"\vFinishEvent\x12&.elephant.stream.v1.FinishEventRequest\x1a'.elephant.stream.v1.FinishEventResponse\x12^\n" +
 	"\vDeleteEvent\x12&.elephant.stream.v1.DeleteEventRequest\x1a'.elephant.stream.v1.DeleteEventResponse\x12m\n" +
 	"\x10SetEventLanguage\x12+.elephant.stream.v1.SetEventLanguageRequest\x1a,.elephant.stream.v1.SetEventLanguageResponse\x12j\n" +
@@ -3644,8 +3644,8 @@ const file_elephant_stream_v1_service_proto_rawDesc = "" +
 	"\vSetEventACL\x12&.elephant.stream.v1.SetEventACLRequest\x1a'.elephant.stream.v1.SetEventACLResponse\x12d\n" +
 	"\rRedactStretch\x12(.elephant.stream.v1.RedactStretchRequest\x1a).elephant.stream.v1.RedactStretchResponse\x12d\n" +
 	"\rLiftRedaction\x12(.elephant.stream.v1.LiftRedactionRequest\x1a).elephant.stream.v1.LiftRedactionResponse\x12m\n" +
-	"\x10AdjustRedactions\x12+.elephant.stream.v1.AdjustRedactionsRequest\x1a,.elephant.stream.v1.AdjustRedactionsResponse\x12g\n" +
-	"\x0eListRedactions\x12).elephant.stream.v1.ListRedactionsRequest\x1a*.elephant.stream.v1.ListRedactionsResponseB:Z8github.com/ttab/elephant-api/elephant/stream/v1;streamv1b\x06proto3"
+	"\x10AdjustRedactions\x12+.elephant.stream.v1.AdjustRedactionsRequest\x1a,.elephant.stream.v1.AdjustRedactionsResponse\x12l\n" +
+	"\x0eListRedactions\x12).elephant.stream.v1.ListRedactionsRequest\x1a*.elephant.stream.v1.ListRedactionsResponse\"\x03\x90\x02\x01B:Z8github.com/ttab/elephant-api/elephant/stream/v1;streamv1b\x06proto3"
 
 var (
 	file_elephant_stream_v1_service_proto_rawDescOnce sync.Once

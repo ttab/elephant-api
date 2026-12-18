@@ -7,22 +7,34 @@ option go_package = "github.com/ttab/elephant-api/spell";
 // Check content for spelling errors.
 service Check {
   // Text spellchecks a text and returns the misspelled words or phrases.
-  rpc Text(TextRequest) returns (TextResponse);
+  rpc Text(TextRequest) returns (TextResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
   // Suggestions returns suggestions for a word or phrase.
-  rpc Suggestions(SuggestionsRequest) returns (SuggestionsResponse);
+  rpc Suggestions(SuggestionsRequest) returns (SuggestionsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
 }
 
 // Dictionaries is used to manage custom dictionary entries. Custom dictionaries
 // can be used to add both words and phrases.
 service Dictionaries {
   // SupportedLanguages returns a list of supported languages.
-  rpc SupportedLanguages(SupportedLanguagesRequest) returns (SupportedLanguagesResponse);
+  rpc SupportedLanguages(SupportedLanguagesRequest) returns (SupportedLanguagesResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
   // ListDictionaries lists the currently available custom dictionaries.
-  rpc ListDictionaries(ListDictionariesRequest) returns (ListDictionariesResponse);
+  rpc ListDictionaries(ListDictionariesRequest) returns (ListDictionariesResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
   // ListEntries lists entries in the custom dictionaries.
-  rpc ListEntries(ListEntriesRequest) returns (ListEntriesResponse);
+  rpc ListEntries(ListEntriesRequest) returns (ListEntriesResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
   // GetEntry returns the details of a custom word or phrase.
-  rpc GetEntry(GetEntryRequest) returns (GetEntryResponse);
+  rpc GetEntry(GetEntryRequest) returns (GetEntryResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
   // SetEntry is used to add or update custom dictionary entries.
   rpc SetEntry(SetEntryRequest) returns (SetEntryResponse);
   // SetEntryStatus updates only the moderation status of an entry. It is a
@@ -289,9 +301,13 @@ message RenameEntryResponse {}
 // words.
 service Rules {
   // ListRules lists pattern rules.
-  rpc ListRules(ListRulesRequest) returns (ListRulesResponse);
+  rpc ListRules(ListRulesRequest) returns (ListRulesResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
   // GetRule returns the details of a single rule.
-  rpc GetRule(GetRuleRequest) returns (GetRuleResponse);
+  rpc GetRule(GetRuleRequest) returns (GetRuleResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
   // SetRule adds or updates a rule.
   rpc SetRule(SetRuleRequest) returns (SetRuleResponse);
   // SetRuleStatus updates only the moderation status of a rule.
