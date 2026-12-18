@@ -4,6 +4,16 @@ Everything from v0.25.0 onwards is documented here; earlier releases are not
 reconstructed. The entries are derived from the release tags, and the linked
 pull requests hold the detail.
 
+## [v0.35.4] - 2026-12-18
+
+- Every method that only reads is marked `idempotency_level =
+  NO_SIDE_EFFECTS`, so a client can tell reads from writes, and a Connect
+  handler accepts those unary calls over HTTP GET. A method that reads unless
+  a request field asks for more names the field with the new
+  `(elephant.api.v1.writes_when)` option instead: `Documents.Get` names `lock`
+  and `SearchV1.Query` names `subscribe`. See
+  [working in this repo](README.md#working-in-this-repo). (#109)
+
 ## [v0.35.3] - 2026-12-17
 
 - Dependency upgrades: mage to v0.17.2. (#108)
