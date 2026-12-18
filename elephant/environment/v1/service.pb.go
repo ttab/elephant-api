@@ -1403,13 +1403,20 @@ func (x *PublisherLogEntry) GetActor() *Actor {
 // pending revision is affected by.
 type Alert struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// "access_lost", "publisher_removed", "exclusive_unregistered".
+	// "access_lost", "publisher_removed", "exclusive_unregistered", and the
+	// alarms about the collab instance: "conflict" (collab holds a
+	// generation number for another configuration), "runs_abandoned"
+	// (collab took a generation whose revision was abandoned), "ahead"
+	// (collab's current generation is above every number this service
+	// minted) and "current_refused" (collab refuses the current
+	// generation, so its pages cannot edit).
 	Kind string `protobuf:"bytes,1,opt,name=kind,proto3" json:"kind,omitempty"`
-	// "plugin" or "core".
+	// "plugin", "core", or "generation" for the collab alarms.
 	SubjectKind string `protobuf:"bytes,2,opt,name=subject_kind,json=subjectKind,proto3" json:"subject_kind,omitempty"`
-	Name        string `protobuf:"bytes,3,opt,name=name,proto3" json:"name,omitempty"`
-	Version     string `protobuf:"bytes,4,opt,name=version,proto3" json:"version,omitempty"`
-	Detail      string `protobuf:"bytes,5,opt,name=detail,proto3" json:"detail,omitempty"`
+	// The plugin or core id; for a generation, its number.
+	Name    string `protobuf:"bytes,3,opt,name=name,proto3" json:"name,omitempty"`
+	Version string `protobuf:"bytes,4,opt,name=version,proto3" json:"version,omitempty"`
+	Detail  string `protobuf:"bytes,5,opt,name=detail,proto3" json:"detail,omitempty"`
 	// RFC 3339.
 	RaisedAt      string `protobuf:"bytes,6,opt,name=raised_at,json=raisedAt,proto3" json:"raised_at,omitempty"`
 	unknownFields protoimpl.UnknownFields

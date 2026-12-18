@@ -322,10 +322,17 @@ enum PublisherAction {
 // Alert is something that happened outside a write which the current or
 // pending revision is affected by.
 message Alert {
-  // "access_lost", "publisher_removed", "exclusive_unregistered".
+  // "access_lost", "publisher_removed", "exclusive_unregistered", and the
+  // alarms about the collab instance: "conflict" (collab holds a
+  // generation number for another configuration), "runs_abandoned"
+  // (collab took a generation whose revision was abandoned), "ahead"
+  // (collab's current generation is above every number this service
+  // minted) and "current_refused" (collab refuses the current
+  // generation, so its pages cannot edit).
   string kind = 1;
-  // "plugin" or "core".
+  // "plugin", "core", or "generation" for the collab alarms.
   string subject_kind = 2;
+  // The plugin or core id; for a generation, its number.
   string name = 3;
   string version = 4;
   string detail = 5;
