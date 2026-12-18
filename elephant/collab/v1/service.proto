@@ -50,6 +50,11 @@ service CollaborationService {
   //   server_state_vector: <base64>
   // when if_state_vector_at_least is not dominated by the server's
   // state vector at snapshot time.
+  //
+  // Returns FailedPrecondition with error_code=handover_in_progress
+  // while the session is being handed over to a page on a higher
+  // generation (see Subscribe.configuration_id): the handover writes
+  // the session's last version itself.
   rpc Snapshot(SnapshotRequest) returns (SnapshotResponse);
 
   // BeginPublish takes the publish soft-stop: client updates for the
@@ -57,6 +62,11 @@ service CollaborationService {
   // is resolved (consumed by a freezing Snapshot, dropped by
   // CancelPublish, or expired by the worker). Awareness keeps
   // flowing. Required precondition for a freezing Snapshot.
+  //
+  // Returns FailedPrecondition with error_code=handover_in_progress
+  // while a handover's update gate is up. A publish is allowed while
+  // a handover is postponed; a freezing publish ends the session, and
+  // with it the handover.
   rpc BeginPublish(BeginPublishRequest) returns (BeginPublishResponse);
 
   // CancelPublish drops an in-flight soft-stop owned by the caller.
@@ -313,7 +323,8 @@ service CollaborationService {
   // repo docs in the same call) are supported; each entry is
   // classified independently by the collab service. Freezing is not
   // supported in a bulk: an entry with freeze=true is rejected with
-  // InvalidArgument.
+  // InvalidArgument. An entry whose session is being handed over is
+  // refused as Snapshot refuses it, handover_in_progress.
   rpc BulkSnapshot(BulkSnapshotRequest) returns (BulkSnapshotResponse);
 
   // GetSessionVersionAnchors returns the (version, redis_id,
@@ -368,6 +379,17 @@ service CollaborationService {
   // module boundary as a Tree, never as html. The service converts
   // with its own codec, which accepts only the platform's
   // text-encoding subset and refuses anything else.
+  //
+  // Generations. A configuration is the core module and every
+  // plugin's mirror part: what determines staging under _collab,
+  // named by its configuration id. The environment service registers
+  // the environment's configurations with RegisterGeneration under
+  // rising numbers, the generations, and the configurations a user
+  // target gives one person's pages, the exclusive configurations,
+  // under none. A collaborative session runs the configuration it
+  // started at for its whole life: its reflect, seed, RenderField and
+  // every materialisation. While nothing is registered, every session
+  // is generation 0 and runs the modules RegisterMirror stores.
 
   // RegisterMirror stores a mirror module. The service verifies the
   // bytes against digest, compiles the module, runs its describe and
@@ -383,6 +405,10 @@ service CollaborationService {
   // not reproducible, so a rebuild of one release yields a new
   // digest, and the service logs both digests when it replaces one.
   //
+  // The modules it stores are generation 0's: what every session runs
+  // while no generation is registered, and what a page declaring no
+  // configuration runs until the minimum generation passes 0.
+  //
   // Returns invalid_argument when the digest does not match the
   // bytes, or when the module fails to compile, traps or times out
   // in describe, or declares no applications; nothing is stored
@@ -397,25 +423,31 @@ service CollaborationService {
   // services that ship editors.
   rpc RegisterMirror(RegisterMirrorRequest) returns (RegisterMirrorResponse);
 
-  // GetMirror returns the module registered for an application id:
-  // its version, digest and stored describe result, and the module
-  // bytes when include_module is set. NotFound when no module is
-  // registered for the id.
+  // GetMirror returns the module that serves an application id in
+  // the current generation (while none is registered, the module
+  // registered for the id): its version, digest and stored describe
+  // result, and the module bytes when include_module is set. NotFound
+  // when no module serves the id.
   //
   // Auth: collab_mirror scope OR collab_admin scope.
   rpc GetMirror(GetMirrorRequest) returns (GetMirrorResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
 
-  // DescribeMirror returns what the module registered for an
-  // application id declares: every application it serves with the
-  // document types, owners and field map of each, its seeders, the
-  // data keys that carry html, and the marks its text codec
-  // serialises. It answers from the describe result stored at
-  // registration and does not run the module. A peer that edits
-  // staging reads it to learn which fields an application stages and
-  // on which owners, and which formatting attribute a decoration is
-  // written as. NotFound when no module is registered for the id.
+  // DescribeMirror returns what the module that serves an application
+  // id in a configuration declares: the one configuration_id names,
+  // or the current generation when it is empty (while none is
+  // registered, the module registered for the id). That is every
+  // application it serves with the document types, owners and field
+  // map of each, its seeders, the data keys that carry html, and the
+  // marks its text codec serialises. It answers from the describe
+  // result stored at registration and does not run the module. A peer
+  // that edits staging reads it to learn which fields an application
+  // stages and on which owners, and which formatting attribute a
+  // decoration is written as; a peer on a lower generation, or on an
+  // exclusive configuration, names its own configuration to stage
+  // with its own rules. NotFound when no module of the configuration
+  // serves the id, or the configuration is not registered.
   //
   // Auth: doc_read scope OR doc_admin scope.
   rpc DescribeMirror(DescribeMirrorRequest) returns (DescribeMirrorResponse) {
@@ -423,11 +455,13 @@ service CollaborationService {
   }
 
   // RenderField renders one staged field of the live document
-  // through the module registered for app_id: the blocks the field
-  // stands for, as the next reflect would commit them. The field is
-  // rendered on every owner (the document root or a block) whose
-  // _collab map holds app_id's staging with that field, and each
-  // result names its owner, so the caller never addresses one.
+  // through the module that serves app_id in the session's own
+  // configuration (generation 0's module registered for app_id when
+  // the session runs no generation): the blocks the field stands for,
+  // as the next reflect would commit them. The field is rendered on
+  // every owner (the document root or a block) whose _collab map
+  // holds app_id's staging with that field, and each result names its
+  // owner, so the caller never addresses one.
   //
   // html-carrying data values are returned as trees, or as html in
   // the platform's subset when as_html is set.
@@ -435,9 +469,9 @@ service CollaborationService {
   // A document only has live staging while a collaborative session
   // holds it; with no session the response carries live=false and no
   // owners rather than an error (read the canonical version from the
-  // repository then). NotFound when no module is registered for
-  // app_id; invalid_argument when app_id's field map has no such
-  // field. An application that stages under another (stages_under in
+  // repository then). NotFound when no module of the session's
+  // configuration serves app_id; invalid_argument when app_id's field
+  // map has no such field. An application that stages under another (stages_under in
   // DescribeMirror) is rendered from that application's staging.
   // resource_exhausted answers a call made while every module slot on
   // the replica is busy.
@@ -450,13 +484,17 @@ service CollaborationService {
 
   // StageBlocks returns the staging delta for new blocks: what a
   // peer inserts into app_id's field to add them, built by the
-  // module's own seeding code, so an inserted embed carries the
-  // attributes the module's codec reads back. Every block must carry
-  // an id, and its embed keeps it, since whoever inserts an embed
-  // sets its id. html-carrying data values may be given as trees or
-  // as html in the platform's subset, which the service parses and
-  // refuses with invalid_argument when it is outside the subset.
-  // NotFound when no module is registered for app_id.
+  // seeding code of the module that serves app_id in a configuration
+  // (the one configuration_id names, or the current generation when
+  // it is empty; while none is registered, the module registered for
+  // app_id), so an inserted embed carries the attributes the module's
+  // codec reads back. Every block must carry an id, and its embed
+  // keeps it, since whoever inserts an embed sets its id.
+  // html-carrying data values may be given as trees or as html in the
+  // platform's subset, which the service parses and refuses with
+  // invalid_argument when it is outside the subset. NotFound when no
+  // module of the configuration serves app_id, or the configuration
+  // is not registered.
   //
   // The module runs on the caller's input, so the request is bounded:
   // too many blocks, nested ones included, or too many bytes is
@@ -467,6 +505,61 @@ service CollaborationService {
   // Auth: doc_read scope OR doc_admin scope. It reads and writes no
   // document.
   rpc StageBlocks(StageBlocksRequest) returns (StageBlocksResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+
+  // RegisterGeneration registers a configuration with the instance: a
+  // generation of the environment (generation >= 1), or an exclusive
+  // configuration (exclusive, generation 0) that only clients running
+  // it join. Only the environment service holds collab_configuration:
+  // it mints the numbers, in the order the configurations became
+  // current, and derives the configuration id, so the instance trusts
+  // no third party's account of either. The number is what the
+  // instance compares; a configuration's rank is the highest number it
+  // is registered under, so a rollback to a known configuration is a
+  // new, higher number.
+  //
+  // The outcome is REGISTERED when stored, and UNCHANGED when the
+  // number (or the exclusive id) is stored with the same content; the
+  // minimum may still rise then, and an exclusive's retention is
+  // renewed. The registered generation with the highest number is the
+  // current generation. minimum_generation is the lowest generation
+  // that may start or join a session; the instance never lowers it.
+  // The same configuration may be offered more than once, and at
+  // once.
+  //
+  // Refusals, each with error_code in the error metadata:
+  //   - failed_precondition generation_conflict: the number is stored
+  //     with another configuration. Nothing changes. Two accounts of
+  //     one number mean that something other than the environment
+  //     service registered one.
+  //   - failed_precondition generation_stale: the number is not stored
+  //     and is not above the highest stored.
+  //   - invalid_argument configuration_id_mismatch: configuration_id
+  //     is not the id of the content offered.
+  //   - invalid_argument: the wasm does not hash to the pin, fails to
+  //     compile, traps or times out in describe, follows a module
+  //     contract this release does not run, or declares no
+  //     applications; a number below 1 for a generation or above 0 for
+  //     an exclusive; a minimum above the generation.
+  //   - unimplemented: exclusive, on a release that does not take
+  //     exclusive configurations yet.
+  //
+  // Auth: collab_configuration scope, held by the environment service
+  // alone. Not collab_mirror: a service that ships an editor must not
+  // be able to state a configuration for the whole instance.
+  rpc RegisterGeneration(RegisterGenerationRequest) returns (RegisterGenerationResponse);
+
+  // GetGenerations answers the current generation, the minimum, and
+  // every configuration the instance can still run, with the open
+  // sessions running each. The environment service reads it to mint
+  // above the highest number the instance holds and to see what it
+  // runs; a BFF reads it to know which configuration to serve.
+  //
+  // Auth: collab_configuration, collab_mirror, collab_admin, doc_read
+  // or doc_admin scope. It answers nothing a page does not already get
+  // from its BFF.
+  rpc GetGenerations(GetGenerationsRequest) returns (GetGenerationsResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
 }
@@ -661,7 +754,7 @@ message CollaborativeSession {
   string doc_id = 2;
   string started_at = 3; // RFC3339
   string closed_at = 4; // RFC3339, empty when active
-  string close_reason = 5; // evicted | frozen | aborted | abnormal | discarded | promoted
+  string close_reason = 5; // evicted | frozen | aborted | abnormal | discarded | promoted | superseded | exclusive_idle
   string starting_version = 6; // empty for purged sessions
   string s3_prefix = 7; // empty for purged sessions
   int64 update_count = 8;
@@ -1207,13 +1300,19 @@ message RegisterMirrorResponse {
   MirrorVersion current = 2;
   // The application ids the module declared, in describe's order.
   repeated string app_ids = 3;
+  // The current generation, unset while none is registered. Once one
+  // is, the module stored here serves generation 0 only.
+  MirrorGeneration generation = 4;
 }
 
 enum MirrorRegistrationOutcome {
   MIRROR_REGISTRATION_OUTCOME_UNSPECIFIED = 0;
   // The module is now registered for at least one application id.
+  // For RegisterGeneration: the configuration was stored.
   MIRROR_REGISTRATION_OUTCOME_REGISTERED = 1;
-  // The same version and digest were already registered.
+  // The same version and digest were already registered. For
+  // RegisterGeneration: the number, or the exclusive configuration
+  // id, was already stored with the same content.
   MIRROR_REGISTRATION_OUTCOME_UNCHANGED = 2;
   // A higher version is registered; nothing was stored.
   MIRROR_REGISTRATION_OUTCOME_SUPERSEDED = 3;
@@ -1243,11 +1342,17 @@ message GetMirrorResponse {
   google.protobuf.Struct describe = 3;
   // The wasm bytes, set only when include_module was.
   bytes module = 4;
+  // The generation whose module answered: the current one. Unset
+  // while none is registered.
+  MirrorGeneration generation = 5;
 }
 
 message DescribeMirrorRequest {
   // Application id, major included.
   string app_id = 1;
+  // The configuration to describe, lowercase hex: the one the
+  // caller's page runs. Empty means the current generation.
+  string configuration_id = 2;
 }
 
 message DescribeMirrorResponse {
@@ -1263,6 +1368,9 @@ message DescribeMirrorResponse {
   // The marks the module's text codec serialises, keyed by the mark
   // key a formatting attribute carries in staging, as core/bold.
   map<string, MirrorMark> marks = 5;
+  // The configuration that answered: the one requested, or the
+  // current generation. Unset while none is registered.
+  MirrorGeneration generation = 6;
 }
 
 // MirrorApp is one application a module serves.
@@ -1357,6 +1465,9 @@ message RenderFieldResponse {
   // One entry per owner that stages the field, the root first and
   // then blocks in document order.
   repeated RenderedOwner owners = 3;
+  // The configuration that rendered: the session's. Unset when the
+  // session runs generation 0, and when there is no session.
+  MirrorGeneration generation = 4;
 }
 
 // RenderedOwner is the rendering of a field on one owner.
@@ -1452,6 +1563,9 @@ message StageBlocksRequest {
   string field = 2;
   // The blocks to stage, each with an id.
   repeated MirrorBlock blocks = 3;
+  // The configuration to stage with, lowercase hex: the one the
+  // caller's page runs. Empty means the current generation.
+  string configuration_id = 4;
 }
 
 message StageBlocksResponse {
@@ -1460,6 +1574,9 @@ message StageBlocksResponse {
   // The ops to insert into the field's Y.XmlText, one embed per
   // block, in order.
   repeated DeltaOp delta = 2;
+  // The configuration that staged: the one requested, or the current
+  // generation. Unset while none is registered.
+  MirrorGeneration generation = 3;
 }
 
 // DeltaOp is one op of a Y.XmlText delta, as yjs's toDelta() yields
@@ -1480,6 +1597,110 @@ message XmlTextView {
   // The embed's attributes, as id, type, class and properties.
   google.protobuf.Struct attrs = 1;
   repeated DeltaOp delta = 2;
+}
+
+message RegisterGenerationRequest {
+  // The generation's number: at least 1, and above every number
+  // stored unless it is one of them. 0 for an exclusive
+  // configuration.
+  int64 generation = 1;
+  // Lowercase hex SHA-256 over "<core wasm sha256>\n", then
+  // "<plugin id>\t<mirror sha256>\n" per part sorted by plugin id
+  // bytes, as elephant-environment computes Revision.configuration_id.
+  // The service computes it again from what is offered and refuses a
+  // difference.
+  string configuration_id = 2;
+  // The core module.
+  MirrorCore core = 3;
+  // An exclusive configuration: one a user target gives, which only
+  // clients running it join. It has no number and no rank.
+  bool exclusive = 4;
+  // The lowest generation that may start or join a session, for a
+  // generation only. Never above generation; never lowers: a lower
+  // one leaves the stored minimum as it is.
+  int64 minimum_generation = 5;
+  // What the configuration came from, for a person, as
+  // "revision <n>". At most 64 characters.
+  string source = 6;
+  // The parts join at the next number with ELE-1918. A service that
+  // does not know them computes the id without them and refuses the
+  // offer with configuration_id_mismatch, so a configuration is never
+  // taken in part.
+}
+
+message RegisterGenerationResponse {
+  // REGISTERED or UNCHANGED.
+  MirrorRegistrationOutcome outcome = 1;
+  // The current generation once the call has run.
+  MirrorGeneration current = 2;
+  // The minimum generation once the call has run.
+  int64 minimum_generation = 3;
+  // The application ids the offered configuration declares, sorted.
+  repeated string app_ids = 4;
+}
+
+// MirrorCore is the core module of a configuration.
+message MirrorCore {
+  // The core's version, as the revision names it (CoreModule.version).
+  string version = 1;
+  // The core's pin, as the revision holds it.
+  MirrorPin pin = 2;
+  // The wasm bytes. Their SHA-256 must be pin.core_wasm_sha256.
+  bytes wasm = 3;
+}
+
+// MirrorPin is what a revision holds for the core or a plugin version.
+// Its fields and numbers are elephant.environment.v1.Pin's, so a pin read
+// from the environment service decodes as this message unchanged.
+message MirrorPin {
+  // Hex SHA-256 of the manifest bytes the hub returned.
+  string manifest_sha256 = 1;
+  // SSH SHA256 fingerprint of the signing key.
+  string signing_identity = 2;
+  // RFC 3339; when the deployment's validation first saw this version.
+  string captured_at = 3;
+  // Hex SHA-256 of the "mirror" asset; empty for the core.
+  string mirror_sha256 = 4;
+  // Core only.
+  string core_wasm_sha256 = 5;
+  string core_page_sha256 = 6;
+  int32 format_version = 7;
+  int32 page_interface_version = 8;
+}
+
+// MirrorGeneration is a configuration the instance has registered: a
+// generation of the environment, or an exclusive configuration.
+message MirrorGeneration {
+  // The generation's number; 0 for an exclusive configuration. For a
+  // configuration registered under several numbers, the highest: its
+  // rank.
+  int64 generation = 1;
+  // Lowercase hex, the configuration id.
+  string configuration_id = 2;
+  bool exclusive = 3;
+  string core_version = 4;
+  MirrorPin core_pin = 5;
+  // RFC 3339; when this instance registered it, and for an exclusive
+  // configuration the latest offer.
+  string registered_at = 6;
+  // As RegisterGenerationRequest.source.
+  string source = 7;
+  // The open sessions running the configuration. Set on
+  // GetGenerations only.
+  int64 open_sessions = 8;
+}
+
+message GetGenerationsRequest {}
+
+message GetGenerationsResponse {
+  // Unset while nothing is registered: every session is then
+  // generation 0.
+  MirrorGeneration current = 1;
+  int64 minimum_generation = 2;
+  // Every configuration the instance can still run: generations
+  // newest first, then exclusive ones, then generation 0, which has
+  // no configuration id.
+  repeated MirrorGeneration runnable = 3;
 }
 
 // The live editing messages follow: the Collaborate stream's own
@@ -1645,11 +1866,101 @@ message CollaborateResponse {
     //     eviction; the document itself did not change.
     //   - anchor_moved: the document was written outside
     //     collaboration after the eviction, or deleted and recreated.
+    //   - superseded: the session was handed over to a page on a
+    //     higher generation (see generation_handover); its last version
+    //     was written, and the next lineage was seeded from it.
+    //   - exclusive_closed: the session ran an exclusive configuration,
+    //     whose sessions end with a final version and are never
+    //     resumed.
     //   - unknown: the server has no record of how the lineage ended,
     //     which is also how a client reads a reason it does not know.
+    //
+    // session_terminated ends a subscription whose session ended; its
+    // message is the JSON the session's end marker carries. Two of its
+    // reasons concern configurations:
+    //
+    //   - superseded: the session was handed over to a page on a higher
+    //     generation. The message carries the version written, the
+    //     state vector and delete set it was made from, and the
+    //     generation it was handed to, as "generation": 9. When no
+    //     version was written it carries no state, and the client sets
+    //     its whole local copy aside. The client settles its copy as
+    //     after a freeze, and reloads once its BFF serves that
+    //     generation or a higher one.
+    //   - exclusive_idle: the session ran an exclusive configuration
+    //     and its document had not changed for thirty minutes. It
+    //     carries the version and the state it was made from, settled
+    //     as after a freeze; subscribing again starts a new session
+    //     from that version.
+    //
+    // generation_refused refuses a subscribe at the generation gate
+    // (see Subscribe.configuration_id). The message is a JSON object:
+    //
+    //   {"reason": "below_document", "declared": "<id>",
+    //    "declared_generation": 8, "required": 9, "current": 9,
+    //    "minimum": 7, "held_by": ["<subject>"]}
+    //
+    // declared is the configuration id the subscribe declared and
+    // declared_generation its rank, 0 when it is exclusive or not
+    // registered; required is the lowest generation that would be
+    // served; current and minimum are the instance's current and
+    // minimum generations. reason is one of:
+    //
+    //   - unknown: the declared configuration is not registered.
+    //   - retired: it is a generation below the minimum.
+    //   - below_document: it is a generation below the highest a
+    //     session on the document has reached, or below the open
+    //     session's.
+    //   - occupied: an exclusive session holds the document and the
+    //     page runs another configuration, or the page is exclusive
+    //     and a session on a generation holds it. held_by names the
+    //     subjects of the session's writers, and is set for occupied
+    //     only. The client reads the document and subscribes again on
+    //     the session's end.
+    //   - other_configuration: an observer of another configuration
+    //     than the open session's that a reload cannot fix, as one on a
+    //     higher generation, or where either is exclusive. The client
+    //     reads the document and subscribes again on the session's end.
+    //
+    // On retired and below_document the client reloads the page, once
+    // its BFF serves at least the required generation; on unknown, an
+    // exclusive page retries, since its registration may be on its
+    // way.
+    //
+    // generation_handover answers a read-write subscribe on a higher
+    // generation than the open session's: the session is being handed
+    // over, which ends it with a version written under its own
+    // configuration. The message is a JSON object:
+    //
+    //   {"to": 9, "since": "<RFC 3339>", "postponed": false,
+    //    "reason": ""}
+    //
+    // to is the generation the session is handed to and since when the
+    // first page asked for it. postponed is true when the handover
+    // could not complete, with reason one of reflect_failed,
+    // version_refused, unsupported_contract, module_unavailable,
+    // repository_unavailable or not_built (this release does not run
+    // handovers yet, and the eviction ends the session); the old
+    // session's writers then work on while they stay connected. The
+    // client reads the document and subscribes again on the session's
+    // end, or after a backoff.
     Close close = 6;
     // A server-issued event scoped to a doc, such as
-    // publish_in_progress.
+    // publish_in_progress. The name is the event, and data its JSON.
+    // Among them:
+    //
+    //   - update_refused, {"reason": "..."}: an update was not
+    //     forwarded. reason handover_in_progress refuses it while a
+    //     handover's update gate is up: the client keeps the update
+    //     and sends it once generation_handover_postponed lifts the
+    //     gate, or settles it against the session's end.
+    //   - generation_handover, {"to": 9, "gate_at": "<RFC 3339>"}: a
+    //     page on generation to is taking the session over. Updates
+    //     are refused from gate_at, so a client sends what it holds
+    //     before then.
+    //   - generation_handover_postponed, {"reason": "..."}: the
+    //     handover could not complete, with generation_handover's
+    //     reasons; the gate is lifted and editing goes on.
     Event event = 7;
     // The server's time witness; doc is empty. Echo server_time
     // verbatim as SnapshotRequest.client_last_server_ping.
@@ -1705,6 +2016,21 @@ message Subscribe {
   // staging nothing reflects any more; the service logs such a
   // subscribe today, and may refuse it later so the client reloads.
   repeated string app_ids = 6;
+  // The configuration id the page's codecs run, lowercase hex, the one
+  // it fetched; empty declares generation 0. A read-write subscribe
+  // joins only a session of this configuration, hands over a session
+  // of a lower generation (answered with close generation_handover),
+  // and is refused with close generation_refused otherwise. A
+  // read-only one joins only its own configuration and never hands
+  // anything over; with no session it is answered no_active_session.
+  //
+  // While nothing is registered with RegisterGeneration every
+  // subscribe is generation 0, whatever it declares. Once something
+  // is, a subscribe the service cannot place is refused with the
+  // retryable subscribe_failed: when it cannot read the registered
+  // configurations, or the declared one is registered but this
+  // release cannot run it. Named documents are never gated.
+  string configuration_id = 7;
 }
 
 message Update {

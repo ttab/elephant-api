@@ -123,6 +123,12 @@ const (
 	// CollaborationServiceStageBlocksProcedure is the fully-qualified name of the
 	// CollaborationService's StageBlocks RPC.
 	CollaborationServiceStageBlocksProcedure = "/elephant.collab.v1.CollaborationService/StageBlocks"
+	// CollaborationServiceRegisterGenerationProcedure is the fully-qualified name of the
+	// CollaborationService's RegisterGeneration RPC.
+	CollaborationServiceRegisterGenerationProcedure = "/elephant.collab.v1.CollaborationService/RegisterGeneration"
+	// CollaborationServiceGetGenerationsProcedure is the fully-qualified name of the
+	// CollaborationService's GetGenerations RPC.
+	CollaborationServiceGetGenerationsProcedure = "/elephant.collab.v1.CollaborationService/GetGenerations"
 )
 
 // CollaborationServiceClient is a client for the elephant.collab.v1.CollaborationService service.
@@ -154,12 +160,22 @@ type CollaborationServiceClient interface {
 	//   server_state_vector: <base64>
 	// when if_state_vector_at_least is not dominated by the server's
 	// state vector at snapshot time.
+	//
+	// Returns FailedPrecondition with error_code=handover_in_progress
+	// while the session is being handed over to a page on a higher
+	// generation (see Subscribe.configuration_id): the handover writes
+	// the session's last version itself.
 	Snapshot(context.Context, *connect.Request[v1.SnapshotRequest]) (*connect.Response[v1.SnapshotResponse], error)
 	// BeginPublish takes the publish soft-stop: client updates for the
 	// doc are rejected with publish_in_progress until the soft-stop
 	// is resolved (consumed by a freezing Snapshot, dropped by
 	// CancelPublish, or expired by the worker). Awareness keeps
 	// flowing. Required precondition for a freezing Snapshot.
+	//
+	// Returns FailedPrecondition with error_code=handover_in_progress
+	// while a handover's update gate is up. A publish is allowed while
+	// a handover is postponed; a freezing publish ends the session, and
+	// with it the handover.
 	BeginPublish(context.Context, *connect.Request[v1.BeginPublishRequest]) (*connect.Response[v1.BeginPublishResponse], error)
 	// CancelPublish drops an in-flight soft-stop owned by the caller.
 	// Returns OK whether or not a row existed; failing-closed on a
@@ -376,7 +392,8 @@ type CollaborationServiceClient interface {
 	// repo docs in the same call) are supported; each entry is
 	// classified independently by the collab service. Freezing is not
 	// supported in a bulk: an entry with freeze=true is rejected with
-	// InvalidArgument.
+	// InvalidArgument. An entry whose session is being handed over is
+	// refused as Snapshot refuses it, handover_in_progress.
 	BulkSnapshot(context.Context, *connect.Request[v1.BulkSnapshotRequest]) (*connect.Response[v1.BulkSnapshotResponse], error)
 	// GetSessionVersionAnchors returns the (version, redis_id,
 	// received_at) anchors for the repository versions produced during
@@ -419,6 +436,10 @@ type CollaborationServiceClient interface {
 	// not reproducible, so a rebuild of one release yields a new
 	// digest, and the service logs both digests when it replaces one.
 	//
+	// The modules it stores are generation 0's: what every session runs
+	// while no generation is registered, and what a page declaring no
+	// configuration runs until the minimum generation passes 0.
+	//
 	// Returns invalid_argument when the digest does not match the
 	// bytes, or when the module fails to compile, traps or times out
 	// in describe, or declares no applications; nothing is stored
@@ -432,31 +453,39 @@ type CollaborationServiceClient interface {
 	// applications, so the scope is granted to nothing but the
 	// services that ship editors.
 	RegisterMirror(context.Context, *connect.Request[v1.RegisterMirrorRequest]) (*connect.Response[v1.RegisterMirrorResponse], error)
-	// GetMirror returns the module registered for an application id:
-	// its version, digest and stored describe result, and the module
-	// bytes when include_module is set. NotFound when no module is
-	// registered for the id.
+	// GetMirror returns the module that serves an application id in
+	// the current generation (while none is registered, the module
+	// registered for the id): its version, digest and stored describe
+	// result, and the module bytes when include_module is set. NotFound
+	// when no module serves the id.
 	//
 	// Auth: collab_mirror scope OR collab_admin scope.
 	GetMirror(context.Context, *connect.Request[v1.GetMirrorRequest]) (*connect.Response[v1.GetMirrorResponse], error)
-	// DescribeMirror returns what the module registered for an
-	// application id declares: every application it serves with the
-	// document types, owners and field map of each, its seeders, the
-	// data keys that carry html, and the marks its text codec
-	// serialises. It answers from the describe result stored at
-	// registration and does not run the module. A peer that edits
-	// staging reads it to learn which fields an application stages and
-	// on which owners, and which formatting attribute a decoration is
-	// written as. NotFound when no module is registered for the id.
+	// DescribeMirror returns what the module that serves an application
+	// id in a configuration declares: the one configuration_id names,
+	// or the current generation when it is empty (while none is
+	// registered, the module registered for the id). That is every
+	// application it serves with the document types, owners and field
+	// map of each, its seeders, the data keys that carry html, and the
+	// marks its text codec serialises. It answers from the describe
+	// result stored at registration and does not run the module. A peer
+	// that edits staging reads it to learn which fields an application
+	// stages and on which owners, and which formatting attribute a
+	// decoration is written as; a peer on a lower generation, or on an
+	// exclusive configuration, names its own configuration to stage
+	// with its own rules. NotFound when no module of the configuration
+	// serves the id, or the configuration is not registered.
 	//
 	// Auth: doc_read scope OR doc_admin scope.
 	DescribeMirror(context.Context, *connect.Request[v1.DescribeMirrorRequest]) (*connect.Response[v1.DescribeMirrorResponse], error)
 	// RenderField renders one staged field of the live document
-	// through the module registered for app_id: the blocks the field
-	// stands for, as the next reflect would commit them. The field is
-	// rendered on every owner (the document root or a block) whose
-	// _collab map holds app_id's staging with that field, and each
-	// result names its owner, so the caller never addresses one.
+	// through the module that serves app_id in the session's own
+	// configuration (generation 0's module registered for app_id when
+	// the session runs no generation): the blocks the field stands for,
+	// as the next reflect would commit them. The field is rendered on
+	// every owner (the document root or a block) whose _collab map
+	// holds app_id's staging with that field, and each result names its
+	// owner, so the caller never addresses one.
 	//
 	// html-carrying data values are returned as trees, or as html in
 	// the platform's subset when as_html is set.
@@ -464,9 +493,9 @@ type CollaborationServiceClient interface {
 	// A document only has live staging while a collaborative session
 	// holds it; with no session the response carries live=false and no
 	// owners rather than an error (read the canonical version from the
-	// repository then). NotFound when no module is registered for
-	// app_id; invalid_argument when app_id's field map has no such
-	// field. An application that stages under another (stages_under in
+	// repository then). NotFound when no module of the session's
+	// configuration serves app_id; invalid_argument when app_id's field
+	// map has no such field. An application that stages under another (stages_under in
 	// DescribeMirror) is rendered from that application's staging.
 	// resource_exhausted answers a call made while every module slot on
 	// the replica is busy.
@@ -476,13 +505,17 @@ type CollaborationServiceClient interface {
 	RenderField(context.Context, *connect.Request[v1.RenderFieldRequest]) (*connect.Response[v1.RenderFieldResponse], error)
 	// StageBlocks returns the staging delta for new blocks: what a
 	// peer inserts into app_id's field to add them, built by the
-	// module's own seeding code, so an inserted embed carries the
-	// attributes the module's codec reads back. Every block must carry
-	// an id, and its embed keeps it, since whoever inserts an embed
-	// sets its id. html-carrying data values may be given as trees or
-	// as html in the platform's subset, which the service parses and
-	// refuses with invalid_argument when it is outside the subset.
-	// NotFound when no module is registered for app_id.
+	// seeding code of the module that serves app_id in a configuration
+	// (the one configuration_id names, or the current generation when
+	// it is empty; while none is registered, the module registered for
+	// app_id), so an inserted embed carries the attributes the module's
+	// codec reads back. Every block must carry an id, and its embed
+	// keeps it, since whoever inserts an embed sets its id.
+	// html-carrying data values may be given as trees or as html in the
+	// platform's subset, which the service parses and refuses with
+	// invalid_argument when it is outside the subset. NotFound when no
+	// module of the configuration serves app_id, or the configuration
+	// is not registered.
 	//
 	// The module runs on the caller's input, so the request is bounded:
 	// too many blocks, nested ones included, or too many bytes is
@@ -493,6 +526,57 @@ type CollaborationServiceClient interface {
 	// Auth: doc_read scope OR doc_admin scope. It reads and writes no
 	// document.
 	StageBlocks(context.Context, *connect.Request[v1.StageBlocksRequest]) (*connect.Response[v1.StageBlocksResponse], error)
+	// RegisterGeneration registers a configuration with the instance: a
+	// generation of the environment (generation >= 1), or an exclusive
+	// configuration (exclusive, generation 0) that only clients running
+	// it join. Only the environment service holds collab_configuration:
+	// it mints the numbers, in the order the configurations became
+	// current, and derives the configuration id, so the instance trusts
+	// no third party's account of either. The number is what the
+	// instance compares; a configuration's rank is the highest number it
+	// is registered under, so a rollback to a known configuration is a
+	// new, higher number.
+	//
+	// The outcome is REGISTERED when stored, and UNCHANGED when the
+	// number (or the exclusive id) is stored with the same content; the
+	// minimum may still rise then, and an exclusive's retention is
+	// renewed. The registered generation with the highest number is the
+	// current generation. minimum_generation is the lowest generation
+	// that may start or join a session; the instance never lowers it.
+	// The same configuration may be offered more than once, and at
+	// once.
+	//
+	// Refusals, each with error_code in the error metadata:
+	//   - failed_precondition generation_conflict: the number is stored
+	//     with another configuration. Nothing changes. Two accounts of
+	//     one number mean that something other than the environment
+	//     service registered one.
+	//   - failed_precondition generation_stale: the number is not stored
+	//     and is not above the highest stored.
+	//   - invalid_argument configuration_id_mismatch: configuration_id
+	//     is not the id of the content offered.
+	//   - invalid_argument: the wasm does not hash to the pin, fails to
+	//     compile, traps or times out in describe, follows a module
+	//     contract this release does not run, or declares no
+	//     applications; a number below 1 for a generation or above 0 for
+	//     an exclusive; a minimum above the generation.
+	//   - unimplemented: exclusive, on a release that does not take
+	//     exclusive configurations yet.
+	//
+	// Auth: collab_configuration scope, held by the environment service
+	// alone. Not collab_mirror: a service that ships an editor must not
+	// be able to state a configuration for the whole instance.
+	RegisterGeneration(context.Context, *connect.Request[v1.RegisterGenerationRequest]) (*connect.Response[v1.RegisterGenerationResponse], error)
+	// GetGenerations answers the current generation, the minimum, and
+	// every configuration the instance can still run, with the open
+	// sessions running each. The environment service reads it to mint
+	// above the highest number the instance holds and to see what it
+	// runs; a BFF reads it to know which configuration to serve.
+	//
+	// Auth: collab_configuration, collab_mirror, collab_admin, doc_read
+	// or doc_admin scope. It answers nothing a page does not already get
+	// from its BFF.
+	GetGenerations(context.Context, *connect.Request[v1.GetGenerationsRequest]) (*connect.Response[v1.GetGenerationsResponse], error)
 }
 
 // NewCollaborationServiceClient constructs a client for the elephant.collab.v1.CollaborationService
@@ -702,6 +786,19 @@ func NewCollaborationServiceClient(httpClient connect.HTTPClient, baseURL string
 			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
+		registerGeneration: connect.NewClient[v1.RegisterGenerationRequest, v1.RegisterGenerationResponse](
+			httpClient,
+			baseURL+CollaborationServiceRegisterGenerationProcedure,
+			connect.WithSchema(collaborationServiceMethods.ByName("RegisterGeneration")),
+			connect.WithClientOptions(opts...),
+		),
+		getGenerations: connect.NewClient[v1.GetGenerationsRequest, v1.GetGenerationsResponse](
+			httpClient,
+			baseURL+CollaborationServiceGetGenerationsProcedure,
+			connect.WithSchema(collaborationServiceMethods.ByName("GetGenerations")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
@@ -737,6 +834,8 @@ type collaborationServiceClient struct {
 	describeMirror                  *connect.Client[v1.DescribeMirrorRequest, v1.DescribeMirrorResponse]
 	renderField                     *connect.Client[v1.RenderFieldRequest, v1.RenderFieldResponse]
 	stageBlocks                     *connect.Client[v1.StageBlocksRequest, v1.StageBlocksResponse]
+	registerGeneration              *connect.Client[v1.RegisterGenerationRequest, v1.RegisterGenerationResponse]
+	getGenerations                  *connect.Client[v1.GetGenerationsRequest, v1.GetGenerationsResponse]
 }
 
 // Collaborate calls elephant.collab.v1.CollaborationService.Collaborate.
@@ -893,6 +992,16 @@ func (c *collaborationServiceClient) StageBlocks(ctx context.Context, req *conne
 	return c.stageBlocks.CallUnary(ctx, req)
 }
 
+// RegisterGeneration calls elephant.collab.v1.CollaborationService.RegisterGeneration.
+func (c *collaborationServiceClient) RegisterGeneration(ctx context.Context, req *connect.Request[v1.RegisterGenerationRequest]) (*connect.Response[v1.RegisterGenerationResponse], error) {
+	return c.registerGeneration.CallUnary(ctx, req)
+}
+
+// GetGenerations calls elephant.collab.v1.CollaborationService.GetGenerations.
+func (c *collaborationServiceClient) GetGenerations(ctx context.Context, req *connect.Request[v1.GetGenerationsRequest]) (*connect.Response[v1.GetGenerationsResponse], error) {
+	return c.getGenerations.CallUnary(ctx, req)
+}
+
 // CollaborationServiceHandler is an implementation of the elephant.collab.v1.CollaborationService
 // service.
 type CollaborationServiceHandler interface {
@@ -923,12 +1032,22 @@ type CollaborationServiceHandler interface {
 	//   server_state_vector: <base64>
 	// when if_state_vector_at_least is not dominated by the server's
 	// state vector at snapshot time.
+	//
+	// Returns FailedPrecondition with error_code=handover_in_progress
+	// while the session is being handed over to a page on a higher
+	// generation (see Subscribe.configuration_id): the handover writes
+	// the session's last version itself.
 	Snapshot(context.Context, *connect.Request[v1.SnapshotRequest]) (*connect.Response[v1.SnapshotResponse], error)
 	// BeginPublish takes the publish soft-stop: client updates for the
 	// doc are rejected with publish_in_progress until the soft-stop
 	// is resolved (consumed by a freezing Snapshot, dropped by
 	// CancelPublish, or expired by the worker). Awareness keeps
 	// flowing. Required precondition for a freezing Snapshot.
+	//
+	// Returns FailedPrecondition with error_code=handover_in_progress
+	// while a handover's update gate is up. A publish is allowed while
+	// a handover is postponed; a freezing publish ends the session, and
+	// with it the handover.
 	BeginPublish(context.Context, *connect.Request[v1.BeginPublishRequest]) (*connect.Response[v1.BeginPublishResponse], error)
 	// CancelPublish drops an in-flight soft-stop owned by the caller.
 	// Returns OK whether or not a row existed; failing-closed on a
@@ -1145,7 +1264,8 @@ type CollaborationServiceHandler interface {
 	// repo docs in the same call) are supported; each entry is
 	// classified independently by the collab service. Freezing is not
 	// supported in a bulk: an entry with freeze=true is rejected with
-	// InvalidArgument.
+	// InvalidArgument. An entry whose session is being handed over is
+	// refused as Snapshot refuses it, handover_in_progress.
 	BulkSnapshot(context.Context, *connect.Request[v1.BulkSnapshotRequest]) (*connect.Response[v1.BulkSnapshotResponse], error)
 	// GetSessionVersionAnchors returns the (version, redis_id,
 	// received_at) anchors for the repository versions produced during
@@ -1188,6 +1308,10 @@ type CollaborationServiceHandler interface {
 	// not reproducible, so a rebuild of one release yields a new
 	// digest, and the service logs both digests when it replaces one.
 	//
+	// The modules it stores are generation 0's: what every session runs
+	// while no generation is registered, and what a page declaring no
+	// configuration runs until the minimum generation passes 0.
+	//
 	// Returns invalid_argument when the digest does not match the
 	// bytes, or when the module fails to compile, traps or times out
 	// in describe, or declares no applications; nothing is stored
@@ -1201,31 +1325,39 @@ type CollaborationServiceHandler interface {
 	// applications, so the scope is granted to nothing but the
 	// services that ship editors.
 	RegisterMirror(context.Context, *connect.Request[v1.RegisterMirrorRequest]) (*connect.Response[v1.RegisterMirrorResponse], error)
-	// GetMirror returns the module registered for an application id:
-	// its version, digest and stored describe result, and the module
-	// bytes when include_module is set. NotFound when no module is
-	// registered for the id.
+	// GetMirror returns the module that serves an application id in
+	// the current generation (while none is registered, the module
+	// registered for the id): its version, digest and stored describe
+	// result, and the module bytes when include_module is set. NotFound
+	// when no module serves the id.
 	//
 	// Auth: collab_mirror scope OR collab_admin scope.
 	GetMirror(context.Context, *connect.Request[v1.GetMirrorRequest]) (*connect.Response[v1.GetMirrorResponse], error)
-	// DescribeMirror returns what the module registered for an
-	// application id declares: every application it serves with the
-	// document types, owners and field map of each, its seeders, the
-	// data keys that carry html, and the marks its text codec
-	// serialises. It answers from the describe result stored at
-	// registration and does not run the module. A peer that edits
-	// staging reads it to learn which fields an application stages and
-	// on which owners, and which formatting attribute a decoration is
-	// written as. NotFound when no module is registered for the id.
+	// DescribeMirror returns what the module that serves an application
+	// id in a configuration declares: the one configuration_id names,
+	// or the current generation when it is empty (while none is
+	// registered, the module registered for the id). That is every
+	// application it serves with the document types, owners and field
+	// map of each, its seeders, the data keys that carry html, and the
+	// marks its text codec serialises. It answers from the describe
+	// result stored at registration and does not run the module. A peer
+	// that edits staging reads it to learn which fields an application
+	// stages and on which owners, and which formatting attribute a
+	// decoration is written as; a peer on a lower generation, or on an
+	// exclusive configuration, names its own configuration to stage
+	// with its own rules. NotFound when no module of the configuration
+	// serves the id, or the configuration is not registered.
 	//
 	// Auth: doc_read scope OR doc_admin scope.
 	DescribeMirror(context.Context, *connect.Request[v1.DescribeMirrorRequest]) (*connect.Response[v1.DescribeMirrorResponse], error)
 	// RenderField renders one staged field of the live document
-	// through the module registered for app_id: the blocks the field
-	// stands for, as the next reflect would commit them. The field is
-	// rendered on every owner (the document root or a block) whose
-	// _collab map holds app_id's staging with that field, and each
-	// result names its owner, so the caller never addresses one.
+	// through the module that serves app_id in the session's own
+	// configuration (generation 0's module registered for app_id when
+	// the session runs no generation): the blocks the field stands for,
+	// as the next reflect would commit them. The field is rendered on
+	// every owner (the document root or a block) whose _collab map
+	// holds app_id's staging with that field, and each result names its
+	// owner, so the caller never addresses one.
 	//
 	// html-carrying data values are returned as trees, or as html in
 	// the platform's subset when as_html is set.
@@ -1233,9 +1365,9 @@ type CollaborationServiceHandler interface {
 	// A document only has live staging while a collaborative session
 	// holds it; with no session the response carries live=false and no
 	// owners rather than an error (read the canonical version from the
-	// repository then). NotFound when no module is registered for
-	// app_id; invalid_argument when app_id's field map has no such
-	// field. An application that stages under another (stages_under in
+	// repository then). NotFound when no module of the session's
+	// configuration serves app_id; invalid_argument when app_id's field
+	// map has no such field. An application that stages under another (stages_under in
 	// DescribeMirror) is rendered from that application's staging.
 	// resource_exhausted answers a call made while every module slot on
 	// the replica is busy.
@@ -1245,13 +1377,17 @@ type CollaborationServiceHandler interface {
 	RenderField(context.Context, *connect.Request[v1.RenderFieldRequest]) (*connect.Response[v1.RenderFieldResponse], error)
 	// StageBlocks returns the staging delta for new blocks: what a
 	// peer inserts into app_id's field to add them, built by the
-	// module's own seeding code, so an inserted embed carries the
-	// attributes the module's codec reads back. Every block must carry
-	// an id, and its embed keeps it, since whoever inserts an embed
-	// sets its id. html-carrying data values may be given as trees or
-	// as html in the platform's subset, which the service parses and
-	// refuses with invalid_argument when it is outside the subset.
-	// NotFound when no module is registered for app_id.
+	// seeding code of the module that serves app_id in a configuration
+	// (the one configuration_id names, or the current generation when
+	// it is empty; while none is registered, the module registered for
+	// app_id), so an inserted embed carries the attributes the module's
+	// codec reads back. Every block must carry an id, and its embed
+	// keeps it, since whoever inserts an embed sets its id.
+	// html-carrying data values may be given as trees or as html in the
+	// platform's subset, which the service parses and refuses with
+	// invalid_argument when it is outside the subset. NotFound when no
+	// module of the configuration serves app_id, or the configuration
+	// is not registered.
 	//
 	// The module runs on the caller's input, so the request is bounded:
 	// too many blocks, nested ones included, or too many bytes is
@@ -1262,6 +1398,57 @@ type CollaborationServiceHandler interface {
 	// Auth: doc_read scope OR doc_admin scope. It reads and writes no
 	// document.
 	StageBlocks(context.Context, *connect.Request[v1.StageBlocksRequest]) (*connect.Response[v1.StageBlocksResponse], error)
+	// RegisterGeneration registers a configuration with the instance: a
+	// generation of the environment (generation >= 1), or an exclusive
+	// configuration (exclusive, generation 0) that only clients running
+	// it join. Only the environment service holds collab_configuration:
+	// it mints the numbers, in the order the configurations became
+	// current, and derives the configuration id, so the instance trusts
+	// no third party's account of either. The number is what the
+	// instance compares; a configuration's rank is the highest number it
+	// is registered under, so a rollback to a known configuration is a
+	// new, higher number.
+	//
+	// The outcome is REGISTERED when stored, and UNCHANGED when the
+	// number (or the exclusive id) is stored with the same content; the
+	// minimum may still rise then, and an exclusive's retention is
+	// renewed. The registered generation with the highest number is the
+	// current generation. minimum_generation is the lowest generation
+	// that may start or join a session; the instance never lowers it.
+	// The same configuration may be offered more than once, and at
+	// once.
+	//
+	// Refusals, each with error_code in the error metadata:
+	//   - failed_precondition generation_conflict: the number is stored
+	//     with another configuration. Nothing changes. Two accounts of
+	//     one number mean that something other than the environment
+	//     service registered one.
+	//   - failed_precondition generation_stale: the number is not stored
+	//     and is not above the highest stored.
+	//   - invalid_argument configuration_id_mismatch: configuration_id
+	//     is not the id of the content offered.
+	//   - invalid_argument: the wasm does not hash to the pin, fails to
+	//     compile, traps or times out in describe, follows a module
+	//     contract this release does not run, or declares no
+	//     applications; a number below 1 for a generation or above 0 for
+	//     an exclusive; a minimum above the generation.
+	//   - unimplemented: exclusive, on a release that does not take
+	//     exclusive configurations yet.
+	//
+	// Auth: collab_configuration scope, held by the environment service
+	// alone. Not collab_mirror: a service that ships an editor must not
+	// be able to state a configuration for the whole instance.
+	RegisterGeneration(context.Context, *connect.Request[v1.RegisterGenerationRequest]) (*connect.Response[v1.RegisterGenerationResponse], error)
+	// GetGenerations answers the current generation, the minimum, and
+	// every configuration the instance can still run, with the open
+	// sessions running each. The environment service reads it to mint
+	// above the highest number the instance holds and to see what it
+	// runs; a BFF reads it to know which configuration to serve.
+	//
+	// Auth: collab_configuration, collab_mirror, collab_admin, doc_read
+	// or doc_admin scope. It answers nothing a page does not already get
+	// from its BFF.
+	GetGenerations(context.Context, *connect.Request[v1.GetGenerationsRequest]) (*connect.Response[v1.GetGenerationsResponse], error)
 }
 
 // NewCollaborationServiceHandler builds an HTTP handler from the service implementation. It returns
@@ -1467,6 +1654,19 @@ func NewCollaborationServiceHandler(svc CollaborationServiceHandler, opts ...con
 		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
+	collaborationServiceRegisterGenerationHandler := connect.NewUnaryHandler(
+		CollaborationServiceRegisterGenerationProcedure,
+		svc.RegisterGeneration,
+		connect.WithSchema(collaborationServiceMethods.ByName("RegisterGeneration")),
+		connect.WithHandlerOptions(opts...),
+	)
+	collaborationServiceGetGenerationsHandler := connect.NewUnaryHandler(
+		CollaborationServiceGetGenerationsProcedure,
+		svc.GetGenerations,
+		connect.WithSchema(collaborationServiceMethods.ByName("GetGenerations")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/elephant.collab.v1.CollaborationService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case CollaborationServiceCollaborateProcedure:
@@ -1529,6 +1729,10 @@ func NewCollaborationServiceHandler(svc CollaborationServiceHandler, opts ...con
 			collaborationServiceRenderFieldHandler.ServeHTTP(w, r)
 		case CollaborationServiceStageBlocksProcedure:
 			collaborationServiceStageBlocksHandler.ServeHTTP(w, r)
+		case CollaborationServiceRegisterGenerationProcedure:
+			collaborationServiceRegisterGenerationHandler.ServeHTTP(w, r)
+		case CollaborationServiceGetGenerationsProcedure:
+			collaborationServiceGetGenerationsHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -1656,4 +1860,12 @@ func (UnimplementedCollaborationServiceHandler) RenderField(context.Context, *co
 
 func (UnimplementedCollaborationServiceHandler) StageBlocks(context.Context, *connect.Request[v1.StageBlocksRequest]) (*connect.Response[v1.StageBlocksResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("elephant.collab.v1.CollaborationService.StageBlocks is not implemented"))
+}
+
+func (UnimplementedCollaborationServiceHandler) RegisterGeneration(context.Context, *connect.Request[v1.RegisterGenerationRequest]) (*connect.Response[v1.RegisterGenerationResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("elephant.collab.v1.CollaborationService.RegisterGeneration is not implemented"))
+}
+
+func (UnimplementedCollaborationServiceHandler) GetGenerations(context.Context, *connect.Request[v1.GetGenerationsRequest]) (*connect.Response[v1.GetGenerationsResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("elephant.collab.v1.CollaborationService.GetGenerations is not implemented"))
 }
