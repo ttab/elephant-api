@@ -54,6 +54,9 @@ const (
 	// CollaborationServiceResetCollaborativeStateProcedure is the fully-qualified name of the
 	// CollaborationService's ResetCollaborativeState RPC.
 	CollaborationServiceResetCollaborativeStateProcedure = "/elephant.collab.v1.CollaborationService/ResetCollaborativeState"
+	// CollaborationServiceAbandonCollaborativeSessionProcedure is the fully-qualified name of the
+	// CollaborationService's AbandonCollaborativeSession RPC.
+	CollaborationServiceAbandonCollaborativeSessionProcedure = "/elephant.collab.v1.CollaborationService/AbandonCollaborativeSession"
 	// CollaborationServiceUnfreezeProcedure is the fully-qualified name of the CollaborationService's
 	// Unfreeze RPC.
 	CollaborationServiceUnfreezeProcedure = "/elephant.collab.v1.CollaborationService/Unfreeze"
@@ -223,6 +226,41 @@ type CollaborationServiceClient interface {
 	// case. Idempotent: calling reset on a doc with no active session
 	// returns success with an empty aborted_session_id.
 	ResetCollaborativeState(context.Context, *connect.Request[v1.ResetCollaborativeStateRequest]) (*connect.Response[v1.ResetCollaborativeStateResponse], error)
+	// AbandonCollaborativeSession closes a session whose eviction is held
+	// without its final save, on an administrator's decision. The evictor
+	// never gives up the final save of a session that is under a
+	// handover claim, or whose generation is below the document's
+	// watermark or the minimum generation: the next session would start
+	// at another configuration and discard the edits. Until the save
+	// succeeds the document is unavailable to pages on newer
+	// generations. This abandons that one save on purpose.
+	//
+	// The session is closed `superseded` with no ended state, as a
+	// handover's close that wrote no version is: its lineage ends, no
+	// resume row is kept, and its clients set their copies aside. No
+	// repository version is written. Who abandoned it and why are
+	// recorded on the session (`CollaborativeSession.abandoned_by` and
+	// `abandon_reason`). Every update the session received is confirmed
+	// to be in its archive before anything changes; the response names
+	// the archive prefix to restore them from.
+	//
+	// Auth: collab_admin scope.
+	//
+	// Refusals, each changing nothing:
+	//   - InvalidArgument: doc_id, session_id or reason is empty, or
+	//     doc_id is not a repository document.
+	//   - FailedPrecondition, error_code `no_session`: no session holds
+	//     the document, or session_id is unknown.
+	//   - FailedPrecondition, error_code `another_session`: the document
+	//     is held by another session than session_id.
+	//   - FailedPrecondition, error_code `not_held`: the session is not
+	//     held: it is closing, a writer is subscribed to it, or no hold
+	//     applies to it (its eviction will save it).
+	//   - Unavailable, error_code `archive_unconfirmed`: the archive
+	//     could not be confirmed to hold every update of the session.
+	//     Retryable.
+	//   - Unimplemented: the service runs without an archive.
+	AbandonCollaborativeSession(context.Context, *connect.Request[v1.AbandonCollaborativeSessionRequest]) (*connect.Response[v1.AbandonCollaborativeSessionResponse], error)
 	// Unfreeze clears the frozen_docs row for a doc (if any) and
 	// records an explicit_unfreeze_marks row attributed to the
 	// caller. The mark is what prevents the subscribe-time
@@ -634,6 +672,12 @@ func NewCollaborationServiceClient(httpClient connect.HTTPClient, baseURL string
 			connect.WithSchema(collaborationServiceMethods.ByName("ResetCollaborativeState")),
 			connect.WithClientOptions(opts...),
 		),
+		abandonCollaborativeSession: connect.NewClient[v1.AbandonCollaborativeSessionRequest, v1.AbandonCollaborativeSessionResponse](
+			httpClient,
+			baseURL+CollaborationServiceAbandonCollaborativeSessionProcedure,
+			connect.WithSchema(collaborationServiceMethods.ByName("AbandonCollaborativeSession")),
+			connect.WithClientOptions(opts...),
+		),
 		unfreeze: connect.NewClient[v1.UnfreezeRequest, v1.UnfreezeResponse](
 			httpClient,
 			baseURL+CollaborationServiceUnfreezeProcedure,
@@ -811,6 +855,7 @@ type collaborationServiceClient struct {
 	inspectNamedDocument            *connect.Client[v1.InspectNamedDocumentRequest, v1.InspectNamedDocumentResponse]
 	inspectDocument                 *connect.Client[v1.InspectDocumentRequest, v1.InspectDocumentResponse]
 	resetCollaborativeState         *connect.Client[v1.ResetCollaborativeStateRequest, v1.ResetCollaborativeStateResponse]
+	abandonCollaborativeSession     *connect.Client[v1.AbandonCollaborativeSessionRequest, v1.AbandonCollaborativeSessionResponse]
 	unfreeze                        *connect.Client[v1.UnfreezeRequest, v1.UnfreezeResponse]
 	listCollaborativeSessions       *connect.Client[v1.ListCollaborativeSessionsRequest, v1.ListCollaborativeSessionsResponse]
 	getCollaborativeSession         *connect.Client[v1.GetCollaborativeSessionRequest, v1.GetCollaborativeSessionResponse]
@@ -871,6 +916,12 @@ func (c *collaborationServiceClient) InspectDocument(ctx context.Context, req *c
 // ResetCollaborativeState calls elephant.collab.v1.CollaborationService.ResetCollaborativeState.
 func (c *collaborationServiceClient) ResetCollaborativeState(ctx context.Context, req *connect.Request[v1.ResetCollaborativeStateRequest]) (*connect.Response[v1.ResetCollaborativeStateResponse], error) {
 	return c.resetCollaborativeState.CallUnary(ctx, req)
+}
+
+// AbandonCollaborativeSession calls
+// elephant.collab.v1.CollaborationService.AbandonCollaborativeSession.
+func (c *collaborationServiceClient) AbandonCollaborativeSession(ctx context.Context, req *connect.Request[v1.AbandonCollaborativeSessionRequest]) (*connect.Response[v1.AbandonCollaborativeSessionResponse], error) {
+	return c.abandonCollaborativeSession.CallUnary(ctx, req)
 }
 
 // Unfreeze calls elephant.collab.v1.CollaborationService.Unfreeze.
@@ -1095,6 +1146,41 @@ type CollaborationServiceHandler interface {
 	// case. Idempotent: calling reset on a doc with no active session
 	// returns success with an empty aborted_session_id.
 	ResetCollaborativeState(context.Context, *connect.Request[v1.ResetCollaborativeStateRequest]) (*connect.Response[v1.ResetCollaborativeStateResponse], error)
+	// AbandonCollaborativeSession closes a session whose eviction is held
+	// without its final save, on an administrator's decision. The evictor
+	// never gives up the final save of a session that is under a
+	// handover claim, or whose generation is below the document's
+	// watermark or the minimum generation: the next session would start
+	// at another configuration and discard the edits. Until the save
+	// succeeds the document is unavailable to pages on newer
+	// generations. This abandons that one save on purpose.
+	//
+	// The session is closed `superseded` with no ended state, as a
+	// handover's close that wrote no version is: its lineage ends, no
+	// resume row is kept, and its clients set their copies aside. No
+	// repository version is written. Who abandoned it and why are
+	// recorded on the session (`CollaborativeSession.abandoned_by` and
+	// `abandon_reason`). Every update the session received is confirmed
+	// to be in its archive before anything changes; the response names
+	// the archive prefix to restore them from.
+	//
+	// Auth: collab_admin scope.
+	//
+	// Refusals, each changing nothing:
+	//   - InvalidArgument: doc_id, session_id or reason is empty, or
+	//     doc_id is not a repository document.
+	//   - FailedPrecondition, error_code `no_session`: no session holds
+	//     the document, or session_id is unknown.
+	//   - FailedPrecondition, error_code `another_session`: the document
+	//     is held by another session than session_id.
+	//   - FailedPrecondition, error_code `not_held`: the session is not
+	//     held: it is closing, a writer is subscribed to it, or no hold
+	//     applies to it (its eviction will save it).
+	//   - Unavailable, error_code `archive_unconfirmed`: the archive
+	//     could not be confirmed to hold every update of the session.
+	//     Retryable.
+	//   - Unimplemented: the service runs without an archive.
+	AbandonCollaborativeSession(context.Context, *connect.Request[v1.AbandonCollaborativeSessionRequest]) (*connect.Response[v1.AbandonCollaborativeSessionResponse], error)
 	// Unfreeze clears the frozen_docs row for a doc (if any) and
 	// records an explicit_unfreeze_marks row attributed to the
 	// caller. The mark is what prevents the subscribe-time
@@ -1502,6 +1588,12 @@ func NewCollaborationServiceHandler(svc CollaborationServiceHandler, opts ...con
 		connect.WithSchema(collaborationServiceMethods.ByName("ResetCollaborativeState")),
 		connect.WithHandlerOptions(opts...),
 	)
+	collaborationServiceAbandonCollaborativeSessionHandler := connect.NewUnaryHandler(
+		CollaborationServiceAbandonCollaborativeSessionProcedure,
+		svc.AbandonCollaborativeSession,
+		connect.WithSchema(collaborationServiceMethods.ByName("AbandonCollaborativeSession")),
+		connect.WithHandlerOptions(opts...),
+	)
 	collaborationServiceUnfreezeHandler := connect.NewUnaryHandler(
 		CollaborationServiceUnfreezeProcedure,
 		svc.Unfreeze,
@@ -1683,6 +1775,8 @@ func NewCollaborationServiceHandler(svc CollaborationServiceHandler, opts ...con
 			collaborationServiceInspectDocumentHandler.ServeHTTP(w, r)
 		case CollaborationServiceResetCollaborativeStateProcedure:
 			collaborationServiceResetCollaborativeStateHandler.ServeHTTP(w, r)
+		case CollaborationServiceAbandonCollaborativeSessionProcedure:
+			collaborationServiceAbandonCollaborativeSessionHandler.ServeHTTP(w, r)
 		case CollaborationServiceUnfreezeProcedure:
 			collaborationServiceUnfreezeHandler.ServeHTTP(w, r)
 		case CollaborationServiceListCollaborativeSessionsProcedure:
@@ -1768,6 +1862,10 @@ func (UnimplementedCollaborationServiceHandler) InspectDocument(context.Context,
 
 func (UnimplementedCollaborationServiceHandler) ResetCollaborativeState(context.Context, *connect.Request[v1.ResetCollaborativeStateRequest]) (*connect.Response[v1.ResetCollaborativeStateResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("elephant.collab.v1.CollaborationService.ResetCollaborativeState is not implemented"))
+}
+
+func (UnimplementedCollaborationServiceHandler) AbandonCollaborativeSession(context.Context, *connect.Request[v1.AbandonCollaborativeSessionRequest]) (*connect.Response[v1.AbandonCollaborativeSessionResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("elephant.collab.v1.CollaborationService.AbandonCollaborativeSession is not implemented"))
 }
 
 func (UnimplementedCollaborationServiceHandler) Unfreeze(context.Context, *connect.Request[v1.UnfreezeRequest]) (*connect.Response[v1.UnfreezeResponse], error) {

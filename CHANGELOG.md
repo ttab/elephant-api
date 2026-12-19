@@ -66,6 +66,11 @@ Changes:
   with its own rules.
 - Collab: `Snapshot`, `BulkSnapshot` and `BeginPublish` are refused with
   `handover_in_progress` while a session is being handed over.
+- Collab: `CollaborationService` gains `AbandonCollaborativeSession`, under
+  `collab_admin`, which closes a session whose eviction is held without its
+  final save: `superseded`, with no version and no state, once its archive
+  holds every update, answering the archive prefix to restore from.
+  `CollaborativeSession` gains `abandoned_by` and `abandon_reason`.
 
 ## [v0.35.4] - 2026-12-18
 

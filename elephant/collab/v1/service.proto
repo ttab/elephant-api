@@ -123,6 +123,42 @@ service CollaborationService {
   // returns success with an empty aborted_session_id.
   rpc ResetCollaborativeState(ResetCollaborativeStateRequest) returns (ResetCollaborativeStateResponse);
 
+  // AbandonCollaborativeSession closes a session whose eviction is held
+  // without its final save, on an administrator's decision. The evictor
+  // never gives up the final save of a session that is under a
+  // handover claim, or whose generation is below the document's
+  // watermark or the minimum generation: the next session would start
+  // at another configuration and discard the edits. Until the save
+  // succeeds the document is unavailable to pages on newer
+  // generations. This abandons that one save on purpose.
+  //
+  // The session is closed `superseded` with no ended state, as a
+  // handover's close that wrote no version is: its lineage ends, no
+  // resume row is kept, and its clients set their copies aside. No
+  // repository version is written. Who abandoned it and why are
+  // recorded on the session (`CollaborativeSession.abandoned_by` and
+  // `abandon_reason`). Every update the session received is confirmed
+  // to be in its archive before anything changes; the response names
+  // the archive prefix to restore them from.
+  //
+  // Auth: collab_admin scope.
+  //
+  // Refusals, each changing nothing:
+  //   - InvalidArgument: doc_id, session_id or reason is empty, or
+  //     doc_id is not a repository document.
+  //   - FailedPrecondition, error_code `no_session`: no session holds
+  //     the document, or session_id is unknown.
+  //   - FailedPrecondition, error_code `another_session`: the document
+  //     is held by another session than session_id.
+  //   - FailedPrecondition, error_code `not_held`: the session is not
+  //     held: it is closing, a writer is subscribed to it, or no hold
+  //     applies to it (its eviction will save it).
+  //   - Unavailable, error_code `archive_unconfirmed`: the archive
+  //     could not be confirmed to hold every update of the session.
+  //     Retryable.
+  //   - Unimplemented: the service runs without an archive.
+  rpc AbandonCollaborativeSession(AbandonCollaborativeSessionRequest) returns (AbandonCollaborativeSessionResponse);
+
   // Unfreeze clears the frozen_docs row for a doc (if any) and
   // records an explicit_unfreeze_marks row attributed to the
   // caller. The mark is what prevents the subscribe-time
@@ -726,6 +762,35 @@ message ResetCollaborativeStateResponse {
   string aborted_at = 2;
 }
 
+message AbandonCollaborativeSessionRequest {
+  // UUID of the document whose held session to abandon.
+  string doc_id = 1;
+  // ULID of the session to abandon: the one the caller looked at, so
+  // that a session that has since replaced it is refused rather than
+  // closed.
+  string session_id = 2;
+  // Why the save is abandoned. Required; recorded on the session row
+  // and in the archive's closed.json.
+  string reason = 3;
+}
+
+message AbandonCollaborativeSessionResponse {
+  // RFC3339 timestamp of the session's close.
+  string abandoned_at = 1;
+  // The close reason the session row carries: `superseded`.
+  string close_reason = 2;
+  // What held the save: `handover_claim` when the session was under a
+  // handover claim, `below_watermark` when its generation was below
+  // the document's watermark or the minimum generation.
+  string hold = 3;
+  // The generation the session is recorded as superseded by: the
+  // claim's, or the higher of the watermark and the minimum.
+  int64 superseded_by_generation = 4;
+  // The S3 prefix of the session's archive. Its updates/ chunks hold
+  // every update the session received, which a restore replays.
+  string s3_prefix = 5;
+}
+
 message UnfreezeRequest {
   // UUID of the document to unfreeze.
   string doc_id = 1;
@@ -777,6 +842,11 @@ message CollaborativeSession {
   // afresh carries a new one. Empty for a session opened before
   // lineage was recorded, and for purged sessions.
   string lineage = 15;
+
+  // Set only when an administrator abandoned the session's held final
+  // save (AbandonCollaborativeSession): who, and why.
+  string abandoned_by = 16;
+  string abandon_reason = 17;
 }
 
 message ListCollaborativeSessionsRequest {
