@@ -1692,10 +1692,16 @@ message RegisterGenerationRequest {
   // What the configuration came from, for a person, as
   // "revision <n>". At most 64 characters.
   string source = 6;
-  // The parts join at the next number with ELE-1918. A service that
-  // does not know them computes the id without them and refuses the
-  // offer with configuration_id_mismatch, so a configuration is never
-  // taken in part.
+  // The plugins' mirror parts of the configuration: one per plugin of the
+  // effective set whose pin has a mirror_sha256, in any order, each
+  // plugin id once, at most 256. The configuration id is computed over
+  // each part's plugin_id and pin.mirror_sha256; the version and the
+  // rest of the pin are recorded. A core of module contract 1 has every
+  // part built in, so the parts only identify the configuration. A
+  // service that does not know this field computes the id without the
+  // parts and refuses the offer with configuration_id_mismatch, so a
+  // configuration is never taken in part.
+  repeated MirrorPart parts = 7;
 }
 
 message RegisterGenerationResponse {
@@ -1717,6 +1723,16 @@ message MirrorCore {
   MirrorPin pin = 2;
   // The wasm bytes. Their SHA-256 must be pin.core_wasm_sha256.
   bytes wasm = 3;
+}
+
+// MirrorPart is one plugin's mirror part, as the revision names it.
+message MirrorPart {
+  // The plugin's id, its major included ("<id>.vN").
+  string plugin_id = 1;
+  // The plugin version the revision names.
+  string version = 2;
+  // The version's pin; mirror_sha256 is set.
+  MirrorPin pin = 3;
 }
 
 // MirrorPin is what a revision holds for the core or a plugin version.

@@ -70,6 +70,10 @@ Changes:
   `collab_admin`, which closes a session whose eviction is held without its
   final save: `superseded`, with no version and no state, once its archive
   holds every update, answering the archive prefix to restore from.
+- Collab: `RegisterGenerationRequest` gains `parts`, the plugins' mirror
+  parts of the configuration as `MirrorPart` (plugin id, version, pin), so
+  the service computes the configuration id over them as the environment
+  service does.
   `CollaborativeSession` gains `abandoned_by` and `abandon_reason`.
 
 ## [v0.35.4] - 2026-12-18
