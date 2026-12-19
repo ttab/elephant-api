@@ -82,6 +82,16 @@ Changes:
   `configuration_id`, or the current generation when that is empty.
   `Synced` gains `configuration_id`, the configuration of the session
   the subscription is in, to name to `DescribeMirror` and `StageBlocks`.
+- Collab: `DescribeMirrorRequest.configuration_id` and
+  `StageBlocksRequest.configuration_id` take the reserved value
+  `generation-0`, which names generation 0, the `RegisterMirror` modules,
+  whatever is registered (empty still names the current generation); a
+  client told an empty `Synced.configuration_id` passes it. `Subscribe`
+  and `RegisterGeneration` refuse it. A subscriber with
+  `adopt_session_configuration` now joins a generation-0 session while a
+  generation is current, and with no session open resumes the document's
+  last evicted session at that session's configuration where a page of it
+  would.
 
 ## [v0.35.4] - 2026-12-18
 

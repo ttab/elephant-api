@@ -1125,7 +1125,8 @@ type ExclusiveConfiguration struct {
 	// Lowercase hex, the configuration id.
 	ConfigurationId string `protobuf:"bytes,2,opt,name=configuration_id,json=configurationId,proto3" json:"configuration_id,omitempty"`
 	// What registering it with collab did; it never holds the revision
-	// pending.
+	// pending. Unset while registering generations is off, until the
+	// revision is current, and on a revision that was abandoned.
 	Registration  *GenerationRegistration `protobuf:"bytes,3,opt,name=registration,proto3" json:"registration,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -1403,17 +1404,25 @@ func (x *PublisherLogEntry) GetActor() *Actor {
 // pending revision is affected by.
 type Alert struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// "access_lost", "publisher_removed", "exclusive_unregistered", and the
-	// alarms about the collab instance: "conflict" (collab holds a
-	// generation number for another configuration), "runs_abandoned"
-	// (collab took a generation whose revision was abandoned), "ahead"
-	// (collab's current generation is above every number this service
-	// minted) and "current_refused" (collab refuses the current
-	// generation, so its pages cannot edit).
+	// "access_lost", "publisher_removed", and the alarms about the collab
+	// instance: "conflict" (collab holds a generation number for another
+	// configuration), "runs_abandoned" (collab took a generation whose
+	// revision was abandoned), "ahead" (collab's current generation is
+	// above every number this service minted), "current_refused" (collab
+	// refuses the current generation, so its pages cannot edit) and
+	// "exclusive_unregistered" (collab refused an exclusive configuration
+	// of the current revision, or its offers have failed for ten minutes,
+	// so its users' pages cannot edit). And "exclusive_in_production":
+	// the deployment is labelled production and the current revision,
+	// written under another label, records an exclusive configuration,
+	// which is neither offered to collab nor answered by Resolve.
 	Kind string `protobuf:"bytes,1,opt,name=kind,proto3" json:"kind,omitempty"`
-	// "plugin", "core", or "generation" for the collab alarms.
+	// "plugin", "core", "generation" for the collab alarms on a
+	// generation, or "configuration" for exclusive_unregistered and
+	// exclusive_in_production.
 	SubjectKind string `protobuf:"bytes,2,opt,name=subject_kind,json=subjectKind,proto3" json:"subject_kind,omitempty"`
-	// The plugin or core id; for a generation, its number.
+	// The plugin or core id; for a generation, its number; for a
+	// configuration, its configuration id (lowercase hex).
 	Name    string `protobuf:"bytes,3,opt,name=name,proto3" json:"name,omitempty"`
 	Version string `protobuf:"bytes,4,opt,name=version,proto3" json:"version,omitempty"`
 	Detail  string `protobuf:"bytes,5,opt,name=detail,proto3" json:"detail,omitempty"`
@@ -2518,10 +2527,12 @@ type ResolveResponse struct {
 	// Preferences that were ignored because a unit earlier in subject order
 	// prefers another plugin for the same document type.
 	Conflicts []*HandlerConflict `protobuf:"bytes,6,rep,name=conflicts,proto3" json:"conflicts,omitempty"`
-	// The user's configuration: the environment's, or an exclusive one.
-	// Lowercase hex.
+	// The user's configuration: the environment's, or an exclusive one;
+	// always the environment's under the production label. Lowercase
+	// hex.
 	ConfigurationId string `protobuf:"bytes,7,opt,name=configuration_id,json=configurationId,proto3" json:"configuration_id,omitempty"`
-	// True when the user's target gives an exclusive configuration.
+	// True when the user's target gives an exclusive configuration; never
+	// under the production label.
 	Exclusive     bool `protobuf:"varint,8,opt,name=exclusive,proto3" json:"exclusive,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache

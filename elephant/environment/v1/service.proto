@@ -267,7 +267,8 @@ message ExclusiveConfiguration {
   // Lowercase hex, the configuration id.
   string configuration_id = 2;
   // What registering it with collab did; it never holds the revision
-  // pending.
+  // pending. Unset while registering generations is off, until the
+  // revision is current, and on a revision that was abandoned.
   GenerationRegistration registration = 3;
 }
 
@@ -322,17 +323,25 @@ enum PublisherAction {
 // Alert is something that happened outside a write which the current or
 // pending revision is affected by.
 message Alert {
-  // "access_lost", "publisher_removed", "exclusive_unregistered", and the
-  // alarms about the collab instance: "conflict" (collab holds a
-  // generation number for another configuration), "runs_abandoned"
-  // (collab took a generation whose revision was abandoned), "ahead"
-  // (collab's current generation is above every number this service
-  // minted) and "current_refused" (collab refuses the current
-  // generation, so its pages cannot edit).
+  // "access_lost", "publisher_removed", and the alarms about the collab
+  // instance: "conflict" (collab holds a generation number for another
+  // configuration), "runs_abandoned" (collab took a generation whose
+  // revision was abandoned), "ahead" (collab's current generation is
+  // above every number this service minted), "current_refused" (collab
+  // refuses the current generation, so its pages cannot edit) and
+  // "exclusive_unregistered" (collab refused an exclusive configuration
+  // of the current revision, or its offers have failed for ten minutes,
+  // so its users' pages cannot edit). And "exclusive_in_production":
+  // the deployment is labelled production and the current revision,
+  // written under another label, records an exclusive configuration,
+  // which is neither offered to collab nor answered by Resolve.
   string kind = 1;
-  // "plugin", "core", or "generation" for the collab alarms.
+  // "plugin", "core", "generation" for the collab alarms on a
+  // generation, or "configuration" for exclusive_unregistered and
+  // exclusive_in_production.
   string subject_kind = 2;
-  // The plugin or core id; for a generation, its number.
+  // The plugin or core id; for a generation, its number; for a
+  // configuration, its configuration id (lowercase hex).
   string name = 3;
   string version = 4;
   string detail = 5;
@@ -496,10 +505,12 @@ message ResolveResponse {
   // Preferences that were ignored because a unit earlier in subject order
   // prefers another plugin for the same document type.
   repeated HandlerConflict conflicts = 6;
-  // The user's configuration: the environment's, or an exclusive one.
-  // Lowercase hex.
+  // The user's configuration: the environment's, or an exclusive one;
+  // always the environment's under the production label. Lowercase
+  // hex.
   string configuration_id = 7;
-  // True when the user's target gives an exclusive configuration.
+  // True when the user's target gives an exclusive configuration; never
+  // under the production label.
   bool exclusive = 8;
 }
 

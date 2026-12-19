@@ -495,14 +495,18 @@ type CollaborationServiceClient interface {
 	// the current generation (while none is registered, the module
 	// registered for the id): its version, digest and stored describe
 	// result, and the module bytes when include_module is set. NotFound
-	// when no module serves the id.
+	// when no module serves the id. It takes no configuration id;
+	// DescribeMirror answers for any other configuration, generation 0
+	// included.
 	//
 	// Auth: collab_mirror scope OR collab_admin scope.
 	GetMirror(context.Context, *connect.Request[v1.GetMirrorRequest]) (*connect.Response[v1.GetMirrorResponse], error)
 	// DescribeMirror returns what the module that serves an application
 	// id in a configuration declares: the one configuration_id names,
-	// or the current generation when it is empty (while none is
-	// registered, the module registered for the id). That is every
+	// the current generation when it is empty (while none is
+	// registered, the module registered for the id), or generation 0,
+	// the module RegisterMirror registered for the id, when it is the
+	// reserved "generation-0". That is every
 	// application it serves with the document types, owners and field
 	// map of each, its seeders, the data keys that carry html, and the
 	// marks its text codec serialises. It answers from the describe
@@ -511,7 +515,8 @@ type CollaborationServiceClient interface {
 	// stages and on which owners, and which formatting attribute a
 	// decoration is written as; a peer on a lower generation, or on an
 	// exclusive configuration, names its own configuration to stage
-	// with its own rules. NotFound when no module of the configuration
+	// with its own rules, and a peer in a session of generation 0 names
+	// "generation-0". NotFound when no module of the configuration
 	// serves the id, or the configuration is not registered.
 	//
 	// Auth: doc_read scope OR doc_admin scope.
@@ -544,9 +549,11 @@ type CollaborationServiceClient interface {
 	// StageBlocks returns the staging delta for new blocks: what a
 	// peer inserts into app_id's field to add them, built by the
 	// seeding code of the module that serves app_id in a configuration
-	// (the one configuration_id names, or the current generation when
-	// it is empty; while none is registered, the module registered for
-	// app_id), so an inserted embed carries the attributes the module's
+	// (the one configuration_id names, the current generation when it
+	// is empty, or generation 0, the module RegisterMirror registered
+	// for app_id, when it is the reserved "generation-0"; while none is
+	// registered, the module registered for app_id), so an inserted
+	// embed carries the attributes the module's
 	// codec reads back. Every block must carry an id, and its embed
 	// keeps it, since whoever inserts an embed sets its id.
 	// html-carrying data values may be given as trees or as html in the
@@ -593,6 +600,9 @@ type CollaborationServiceClient interface {
 	//     and is not above the highest stored.
 	//   - invalid_argument configuration_id_mismatch: configuration_id
 	//     is not the id of the content offered.
+	//   - invalid_argument: configuration_id is the reserved
+	//     "generation-0", which names generation 0 to DescribeMirror and
+	//     StageBlocks.
 	//   - invalid_argument: the wasm does not hash to the pin, fails to
 	//     compile, traps or times out in describe, follows a module
 	//     contract this release does not run, or declares no
@@ -1415,14 +1425,18 @@ type CollaborationServiceHandler interface {
 	// the current generation (while none is registered, the module
 	// registered for the id): its version, digest and stored describe
 	// result, and the module bytes when include_module is set. NotFound
-	// when no module serves the id.
+	// when no module serves the id. It takes no configuration id;
+	// DescribeMirror answers for any other configuration, generation 0
+	// included.
 	//
 	// Auth: collab_mirror scope OR collab_admin scope.
 	GetMirror(context.Context, *connect.Request[v1.GetMirrorRequest]) (*connect.Response[v1.GetMirrorResponse], error)
 	// DescribeMirror returns what the module that serves an application
 	// id in a configuration declares: the one configuration_id names,
-	// or the current generation when it is empty (while none is
-	// registered, the module registered for the id). That is every
+	// the current generation when it is empty (while none is
+	// registered, the module registered for the id), or generation 0,
+	// the module RegisterMirror registered for the id, when it is the
+	// reserved "generation-0". That is every
 	// application it serves with the document types, owners and field
 	// map of each, its seeders, the data keys that carry html, and the
 	// marks its text codec serialises. It answers from the describe
@@ -1431,7 +1445,8 @@ type CollaborationServiceHandler interface {
 	// stages and on which owners, and which formatting attribute a
 	// decoration is written as; a peer on a lower generation, or on an
 	// exclusive configuration, names its own configuration to stage
-	// with its own rules. NotFound when no module of the configuration
+	// with its own rules, and a peer in a session of generation 0 names
+	// "generation-0". NotFound when no module of the configuration
 	// serves the id, or the configuration is not registered.
 	//
 	// Auth: doc_read scope OR doc_admin scope.
@@ -1464,9 +1479,11 @@ type CollaborationServiceHandler interface {
 	// StageBlocks returns the staging delta for new blocks: what a
 	// peer inserts into app_id's field to add them, built by the
 	// seeding code of the module that serves app_id in a configuration
-	// (the one configuration_id names, or the current generation when
-	// it is empty; while none is registered, the module registered for
-	// app_id), so an inserted embed carries the attributes the module's
+	// (the one configuration_id names, the current generation when it
+	// is empty, or generation 0, the module RegisterMirror registered
+	// for app_id, when it is the reserved "generation-0"; while none is
+	// registered, the module registered for app_id), so an inserted
+	// embed carries the attributes the module's
 	// codec reads back. Every block must carry an id, and its embed
 	// keeps it, since whoever inserts an embed sets its id.
 	// html-carrying data values may be given as trees or as html in the
@@ -1513,6 +1530,9 @@ type CollaborationServiceHandler interface {
 	//     and is not above the highest stored.
 	//   - invalid_argument configuration_id_mismatch: configuration_id
 	//     is not the id of the content offered.
+	//   - invalid_argument: configuration_id is the reserved
+	//     "generation-0", which names generation 0 to DescribeMirror and
+	//     StageBlocks.
 	//   - invalid_argument: the wasm does not hash to the pin, fails to
 	//     compile, traps or times out in describe, follows a module
 	//     contract this release does not run, or declares no

@@ -5000,7 +5000,12 @@ type DescribeMirrorRequest struct {
 	// Application id, major included.
 	AppId string `protobuf:"bytes,1,opt,name=app_id,json=appId,proto3" json:"app_id,omitempty"`
 	// The configuration to describe, lowercase hex: the one the
-	// caller's page runs. Empty means the current generation.
+	// caller's page runs. Empty means the current generation. The
+	// reserved value "generation-0" names generation 0, the modules
+	// RegisterMirror registered, whether or not a generation is
+	// registered; a configuration id is 64 lowercase hex characters, so
+	// it never collides with one. A client told an empty configuration
+	// by Synced.configuration_id passes it.
 	ConfigurationId string `protobuf:"bytes,2,opt,name=configuration_id,json=configurationId,proto3" json:"configuration_id,omitempty"`
 	unknownFields   protoimpl.UnknownFields
 	sizeCache       protoimpl.SizeCache
@@ -5065,7 +5070,8 @@ type DescribeMirrorResponse struct {
 	// key a formatting attribute carries in staging, as core/bold.
 	Marks map[string]*MirrorMark `protobuf:"bytes,5,rep,name=marks,proto3" json:"marks,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
 	// The configuration that answered: the one requested, or the
-	// current generation. Unset while none is registered.
+	// current generation. Unset for generation 0: while none is
+	// registered, and for "generation-0".
 	Generation    *MirrorGeneration `protobuf:"bytes,6,opt,name=generation,proto3" json:"generation,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -6214,7 +6220,12 @@ type StageBlocksRequest struct {
 	// The blocks to stage, each with an id.
 	Blocks []*MirrorBlock `protobuf:"bytes,3,rep,name=blocks,proto3" json:"blocks,omitempty"`
 	// The configuration to stage with, lowercase hex: the one the
-	// caller's page runs. Empty means the current generation.
+	// caller's page runs. Empty means the current generation. The
+	// reserved value "generation-0" names generation 0, the modules
+	// RegisterMirror registered, whether or not a generation is
+	// registered; a configuration id is 64 lowercase hex characters, so
+	// it never collides with one. A client told an empty configuration
+	// by Synced.configuration_id passes it.
 	ConfigurationId string `protobuf:"bytes,4,opt,name=configuration_id,json=configurationId,proto3" json:"configuration_id,omitempty"`
 	unknownFields   protoimpl.UnknownFields
 	sizeCache       protoimpl.SizeCache
@@ -6286,7 +6297,8 @@ type StageBlocksResponse struct {
 	// block, in order.
 	Delta []*DeltaOp `protobuf:"bytes,2,rep,name=delta,proto3" json:"delta,omitempty"`
 	// The configuration that staged: the one requested, or the current
-	// generation. Unset while none is registered.
+	// generation. Unset for generation 0: while none is registered, and
+	// for "generation-0".
 	Generation    *MirrorGeneration `protobuf:"bytes,3,opt,name=generation,proto3" json:"generation,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -6502,7 +6514,8 @@ type RegisterGenerationRequest struct {
 	// "<plugin id>\t<mirror sha256>\n" per part sorted by plugin id
 	// bytes, as elephant-environment computes Revision.configuration_id.
 	// The service computes it again from what is offered and refuses a
-	// difference.
+	// difference. The reserved "generation-0", which names generation 0
+	// to DescribeMirror and StageBlocks, is refused invalid_argument.
 	ConfigurationId string `protobuf:"bytes,2,opt,name=configuration_id,json=configurationId,proto3" json:"configuration_id,omitempty"`
 	// The core module.
 	Core *MirrorCore `protobuf:"bytes,3,opt,name=core,proto3" json:"core,omitempty"`
@@ -7690,11 +7703,8 @@ type CollaborateResponse_Close struct {
 	//     the session's end.
 	//   - other_configuration: an observer of another configuration
 	//     than the open session's that a reload cannot fix, as one on a
-	//     higher generation, or where either is exclusive; or a
-	//     subscribe with adopt_session_configuration at a session of
-	//     generation 0 while a generation is current (see
-	//     Subscribe.adopt_session_configuration). The client reads the
-	//     document and subscribes again on the session's end.
+	//     higher generation, or where either is exclusive. The client
+	//     reads the document and subscribes again on the session's end.
 	//
 	// On retired and below_document the client reloads the page, once
 	// its BFF serves at least the required generation; on unknown, an
@@ -7840,6 +7850,12 @@ type Subscribe struct {
 	// configurations, or the declared one is registered but this
 	// release cannot run it. Named documents are never gated.
 	//
+	// The reserved "generation-0", which names generation 0 to
+	// DescribeMirror and StageBlocks, is not taken here: declaring
+	// nothing is how a subscribe declares generation 0, and a subscribe
+	// declaring "generation-0" on a repository document or a sketch is
+	// refused with close subscribe_failed, as an invalid argument.
+	//
 	// With adopt_session_configuration set, this is only the fallback
 	// used when the document has no open session; empty then falls back
 	// to the current generation rather than generation 0.
@@ -7847,11 +7863,21 @@ type Subscribe struct {
 	// Adopt the configuration of the document's open session instead of
 	// declaring one. With it set, the subscriber is taken to run the
 	// open session's configuration, whichever it is (a generation, an
-	// exclusive configuration or generation 0), and joins that session.
-	// With no session open it runs configuration_id, or the current
-	// generation when configuration_id is empty, and starts a session at
-	// it exactly as a declaration of that configuration would, watermark
-	// included. Synced.configuration_id tells the client which
+	// exclusive configuration or generation 0, also while a generation
+	// is current), and joins that session. With no session open, a
+	// read-write subscriber resumes the document's last evicted session
+	// where a page of that session's configuration would on its return:
+	// the session's resume state is still held and anchored on the
+	// document as it is, and its configuration is registered, runnable
+	// here, not exclusive, and neither below the minimum nor below the
+	// highest generation a session on the document has reached. It then
+	// runs that configuration and continues that lineage, and the
+	// session's own pages join it without a reload. Otherwise it runs
+	// configuration_id, or the current generation when configuration_id
+	// is empty, and starts a session at it exactly as a declaration of
+	// that configuration would, watermark included. An adopting
+	// subscriber so never ends a lineage that the lineage's own pages
+	// could resume. Synced.configuration_id tells the client which
 	// configuration it ended up in.
 	//
 	// An adopting subscriber never claims a handover, and is never
@@ -7868,23 +7894,23 @@ type Subscribe struct {
 	// subscribe_failed, and an observer that adopts still never starts a
 	// session (no_active_session).
 	//
-	// One open session is not adopted: a session of generation 0 while
-	// a generation is current. Its configuration id is empty, and an
-	// empty configuration_id names the current generation to
-	// DescribeMirror and StageBlocks, so the client would stage with
-	// another configuration's rules. It is refused with close
-	// generation_refused other_configuration; the client reads the
-	// document and subscribes again on the session's end.
+	// A session of generation 0 is reported as an empty
+	// Synced.configuration_id, and an empty configuration_id names the
+	// current generation to DescribeMirror and StageBlocks: a client told
+	// "" passes the reserved "generation-0" to them instead, so it stages
+	// with generation 0's rules.
 	//
 	// It is for clients that run no codecs of their own: one that stages
 	// only through StageBlocks and takes its marks from DescribeMirror,
-	// passing them the configuration Synced reports (RenderField renders
-	// in the session's configuration by itself). The service already
+	// passing them the configuration Synced reports, or "generation-0"
+	// when that is empty (RenderField renders in the session's
+	// configuration by itself). The service already
 	// trusts a client's declaration of the configuration its codecs run,
 	// and adopting gives a caller no access it could not get by declaring
 	// the open session's configuration id itself: the same permission
 	// check, made first, and only a session already open at a registered
-	// configuration this release runs. What it relaxes, joining a session
+	// configuration this release runs, or a start a declaration of the
+	// resumed configuration would make. What it relaxes, joining a session
 	// ranked below the document's watermark or the minimum, is about
 	// keeping pages current, not about who may write: the session's own
 	// writers are in it already, and it ends by its handover or eviction
@@ -8308,10 +8334,12 @@ type Synced struct {
 	StateVector []byte `protobuf:"bytes,3,opt,name=state_vector,json=stateVector,proto3" json:"state_vector,omitempty"`
 	// The configuration id of the session the subscription is in,
 	// lowercase hex, empty for generation 0: the configuration a client
-	// names to DescribeMirror and StageBlocks, and the one RenderField
-	// renders the session's live state in. It is the one
-	// the subscribe declared, or with
-	// Subscribe.adopt_session_configuration the one it adopted. Set for
+	// names to DescribeMirror and StageBlocks, as the reserved
+	// "generation-0" when it is empty (an empty configuration_id names
+	// the current generation there), and the one RenderField renders the
+	// session's live state in. It is the one the subscribe declared, or
+	// with Subscribe.adopt_session_configuration the one it adopted: the
+	// open session's, or the resumed session's. Set for
 	// repository documents and sketches; unset for named documents, and
 	// from a service too old to report it.
 	ConfigurationId *string `protobuf:"bytes,4,opt,name=configuration_id,json=configurationId,proto3,oneof" json:"configuration_id,omitempty"`
