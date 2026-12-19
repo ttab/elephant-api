@@ -7690,8 +7690,11 @@ type CollaborateResponse_Close struct {
 	//     the session's end.
 	//   - other_configuration: an observer of another configuration
 	//     than the open session's that a reload cannot fix, as one on a
-	//     higher generation, or where either is exclusive. The client
-	//     reads the document and subscribes again on the session's end.
+	//     higher generation, or where either is exclusive; or a
+	//     subscribe with adopt_session_configuration at a session of
+	//     generation 0 while a generation is current (see
+	//     Subscribe.adopt_session_configuration). The client reads the
+	//     document and subscribes again on the session's end.
 	//
 	// On retired and below_document the client reloads the page, once
 	// its BFF serves at least the required generation; on unknown, an
@@ -7836,9 +7839,62 @@ type Subscribe struct {
 	// retryable subscribe_failed: when it cannot read the registered
 	// configurations, or the declared one is registered but this
 	// release cannot run it. Named documents are never gated.
+	//
+	// With adopt_session_configuration set, this is only the fallback
+	// used when the document has no open session; empty then falls back
+	// to the current generation rather than generation 0.
 	ConfigurationId string `protobuf:"bytes,7,opt,name=configuration_id,json=configurationId,proto3" json:"configuration_id,omitempty"`
-	unknownFields   protoimpl.UnknownFields
-	sizeCache       protoimpl.SizeCache
+	// Adopt the configuration of the document's open session instead of
+	// declaring one. With it set, the subscriber is taken to run the
+	// open session's configuration, whichever it is (a generation, an
+	// exclusive configuration or generation 0), and joins that session.
+	// With no session open it runs configuration_id, or the current
+	// generation when configuration_id is empty, and starts a session at
+	// it exactly as a declaration of that configuration would, watermark
+	// included. Synced.configuration_id tells the client which
+	// configuration it ended up in.
+	//
+	// An adopting subscriber never claims a handover, and is never
+	// refused occupied, below_document or other_configuration for the
+	// session it adopts, whatever its rank against the document's
+	// watermark or the minimum. A session already being handed over is
+	// joined like any other, and the adopting subscriber is gated and
+	// ended with the session's other writers (update_refused
+	// handover_in_progress, then session_terminated superseded); it
+	// neither renews nor delays the claim. Everything else applies as to
+	// any subscriber: the permission check comes first (an editor needs
+	// w), a frozen document is refused, a session whose configuration
+	// this release cannot run is refused with the retryable
+	// subscribe_failed, and an observer that adopts still never starts a
+	// session (no_active_session).
+	//
+	// One open session is not adopted: a session of generation 0 while
+	// a generation is current. Its configuration id is empty, and an
+	// empty configuration_id names the current generation to
+	// DescribeMirror and StageBlocks, so the client would stage with
+	// another configuration's rules. It is refused with close
+	// generation_refused other_configuration; the client reads the
+	// document and subscribes again on the session's end.
+	//
+	// It is for clients that run no codecs of their own: one that stages
+	// only through StageBlocks and takes its marks from DescribeMirror,
+	// passing them the configuration Synced reports (RenderField renders
+	// in the session's configuration by itself). The service already
+	// trusts a client's declaration of the configuration its codecs run,
+	// and adopting gives a caller no access it could not get by declaring
+	// the open session's configuration id itself: the same permission
+	// check, made first, and only a session already open at a registered
+	// configuration this release runs. What it relaxes, joining a session
+	// ranked below the document's watermark or the minimum, is about
+	// keeping pages current, not about who may write: the session's own
+	// writers are in it already, and it ends by its handover or eviction
+	// as before. A client that stages with codecs of its own and sets
+	// this writes staging the session's configuration may not
+	// understand, the same failure as declaring a configuration its
+	// codecs do not run.
+	AdoptSessionConfiguration bool `protobuf:"varint,8,opt,name=adopt_session_configuration,json=adoptSessionConfiguration,proto3" json:"adopt_session_configuration,omitempty"`
+	unknownFields             protoimpl.UnknownFields
+	sizeCache                 protoimpl.SizeCache
 }
 
 func (x *Subscribe) Reset() {
@@ -7918,6 +7974,13 @@ func (x *Subscribe) GetConfigurationId() string {
 		return x.ConfigurationId
 	}
 	return ""
+}
+
+func (x *Subscribe) GetAdoptSessionConfiguration() bool {
+	if x != nil {
+		return x.AdoptSessionConfiguration
+	}
+	return false
 }
 
 type Update struct {
@@ -8242,9 +8305,18 @@ type Synced struct {
 	// one any sync_step2 on this subscribe was computed to. Present
 	// whether or not this subscribe sent either, so a read-only
 	// subscription has it too.
-	StateVector   []byte `protobuf:"bytes,3,opt,name=state_vector,json=stateVector,proto3" json:"state_vector,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	StateVector []byte `protobuf:"bytes,3,opt,name=state_vector,json=stateVector,proto3" json:"state_vector,omitempty"`
+	// The configuration id of the session the subscription is in,
+	// lowercase hex, empty for generation 0: the configuration a client
+	// names to DescribeMirror and StageBlocks, and the one RenderField
+	// renders the session's live state in. It is the one
+	// the subscribe declared, or with
+	// Subscribe.adopt_session_configuration the one it adopted. Set for
+	// repository documents and sketches; unset for named documents, and
+	// from a service too old to report it.
+	ConfigurationId *string `protobuf:"bytes,4,opt,name=configuration_id,json=configurationId,proto3,oneof" json:"configuration_id,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
 }
 
 func (x *Synced) Reset() {
@@ -8296,6 +8368,13 @@ func (x *Synced) GetStateVector() []byte {
 		return x.StateVector
 	}
 	return nil
+}
+
+func (x *Synced) GetConfigurationId() string {
+	if x != nil && x.ConfigurationId != nil {
+		return *x.ConfigurationId
+	}
+	return ""
 }
 
 type Close struct {
@@ -9656,7 +9735,7 @@ const file_elephant_collab_v1_service_proto_rawDesc = "" +
 	"\tlifecycle\x18\n" +
 	" \x01(\v2\".elephant.collab.v1.LifecycleEventH\x00R\tlifecycle\x12:\n" +
 	"\bwatching\x18\v \x01(\v2\x1c.elephant.collab.v1.WatchingH\x00R\bwatchingB\t\n" +
-	"\apayload\"\xae\x02\n" +
+	"\apayload\"\xee\x02\n" +
 	"\tSubscribe\x12!\n" +
 	"\fstate_vector\x18\x01 \x01(\fR\vstateVector\x122\n" +
 	"\x12advertise_presence\x18\x02 \x01(\bH\x00R\x11advertisePresence\x88\x01\x01\x12\x1a\n" +
@@ -9664,7 +9743,8 @@ const file_elephant_collab_v1_service_proto_rawDesc = "" +
 	"\x19freeze_on_workflow_states\x18\x04 \x03(\tR\x16freezeOnWorkflowStates\x12\x18\n" +
 	"\alineage\x18\x05 \x01(\tR\alineage\x12\x17\n" +
 	"\aapp_ids\x18\x06 \x03(\tR\x06appIds\x12)\n" +
-	"\x10configuration_id\x18\a \x01(\tR\x0fconfigurationIdB\x15\n" +
+	"\x10configuration_id\x18\a \x01(\tR\x0fconfigurationId\x12>\n" +
+	"\x1badopt_session_configuration\x18\b \x01(\bR\x19adoptSessionConfigurationB\x15\n" +
 	"\x13_advertise_presence\"4\n" +
 	"\x06Update\x12\x16\n" +
 	"\x06update\x18\x01 \x01(\fR\x06update\x12\x12\n" +
@@ -9678,11 +9758,13 @@ const file_elephant_collab_v1_service_proto_rawDesc = "" +
 	"\tSyncStep1\x12!\n" +
 	"\fstate_vector\x18\x01 \x01(\fR\vstateVector\"\x1f\n" +
 	"\tSyncStep2\x12\x12\n" +
-	"\x04diff\x18\x01 \x01(\fR\x04diff\"\x7f\n" +
+	"\x04diff\x18\x01 \x01(\fR\x04diff\"\xc4\x01\n" +
 	"\x06Synced\x128\n" +
 	"\x04mode\x18\x01 \x01(\x0e2$.elephant.collab.v1.SubscriptionModeR\x04mode\x12\x18\n" +
 	"\alineage\x18\x02 \x01(\tR\alineage\x12!\n" +
-	"\fstate_vector\x18\x03 \x01(\fR\vstateVector\"9\n" +
+	"\fstate_vector\x18\x03 \x01(\fR\vstateVector\x12.\n" +
+	"\x10configuration_id\x18\x04 \x01(\tH\x00R\x0fconfigurationId\x88\x01\x01B\x13\n" +
+	"\x11_configuration_id\"9\n" +
 	"\x05Close\x12\x16\n" +
 	"\x06reason\x18\x01 \x01(\tR\x06reason\x12\x18\n" +
 	"\amessage\x18\x02 \x01(\tR\amessage\"/\n" +
@@ -10173,6 +10255,7 @@ func file_elephant_collab_v1_service_proto_init() {
 		(*CollaborateResponse_Watching)(nil),
 	}
 	file_elephant_collab_v1_service_proto_msgTypes[104].OneofWrappers = []any{}
+	file_elephant_collab_v1_service_proto_msgTypes[112].OneofWrappers = []any{}
 	file_elephant_collab_v1_service_proto_msgTypes[119].OneofWrappers = []any{
 		(*LifecycleEvent_SessionStarted)(nil),
 		(*LifecycleEvent_SessionEnded)(nil),

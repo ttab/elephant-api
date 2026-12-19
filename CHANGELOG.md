@@ -75,6 +75,13 @@ Changes:
   the service computes the configuration id over them as the environment
   service does.
   `CollaborativeSession` gains `abandoned_by` and `abandon_reason`.
+- Collab: `Subscribe` gains `adopt_session_configuration`, for a client
+  that runs no codecs of its own and stages only through `StageBlocks`:
+  it joins the open session at that session's configuration, never
+  claiming a handover, and only with no session open starts one at
+  `configuration_id`, or the current generation when that is empty.
+  `Synced` gains `configuration_id`, the configuration of the session
+  the subscription is in, to name to `DescribeMirror` and `StageBlocks`.
 
 ## [v0.35.4] - 2026-12-18
 

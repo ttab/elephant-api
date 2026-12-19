@@ -2005,8 +2005,11 @@ message CollaborateResponse {
     //     the session's end.
     //   - other_configuration: an observer of another configuration
     //     than the open session's that a reload cannot fix, as one on a
-    //     higher generation, or where either is exclusive. The client
-    //     reads the document and subscribes again on the session's end.
+    //     higher generation, or where either is exclusive; or a
+    //     subscribe with adopt_session_configuration at a session of
+    //     generation 0 while a generation is current (see
+    //     Subscribe.adopt_session_configuration). The client reads the
+    //     document and subscribes again on the session's end.
     //
     // On retired and below_document the client reloads the page, once
     // its BFF serves at least the required generation; on unknown, an
@@ -2116,7 +2119,60 @@ message Subscribe {
   // retryable subscribe_failed: when it cannot read the registered
   // configurations, or the declared one is registered but this
   // release cannot run it. Named documents are never gated.
+  //
+  // With adopt_session_configuration set, this is only the fallback
+  // used when the document has no open session; empty then falls back
+  // to the current generation rather than generation 0.
   string configuration_id = 7;
+  // Adopt the configuration of the document's open session instead of
+  // declaring one. With it set, the subscriber is taken to run the
+  // open session's configuration, whichever it is (a generation, an
+  // exclusive configuration or generation 0), and joins that session.
+  // With no session open it runs configuration_id, or the current
+  // generation when configuration_id is empty, and starts a session at
+  // it exactly as a declaration of that configuration would, watermark
+  // included. Synced.configuration_id tells the client which
+  // configuration it ended up in.
+  //
+  // An adopting subscriber never claims a handover, and is never
+  // refused occupied, below_document or other_configuration for the
+  // session it adopts, whatever its rank against the document's
+  // watermark or the minimum. A session already being handed over is
+  // joined like any other, and the adopting subscriber is gated and
+  // ended with the session's other writers (update_refused
+  // handover_in_progress, then session_terminated superseded); it
+  // neither renews nor delays the claim. Everything else applies as to
+  // any subscriber: the permission check comes first (an editor needs
+  // w), a frozen document is refused, a session whose configuration
+  // this release cannot run is refused with the retryable
+  // subscribe_failed, and an observer that adopts still never starts a
+  // session (no_active_session).
+  //
+  // One open session is not adopted: a session of generation 0 while
+  // a generation is current. Its configuration id is empty, and an
+  // empty configuration_id names the current generation to
+  // DescribeMirror and StageBlocks, so the client would stage with
+  // another configuration's rules. It is refused with close
+  // generation_refused other_configuration; the client reads the
+  // document and subscribes again on the session's end.
+  //
+  // It is for clients that run no codecs of their own: one that stages
+  // only through StageBlocks and takes its marks from DescribeMirror,
+  // passing them the configuration Synced reports (RenderField renders
+  // in the session's configuration by itself). The service already
+  // trusts a client's declaration of the configuration its codecs run,
+  // and adopting gives a caller no access it could not get by declaring
+  // the open session's configuration id itself: the same permission
+  // check, made first, and only a session already open at a registered
+  // configuration this release runs. What it relaxes, joining a session
+  // ranked below the document's watermark or the minimum, is about
+  // keeping pages current, not about who may write: the session's own
+  // writers are in it already, and it ends by its handover or eviction
+  // as before. A client that stages with codecs of its own and sets
+  // this writes staging the session's configuration may not
+  // understand, the same failure as declaring a configuration its
+  // codecs do not run.
+  bool adopt_session_configuration = 8;
 }
 
 message Update {
@@ -2172,6 +2228,15 @@ message Synced {
   // whether or not this subscribe sent either, so a read-only
   // subscription has it too.
   bytes state_vector = 3;
+  // The configuration id of the session the subscription is in,
+  // lowercase hex, empty for generation 0: the configuration a client
+  // names to DescribeMirror and StageBlocks, and the one RenderField
+  // renders the session's live state in. It is the one
+  // the subscribe declared, or with
+  // Subscribe.adopt_session_configuration the one it adopted. Set for
+  // repository documents and sketches; unset for named documents, and
+  // from a service too old to report it.
+  optional string configuration_id = 4;
 }
 
 message Close {
